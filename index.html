@@ -856,6 +856,18 @@
   // v11 walkable shore profile: vegetated bank slope + flat concrete waterside walkway (filled by buildPerimeterBankV11)
   const V11_SHORE = { TOP: 0.35, WALK: -1.50, BW: 3.0, WW: 3.8, RIP: 1.5, DROP: 1.85 };
   let _v11Rim = null;
+  // v15: season-sync for fixed-colour legacy green surfaces (lawns / meadow / willow leaf caps / 수질정화원 shallow water)
+  //      + v13 시간의정원 3×3 bed tiles (instance colours on v13-zone4-trim) — spring/summer values are the original colours.
+  const _v15GrassMats = [];        // { m: material, s: spring/summer hex, a: autumn hex, w: winter hex }
+  const _v15BushMats = [];         // { m: material, i: bush palette index }
+  let _v15PurifyWaterMat = null;   // 수질정화원 dark-green shallow water (v8)
+  let _v13TrimIM = null;           // v13-zone4-trim InstancedMesh
+  const _v13Beds = [];             // [outerIdx, innerIdx, waterFlag, shadeIdx]
+  const V13_BED_PAL = {
+    base:   { g: [0x5d8a4d,0x4f7d44,0x678f53,0x56814a,0x4b7844], gi: [0x6b9459,0x5e8a4f,0x74a061,0x638f55,0x5a874e], w: [0x3c8291,0x35757f,0x448a97,0x3a7c89], wi: [0x2f6b76,0x2b626c,0x35757f,0x306e79] },
+    autumn: { g: [0xb08f48,0x9c7c3c,0xbf9e55,0xa88642,0x8f7238], gi: [0xc4a155,0xb08f47,0xd2b063,0xba9750,0xa28243], w: [0x4a7672,0x436d69,0x54817c,0x487469], wi: [0x3c6561,0x385d59,0x456e6a,0x3e6662] },
+    winter: { g: [0xc7c3b2,0xbcb8a7,0xd0ccbb,0xc1bdac,0xb6b2a1], gi: [0xd4d0bf,0xcac6b5,0xddd9c8,0xcfcbba,0xc3bfae], w: [0x93aab5,0x8aa1ac,0x9cb3be,0x8fa6b1], wi: [0x7f96a1,0x778e99,0x889faa,0x7b929d] }
+  };
   function v11ShoreY(x, z) {
     const R = _v11Rim; if (!R) return null;
     if (pointInPoly(x, z, MAP.seonyudo_outline.pts)) return null;
@@ -1857,7 +1869,7 @@
     addExtrude(poly, 0.10, 0.34, new THREE.MeshStandardMaterial({ color: 0x9aa09a, roughness: 0.95 }));
     const conc = new THREE.MeshStandardMaterial({ color: 0xa7ada7, roughness: 0.93 });
     const concDark = new THREE.MeshStandardMaterial({ color: 0x8e958f, roughness: 0.95 });
-    const waterG = new THREE.MeshStandardMaterial({ color: 0x2f5f4a, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.9 });
+    const waterG = new THREE.MeshStandardMaterial({ color: 0x2f5f4a, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.9 }); _v15PurifyWaterMat = waterG;   // v15: season-synced tank water
     const reedMat = new THREE.MeshStandardMaterial({ color: 0x5f9440, roughness: 0.85 });   // palette base (instanced cones use season palettes)
     const boardMat = new THREE.MeshStandardMaterial({ color: 0x8b8073, roughness: 0.9 });     // gray-brown plank
     const railWood = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.75 });
@@ -1967,7 +1979,8 @@
   // ---- ① 자생습초지 (Wild Wetland Meadow) — far western tip of Seonyudo ----
   (function buildWildWetland(){
     const Z=V7.wetland;
-    addExtrude(v7EllPoly(Z,36), 0.14, 0.36, new THREE.MeshStandardMaterial({color:0x93a55c, roughness:0.95}));
+    const meadowMat=new THREE.MeshStandardMaterial({color:0x93a55c, roughness:0.95}); _v15GrassMats.push({m:meadowMat, s:0x93a55c, a:0xb8a166, w:0xdce7f2});   // v15: season-synced meadow
+    addExtrude(v7EllPoly(Z,36), 0.14, 0.36, meadowMat);
     const pondMat=new THREE.MeshStandardMaterial({color:0x4fa8c9, roughness:0.15, metalness:0.25, transparent:true, opacity:0.88}); v9WaterMats.push(pondMat);
     Z.ponds.forEach(([dx,dz,a,b])=>{ addExtrude(v7EllPoly({cx:Z.cx+dx, cz:Z.cz+dz, a, b, rot:Z.rot+0.2},22), 0.05, 0.50, pondMat); });
     const woodMat=new THREE.MeshStandardMaterial({color:0x9c7749, roughness:0.85});
@@ -1982,6 +1995,7 @@
     // weeping willow bushes (사진 19395/19397: 전망대에서 서쪽으로 보이는 자생습초지 수양버들 군락)
     const bushTrunk=new THREE.MeshStandardMaterial({ color:0x5f4a35, roughness:0.9 });
     const bushLeaf=[0x8fbd62, 0x7fae57, 0xa4cd74].map(c=>new THREE.MeshStandardMaterial({ color:c, roughness:0.86 }));
+    bushLeaf.forEach((m,i)=>_v15BushMats.push({ m, i, s: [0x8fbd62, 0x7fae57, 0xa4cd74][i] }));   // v15: willow leaf caps follow the bush palette in autumn/winter
     (Z.bushes||[]).forEach(([bx2,bz2],i)=>{
       const g=new THREE.Group(); g.position.set(bx2,0.45,bz2); g.userData.ph=i*2.1;
       const hh=3.6+(i%3)*0.6;
@@ -1995,7 +2009,8 @@
   // ---- ② 선유마당 (Seonyu Plaza / Lawn) — north-west lawn plaza east of 선유도전망대 & north of 원형소극장 ----
   (function buildSeonyuMadang(){
     const Z=V7.madang;
-    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, new THREE.MeshStandardMaterial({color:0x86c26b, roughness:0.92}));
+    const madangMat=new THREE.MeshStandardMaterial({color:0x86c26b, roughness:0.92}); _v15GrassMats.push({m:madangMat, s:0x86c26b, a:0xc4ab6a, w:0xdce7f2});   // v15: season-synced lawn
+    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, madangMat);
     v7EdgeStones(Z,26,0.42);
     [[-6.2,-3.4,2.4],[-1.5,-5.2,2.6],[4.5,-4.1,2.1],[5.9,1.6,2.5]].forEach(([dx,dz,ry])=>{ const p=v7Ell(Z,0); v7Bench(Z.cx+dx*Math.cos(Z.rot)-dz*Math.sin(Z.rot), Z.cz+dx*Math.sin(Z.rot)+dz*Math.cos(Z.rot), -ry); });
     v7Sign(Z.cx-7.6, Z.cz+3.4, '선유마당', 'Seonyu Plaza · Lawn');
@@ -2004,7 +2019,8 @@
   (function buildWindHill(){
     const H=V7.hill;
     [H.main,H.west].forEach((lobe,li)=>{
-      const mound=new THREE.Mesh(new THREE.SphereGeometry(1,28,14), new THREE.MeshStandardMaterial({color: li?0x7fb667:0x79b462, roughness:0.92}));
+      const hillMat=new THREE.MeshStandardMaterial({color: li?0x7fb667:0x79b462, roughness:0.92}); _v15GrassMats.push({m:hillMat, s: li?0x7fb667:0x79b462, a: li?0xc4ab6a:0xbfa566, w:0xdce7f2});   // v15: season-synced hill turf
+      const mound=new THREE.Mesh(new THREE.SphereGeometry(1,28,14), hillMat);
       mound.scale.set(lobe.a, lobe.h, lobe.b); mound.rotation.y=-lobe.rot; mound.position.set(lobe.cx, 0.35, lobe.cz); mound.receiveShadow=true; mound.castShadow=true; world.add(mound);
     });
     const tuftMats=[0xd8cf9a,0x9ab86a,0xc2b077].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
@@ -2042,7 +2058,8 @@
   // ---- ⑤ 잔디마당 (Central Lawn) — markers/benches directly south of 이야기관 & 환경계류 ----
   (function buildJandiMadang(){
     const Z=V7.jandi;
-    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, new THREE.MeshStandardMaterial({color:0x8fcb74, roughness:0.92}));
+    const jandiMat=new THREE.MeshStandardMaterial({color:0x8fcb74, roughness:0.92}); _v15GrassMats.push({m:jandiMat, s:0x8fcb74, a:0xccb26e, w:0xdce7f2});   // v15: season-synced lawn
+    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, jandiMat);
     v7EdgeStones(Z,20,0.4);
     const p0=v7Ell(Z,0);
     [[-6.6,0.6,1.3],[-1.2,-3.7,0.2],[4.6,-2.6,-0.6],[6.4,1.4,-1.1]].forEach(([dx,dz,ry])=>{
@@ -2180,6 +2197,7 @@
     // 6) natural backdrop: green willow-lined embankment behind the pier (선유정 peeks above the trees inland; ivy 나루 sits off to the west)
     const willowTrunk=new THREE.MeshStandardMaterial({ color:0x6b4f36, roughness:0.9 });
     const willowLeaf=[0x86b45c, 0x9cc46a, 0x6fa04e].map(c=>new THREE.MeshStandardMaterial({ color:c, roughness:0.85 }));
+    willowLeaf.forEach((m,i)=>_v15BushMats.push({ m, i, s: [0x86b45c, 0x9cc46a, 0x6fa04e][i] }));   // v15: pier willow leaf caps follow the bush palette in autumn/winter
     P.willows.forEach(([wx,wz],i)=>{
       const g=new THREE.Group(); g.position.set(wx,0.35,wz); g.userData.ph=i*1.7;
       const hh=7.2+(i%3)*1.1;
@@ -3077,11 +3095,12 @@
       const sDiv=[0.5+cS+wk/2, 0.5+2*cS+1.5*wk], tDiv=[0.5+cT+wk/2, 0.5+2*cT+1.5*wk];
       sDiv.forEach(s=>{ const q=P(s, L2/2); T(q[0], EY, q[1], 0.18, 0.16, L2-1.0, 0xe3e0d4, ry); });
       tDiv.forEach(t=>{ const q=P(L1/2, t); T(q[0], EY, q[1], L1-1.0, 0.16, 0.18, 0xe3e0d4, ry); });
-      const GCOL=[0x5d8a4d, 0x4f7d44, 0x678f53, 0x56814a, 0x4b7844], WCOL=[0x3c8291, 0x35757f, 0x448a97, 0x3a7c89];
-      const GIN=[0x6b9459, 0x5e8a4f, 0x74a061, 0x638f55, 0x5a874e], WIN=[0x2f6b76, 0x2b626c, 0x35757f, 0x306e79];
+      const GCOL=V13_BED_PAL.base.g, WCOL=V13_BED_PAL.base.w;   // v15: shared palette (autumn/winter variants applied in _applyV13Season)
+      const GIN=V13_BED_PAL.base.gi, WIN=V13_BED_PAL.base.wi;
       for(let i=0;i<3;i++) for(let j=0;j<3;j++){
         const cs=sStart[i]+cS/2, ct=tStart[j]+cT/2, water=((i+j)%2)===1, q=P(cs,ct);
         const col=water?WCOL[(i*3+j)%4]:GCOL[(i*3+j)%5], inc=water?WIN[(i*3+j)%4]:GIN[(i*3+j)%5];
+        _v13Beds.push([TR.length, TR.length+1, water?1:0, i*3+j]);   // v15: bed tile indices for the seasonal tint
         T(q[0], BY+0.02, q[1], cS-0.34, 0.04, cT-0.34, col, ry);                 // bed / shallow basin 0.52..0.56
         T(q[0], BY+0.05, q[1], cS-1.50, 0.03, cT-1.50, inc, ry);                 // inner bed tone 0.55..0.58
       }
@@ -3093,6 +3112,7 @@
     trimIM.instanceMatrix.needsUpdate=true; if(trimIM.instanceColor) trimIM.instanceColor.needsUpdate=true;
     trimIM.castShadow=true; trimIM.receiveShadow=true; trimIM.name='v13-zone4-trim';
     if(trimIM.computeBoundingSphere) trimIM.computeBoundingSphere(); world.add(trimIM);
+    _v13TrimIM = trimIM;   // v15: exposed for _applyV13Season (시간의정원 beds)
 
     // ---------- 7) 환경계류 winding channel — subtle stone edging boulders + extra stepping pads (19489) ----------
     {
@@ -3736,6 +3756,8 @@
     if (_folConeIM || _folLilyIM || _folDodecaIM) { _applyFoliageSeason(); _writeFoliageMatrices(0); }
     if (_v10ShrubIM || _v10TuftIM) _applyV10Season();   // v10: embankment shrub / groundcover palette follows the season
     if (_v11ShrubIM || _v11TuftIM || _v11RockIM || _v11BankMat) _applyV11Season();   // v11: perimeter bank + shore shrubs / reeds / rocks follow the season
+    if (_v13TrimIM) _applyV13Season();   // v15: 시간의정원/수생식물원 3×3 bed tiles follow the season
+    _applyV15Season();                    // v15: legacy fixed-green lawns / meadow / willow caps + 수질정화원 water
   }
   function _applyV10Season() {
     const c = new THREE.Color();
@@ -3748,6 +3770,22 @@
     if (_v11ShrubIM) { for (let i = 0; i < _v11ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v11ShrubIdx[i], 0x6fa94f)); _v11ShrubIM.setColorAt(i, c); } if (_v11ShrubIM.instanceColor) _v11ShrubIM.instanceColor.needsUpdate = true; }
     if (_v11TuftIM) { for (let i = 0; i < _v11TuftIdx.length; i++) { const v = _v11TuftIdx[i]; c.setHex(v < 3 ? _hexOr('bush', v, 0x6fa94f) : (v < 6 ? _hexOr('reed', v - 3, 0x7fae57) : _hexOr('tuft', v - 6, 0xd8cf9a))); _v11TuftIM.setColorAt(i, c); } if (_v11TuftIM.instanceColor) _v11TuftIM.instanceColor.needsUpdate = true; }
     if (_v11RockIM) { for (let i = 0; i < _v11RockIdx.length; i++) { c.setHex(V11_ROCK_COLS[_v11RockIdx[i] % V11_ROCK_COLS.length]); _v11RockIM.setColorAt(i, c); } if (_v11RockIM.instanceColor) _v11RockIM.instanceColor.needsUpdate = true; }
+  }
+  function _applyV13Season() {
+    if (!_v13TrimIM || !_v13Beds.length) return;
+    const pal = V13_BED_PAL[cfg.season] || V13_BED_PAL.base, c = new THREE.Color();
+    for (let k = 0; k < _v13Beds.length; k++) {
+      const b = _v13Beds[k], water = b[2] === 1, ci = b[3];
+      c.setHex(water ? pal.w[ci % 4] : pal.g[ci % 5]); _v13TrimIM.setColorAt(b[0], c);
+      c.setHex(water ? pal.wi[ci % 4] : pal.gi[ci % 5]); _v13TrimIM.setColorAt(b[1], c);
+    }
+    if (_v13TrimIM.instanceColor) _v13TrimIM.instanceColor.needsUpdate = true;
+  }
+  function _applyV15Season() {
+    const sk = cfg.season;
+    for (let k = 0; k < _v15GrassMats.length; k++) { const g = _v15GrassMats[k]; g.m.color.setHex(sk === 'autumn' ? g.a : (sk === 'winter' ? g.w : g.s)); }
+    for (let k = 0; k < _v15BushMats.length; k++) { const b = _v15BushMats[k]; b.m.color.setHex((sk === 'autumn' || sk === 'winter') ? SEASONS[sk].foliage.palettes.bush[b.i % 3] : b.s); }
+    if (_v15PurifyWaterMat) { _v15PurifyWaterMat.color.setHex(sk === 'autumn' ? 0x46604f : (sk === 'winter' ? 0x8ea7b3 : 0x2f5f4a)); }
   }
   flushInstances(); flushFoliage();   // v9: collapse all queued instanced props + foliage into a handful of draws
   autoInstanceWorld(world);           // v9: sweep remaining repeated static props into InstancedMesh per group
