@@ -155,7 +155,7 @@ for nm, e in ELLS:
 
 def v6_obst(x, z):
     # returns signed distance to nearest v6 facility footprint
-    circles = [(-118,10,12.5), (-90,22,11), (-116,42,9.5), (-88,50,8.5)]
+    circles = [(-125,-12,12.5), (-97,-4,11), (-121,12,9.5), (-94,20,8.5)]
     rects = [(84,41,15,12), (94,-14,11,11), (-49,-109,16,13), (-196,-100,16,14), (146,112,6.25,5.1), (96,50,6.25,5.1), (-102,38,6.25,5.1), (18,-26,24,19), (-54,22,16,12), (-12,34,9,7.5), (8,34,9,7.5), (-50,-13,13,9)]
     d = min(math.hypot(x-ox, z-oz) - r for ox, oz, r in circles)
     for ox, oz, hw, hd in rects:
@@ -489,7 +489,7 @@ v6_checks = [
     ('cafe west x=75.6 z=376.4', 'x: 75.6, z: 376.4' in html),
     ('cafe east x=108.3 z=407.1', 'x: 108.3, z: 407.1' in html),
     ('PARKING_LOT 128..196 / 130..174', 'const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };' in html),
-    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 96, z: 50" in html and "name: '환경교실 옆 화장실', x: -102, z: 38" in html),
+    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 96, z: 50" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
     ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 84, z: 41, w: 26, d: 20, h: 11" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),
     ('OBS (-196,-100) topY 9.5', 'const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };' in html),
     ('Garden of Time', 'buildTimeGarden' in html),

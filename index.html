@@ -79,9 +79,27 @@
   .dpad-btn.active { background: rgba(255,94,142,0.88); color: #fff; transform: scale(0.92); }
   .dpad-knob { border-radius: 50%; background: rgba(255,255,255,0.55); border: 1.5px solid rgba(255,255,255,0.9); pointer-events: none; }
   .dpad-empty { pointer-events: none; }
-  .hud-bottom {
+  .look-pad {
     position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 130px);
-    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; z-index: 16;
+    width: 136px; height: 136px; border-radius: 50%;
+    background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.48);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    display: grid; place-items: center; z-index: 22; pointer-events: auto; touch-action: none;
+    user-select: none; -webkit-user-select: none; color: rgba(255,255,255,0.92);
+  }
+  .look-pad-knob {
+    width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(255,255,255,0.42); border: 1.5px solid rgba(255,255,255,0.86);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22); pointer-events: none; will-change: transform;
+  }
+  .look-pad-label {
+    position: absolute; left: 0; right: 0; bottom: 13px; text-align: center;
+    font-size: 9.5px; font-weight: 800; line-height: 1.12; letter-spacing: -0.2px;
+    pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,0.55);
+  }
+  .hud-bottom {
+    position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 274px);
+    display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; pointer-events: auto; z-index: 16;
   }
   .action-btn {
     min-width: 74px; height: 48px; border-radius: 14px; border: 0;
@@ -173,6 +191,10 @@
     <div class="dpad-empty"></div><button type="button" class="dpad-btn" data-dir="up">▲</button><div class="dpad-empty"></div>
     <button type="button" class="dpad-btn" data-dir="left">◀</button><div class="dpad-knob"></div><button type="button" class="dpad-btn" data-dir="right">▶</button>
     <div class="dpad-empty"></div><button type="button" class="dpad-btn" data-dir="down">▼</button><div class="dpad-empty"></div>
+  </div>
+  <div id="lookPad" class="look-pad" aria-label="좌우상하 시점 회전">
+    <div class="look-pad-knob" id="lookPadKnob"></div>
+    <span class="look-pad-label">좌우상하<br>시점 회전</span>
   </div>
   <div class="hud-bottom">
     <button id="boostBtn" class="action-btn boost" type="button">질주</button>
@@ -848,7 +870,7 @@
   const RESTROOMS = [
     { name: '관리사무소 화장실', x: 146, z: 112 },
     { name: '이야기관 화장실', x: 96, z: 50 },
-    { name: '환경교실 옆 화장실', x: -102, z: 38 }
+    { name: '환경교실 옆 화장실', x: -106, z: 11 }
   ];
   RESTROOMS.forEach(wc => {
     const g = new THREE.Group(); g.position.set(wc.x, 0.36, wc.z);
@@ -1009,11 +1031,12 @@
   })();
 
   // 2) 네 개의 원형공간 (Four Circular Spaces — amphitheater, eco-playground, classroom, terrace)
+  // v8.1: all four disks shifted inland so the FULL outer radius has >=6.6m shoreline margin (no disk reaches the Han River)
   const CIRCLES = [
-    { x: -118, z: 10, r: 12.5, fill: 0xe7dfd1, rim: 0x94a3b8, water: false }, // 원형극장
-    { x: -90,  z: 22, r: 11.0, fill: 0x67c1d6, rim: 0x94a3b8, water: true  }, // 환경놀이마당
-    { x: -116, z: 42, r: 9.5,  fill: 0xdbe6d5, rim: 0x7d8c82, water: false }, // 환경교실
-    { x: -88,  z: 50, r: 8.5,  fill: 0xe2e8f0, rim: 0x64748b, water: false }  // 원형 쉼터
+    { x: -125, z: -12, r: 12.5, fill: 0xe7dfd1, rim: 0x94a3b8, water: false }, // 원형극장
+    { x: -97,  z: -4,  r: 11.0, fill: 0x67c1d6, rim: 0x94a3b8, water: true  }, // 환경놀이마당
+    { x: -121, z: 12,  r: 9.5,  fill: 0xdbe6d5, rim: 0x7d8c82, water: false }, // 환경교실
+    { x: -94,  z: 20,  r: 8.5,  fill: 0xe2e8f0, rim: 0x64748b, water: false }  // 원형 쉼터
   ];
   for (const cr of CIRCLES) {
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(cr.r, cr.r, 1.8, 24, 1, true), new THREE.MeshStandardMaterial({ color: cr.rim, side: THREE.DoubleSide, roughness: 0.8 }));
@@ -2385,9 +2408,9 @@
     { name:'선유교 아치 보행교', x:-311.0, z:47.0 },
     { name:'선유도전망대 (테라스 데크 2층)', x:-196.0, z:-100.0 },
     { name:'선유마당 (잔디광장)', x:-97.0, z:-61.0 },
+    { name:'네 개의 원형공간 (원형극장)', x:-125.0, z:-12.0 },
     { name:'카페테리아나루 (내부 입장)', x:-49.0, z:-109.0 },
-    { name:'네 개의 원형공간 (원형극장)', x:-118.0, z:10.0 },
-    { name:'환경교실 옆 화장실 (원형공간)', x:-102.0, z:38.0 },
+    { name:'환경교실 옆 화장실 (원형공간)', x:-106.0, z:11.0 },
     { name:'시간의 정원 (침전지)', x:-54.0, z:22.0 },
     { name:'녹색기둥의 정원 (담쟁이 기둥)', x:18.0, z:-26.0 },
     { name:'바람의언덕 (남쪽 한강 언덕)', x:-36.0, z:58.0 },
@@ -2505,6 +2528,19 @@
   window.addEventListener('pointermove',e=>{if(dm&&e.pointerType!=='touch')updDpad(e.clientX,e.clientY);});
   window.addEventListener('pointerup',e=>{if(dm&&e.pointerType!=='touch'){dm=false;clrDpad();}});
 
+  // v8.1: right-hand translucent camera stick (dual-stick mobile layout)
+  const lookPadEl=document.getElementById('lookPad'), lookPadKnob=document.getElementById('lookPadKnob');
+  const lookPad={active:false,id:null,x:0,y:0};
+  function updLookPad(x,y){
+    const r=lookPadEl.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2, max=r.width*0.33;
+    let dx=x-cx, dy=y-cy; const d=Math.hypot(dx,dy), s=d>max?max/d:1; dx*=s; dy*=s;
+    lookPad.x=dx/max; lookPad.y=dy/max; lookPadKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  }
+  function endLookPad(e){ if(e && lookPad.id!==null && e.pointerId!==lookPad.id) return; lookPad.active=false; lookPad.id=null; lookPad.x=lookPad.y=0; lookPadKnob.style.transform='translate(0px,0px)'; }
+  lookPadEl.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse' && e.button!==0) return; e.preventDefault(); e.stopPropagation(); lookPad.active=true; lookPad.id=e.pointerId; try{lookPadEl.setPointerCapture(e.pointerId);}catch{} updLookPad(e.clientX,e.clientY); },{passive:false});
+  lookPadEl.addEventListener('pointermove',e=>{ if(!lookPad.active||e.pointerId!==lookPad.id)return; e.preventDefault(); updLookPad(e.clientX,e.clientY); },{passive:false});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>lookPadEl.addEventListener(ev,endLookPad));
+
   function toggleVeh(){
     if(mode!=='play')return;
     if(player.inVeh){const v=player.inVeh;player.inVeh=null;player.x=v.x+7;player.z=v.z;playerMesh.visible=(camMode!==1);vehBtn.textContent='탑승';speedo.classList.add('hidden');return;}
@@ -2572,6 +2608,12 @@
     beacon.scale.setScalar(WS*(1+Math.sin(time*4)*0.14));
 
     if(mode==='play'){
+      // v8.1 dual-stick camera: hold/tilt right pad to pan yaw/pitch smoothly
+      if(lookPad.active && (lookPad.x || lookPad.y)){
+        const stick = 1.85 * dt;
+        player.yaw += lookPad.x * stick;
+        player.pitch = Math.max(-0.85, Math.min(0.65, player.pitch - lookPad.y * stick * 0.75));
+      }
       let fwd=0, strafe=0;
       if(keys.has('arrowup')||keys.has('w')||dpadState.up)fwd+=1;
       if(keys.has('arrowdown')||keys.has('s')||dpadState.down)fwd-=1;
