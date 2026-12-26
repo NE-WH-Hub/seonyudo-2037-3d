@@ -315,6 +315,15 @@
     return best<=2.9 ? R.y0+(R.y1-R.y0)*bt : null;
   };
 
+  // v8.1: entrance promenade continuous ramp floor (bridge sidewalk 8.85 → park ground 0.35)
+  const gateRampY = (x,z) => {
+    const G=V8.gatePlaza, dx=x-G.x, dz=z-G.z;
+    const along=dx*G.ux+dz*G.uz, lat=dx*(-G.uz)+dz*G.ux;
+    if(along < -0.2 || along > G.len + 0.2 || Math.abs(lat) > 3.12) return null;
+    const f = Math.max(0, Math.min(1, along / G.len));
+    return (BRIDGE_Y + 0.25) - (BRIDGE_Y + 0.25 - 0.35) * f;
+  };
+
   // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
   const norm2 = (x,z) => { const l=Math.hypot(x,z)||1; return [x/l, z/l]; };
   const offsetPolyline = (pts, off) => {
@@ -344,9 +353,9 @@
     winter: { name: '겨울', icon: '❄️', sky: 0xa6bad0, fog: 0xd0dce8, water: 0x344f6b, grass: 0xdce7f2, trees: [0x7b96ab, 0xd4e3f0, 0x577185], pColor: 0xffffff, slick: 0.48 }
   };
 
-  const DEFAULT_CFG = { season: 'spring', wind: 3, carSpeed: 5, lookSens: 5 };
+  const DEFAULT_CFG = { season: 'spring', wind: 3, carSpeed: 5, lookSens: 2, ctrlRev: 81 };
   let cfg = { ...DEFAULT_CFG };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem('sy3d_web_cfg') || '{}')); } catch {}
+  try { const saved = JSON.parse(localStorage.getItem('sy3d_web_cfg') || '{}'); if(!saved.ctrlRev || saved.ctrlRev < 81) saved.lookSens = DEFAULT_CFG.lookSens; Object.assign(cfg, saved); cfg.ctrlRev = 81; } catch {}
   const saveCfg = () => { try { localStorage.setItem('sy3d_web_cfg', JSON.stringify(cfg)); } catch {} };
 
   function makeTex(fn, w=256, h=256, rx=1, ry=1) {
@@ -411,7 +420,7 @@
     if (nearCafe) return true;
     return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
@@ -548,12 +557,12 @@
     const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
     const slab = new THREE.Mesh(new THREE.BoxGeometry(wMid, 0.5, len + 0.35), rampAsphalt);
     slab.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - sunk(tm) - 0.25, (a.z + b.z) / 2);
-    slab.lookAt(b.x, b.y - sunk(t2), b.z); slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
+    slab.lookAt(b.x, b.y - sunk(t2) - 0.25, b.z); slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
     if (tm < 0.64) {
       [-1, 1].forEach(sd2 => {
         const k = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.8, len + 0.35), kerbMat);
         k.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.25 + 0.28, (a.z + b.z) / 2);
-        k.lookAt(b.x, b.y, b.z); k.translateX(sd2 * (wMid / 2 - 0.15)); k.castShadow = true; world.add(k);
+        k.lookAt(b.x, b.y - 0.25 + 0.28, b.z); k.translateX(sd2 * (wMid / 2 - 0.15)); k.castShadow = true; world.add(k);
       });
     }
     if (tm > 0.40 && tm < 0.86 && i % 3 === 0) {
@@ -745,7 +754,7 @@
     const p1 = v8Bez(V8.loop.p, t1), p2 = v8Bez(V8.loop.p, t2), y1 = v8LoopY(t1), y2 = v8LoopY(t2);
     const wM = (loopW(t1) + loopW(t2)) / 2 + 0.2;
     const slab = new THREE.Mesh(new THREE.BoxGeometry(wM, 0.5, Math.hypot(p2[0] - p1[0], y2 - y1, p2[1] - p1[1]) + 0.35), underAsphalt);
-    slab.position.set((p1[0] + p2[0]) / 2, (y1 + y2) / 2 - 0.25, (p1[1] + p2[1]) / 2); slab.lookAt(p2[0], y2, p2[1]);
+    slab.position.set((p1[0] + p2[0]) / 2, (y1 + y2) / 2 - 0.25, (p1[1] + p2[1]) / 2); slab.lookAt(p2[0], y2 - 0.25, p2[1]);
     slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
     if (i % 3 === 1 && y1 > 1.6) {
       const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, y1 - 0.2, 8), pierMatR);
@@ -1805,7 +1814,7 @@
     const ux = V8.gatePlaza.ux, uz = V8.gatePlaza.uz;            // brick walkway heading west into the park
     const px = -uz, pz = ux;                                     // lateral right normal
     const walkLen = V8.gatePlaza.len;
-    const dropY = f => DECK_TOP_Y - (DECK_TOP_Y - 0.42) * f;   // 8.8 → 0.42 over the steps
+    const dropY = f => DECK_TOP_Y + 0.05 - (DECK_TOP_Y + 0.05 - 0.35) * f;   // 8.85 → 0.35 over the steps (flush with sidewalk & park ground)
     // brick walkway descending from the sidewalk into the park (16 wide steps)
     for (let k = 0; k < 16; k++) {
       const f0 = k / 16, f1 = (k + 1) / 16;
@@ -1814,11 +1823,26 @@
       const step = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.34, Math.hypot(x1 - x0, y1 - y0, z1 - z0) + 0.3), new THREE.MeshStandardMaterial({ color: 0xb07a55, roughness: 0.88 }));
       step.position.set((x0 + x1) / 2, (y0 + y1) / 2 - 0.17, (z0 + z1) / 2); step.lookAt(x1, y1 - 0.17, z1); step.receiveShadow = true; step.castShadow = true; world.add(step);
     }
-    // wide low side steps flanking the brick walkway (19413/19417)
-    for (let k = 0; k < 9; k++) {
-      const f = 0.14 + k * 0.09, sx0 = GX + ux * walkLen * f, sz0 = GZ + uz * walkLen * f, sy = dropY(f);
-      [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, 1.9), new THREE.MeshStandardMaterial({ color: 0xcdbfa6, roughness: 0.9 })); st.position.set(sx0 + px * sd * 4.4, sy - 0.45, sz0 + pz * sd * 4.4); st.rotation.y = Math.atan2(ux, uz); st.receiveShadow = true; world.add(st); });
-    }
+    // v8.1: wide low side steps flanking the walkway replaced by sloped grassy earthen embankments (hills) on both flanks (19413/19417)
+    const bermMat = new THREE.MeshStandardMaterial({ color: 0x6fa94f, roughness: 0.96, side: THREE.DoubleSide });
+    [1, -1].forEach(sd => {
+      const f0 = 0.16, nF = 24, nL = 6, pos = [], idx = [];
+      for (let i = 0; i <= nF; i++) {
+        const f = f0 + (1 - f0) * i / nF, baseY = dropY(f);
+        for (let j = 0; j <= nL; j++) {
+          const q = j / nL, w = 3.15 + (8.75 - 3.15) * q;
+          const y = 0.35 + (baseY - 0.35) * Math.pow(1 - q, 1.35);
+          pos.push(GX + ux * walkLen * f + px * sd * w, y, GZ + uz * walkLen * f + pz * sd * w);
+        }
+      }
+      for (let i = 0; i < nF; i++) for (let j = 0; j < nL; j++) {
+        const a = i * (nL + 1) + j, b = a + nL + 1;
+        if (sd > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
+      const berm = new THREE.Mesh(bg, bermMat); berm.castShadow = true; berm.receiveShadow = true; world.add(berm);
+    });
     // dark concrete wall sign 「선유도공원 / Seonyudo Park」 right beside the bridge edge
     const wallTex = v7Canvas(768, 256, (c, w, h) => { c.fillStyle = '#3b4046'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5e7eb'; c.font = 'bold 104px sans-serif'; c.fillText('선유도공원', 28, 128); c.font = 'bold 46px sans-serif'; c.fillStyle = '#cbd5e1'; c.fillText('Seonyudo Park', 34, 200); });
     const sw1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.9, 0.4), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }));
@@ -1830,22 +1854,21 @@
     for (let k = 0; k < 12; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.2, 0.07), gateMat); bar.position.set(-2.1 + k * 0.38, 1.25, 0); gg.add(bar); }
     [0.35, 1.5, 2.35].forEach(hy => { const rail = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 0.1), gateMat); rail.position.set(0, hy, 0); gg.add(rail); });
     for (let k = -1; k <= 1; k++) { const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.95, 8), new THREE.MeshStandardMaterial({ color: 0xd4d9de, metalness: 0.6, roughness: 0.35 })); bo.position.set(GX + ux * 1.0 + px * k * 1.5, DECK_TOP_Y + 0.5, GZ + uz * 1.0 + pz * k * 1.5); world.add(bo); }
-    // simple bus-stop pole + wooden bench along the bridge sidewalk (19409)
-    const busPole = new THREE.Group(); busPole.position.set(GX - ux * 4.0 + px * 3.2, DECK_TOP_Y, GZ - uz * 4.0 + pz * 3.2); world.add(busPole);
+    // v8.1 bus stop: pole + bench on the outer park-side sidewalk of westDeck (lat 8.5–11.7m; carriageway ends at 7.0m), bench facing the road
+    const stopAx = westDeck[4][0] + (westDeck[5][0] - westDeck[4][0]) * 0.902, stopAz = westDeck[4][1] + (westDeck[5][1] - westDeck[4][1]) * 0.902;
+    const stopLen = Math.hypot(westDeck[5][0] - westDeck[4][0], westDeck[5][1] - westDeck[4][1]);
+    const stopNx = -(westDeck[5][1] - westDeck[4][1]) / stopLen, stopNz = (westDeck[5][0] - westDeck[4][0]) / stopLen;
+    const stopAt = lat => [stopAx + stopNx * lat, stopAz + stopNz * lat];
+    const polePos = stopAt(9.15), benchPos = stopAt(10.45), stopY = DECK_TOP_Y + 0.075;
+    const busPole = new THREE.Group(); busPole.position.set(polePos[0], stopY, polePos[1]); world.add(busPole);
     const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 })); bp.position.y = 2.1; busPole.add(bp);
     const bsTex = v7Canvas(256, 128, (c, w, h) => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('선유도공원', w / 2, 54); c.font = '26px sans-serif'; c.fillText('버스정류소', w / 2, 96); });
     const bsBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: bsTex, roughness: 0.5 })); bsBoard.position.set(0, 3.7, 0); busPole.add(bsBoard);
-    const bench = new THREE.Group(); bench.position.set(GX - ux * 7.0 + px * 2.2, DECK_TOP_Y, GZ - uz * 7.0 + pz * 2.2); bench.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; world.add(bench);
+    const bench = new THREE.Group(); bench.position.set(benchPos[0], stopY, benchPos[1]); bench.rotation.y = Math.atan2(-stopNx, -stopNz); world.add(bench);
     const bseat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.55), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.8 })); bseat.position.y = 0.5; bseat.castShadow = true; bench.add(bseat);
     const bback = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.8 })); bback.position.set(0, 0.85, -0.26); bench.add(bback);
     [-0.9, 0.9].forEach(ox => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x374151 })); leg.position.set(ox, 0.25, 0); bench.add(leg); });
-    // tall metasequoia trees flanking the walkway (19413)
-    for (let k = 0; k < 6; k++) {
-      const f = 0.18 + k * 0.15, sd = (k % 2 ? 1 : -1), qx = GX + ux * walkLen * f + px * sd * 6.4, qz = GZ + uz * walkLen * f + pz * sd * 6.4;
-      const ty = 0.35;
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 11, 6), new THREE.MeshStandardMaterial({ color: 0x5c4033 })); tr.position.set(qx, ty + 5.5, qz); tr.castShadow = true; world.add(tr);
-      const cn = new THREE.Mesh(new THREE.ConeGeometry(2.0, 11.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f4d3a, roughness: 0.85 })); cn.position.set(qx, ty + 13.5, qz); cn.castShadow = true; world.add(cn);
-    }
+    // v8.1: metasequoia trees removed from the entrance avenue flanks (expanded tree exclusion zone) so the gate/steps stay open
   })();
 
   // Observatory + Walkable 3D Stairs
@@ -1975,6 +1998,7 @@
     if (x>=OBS.x-OBS.w/2 && x<=OBS.x+OBS.w/2 && z>=OBS.z-OBS.d/2 && z<=OBS.z+OBS.d/2) return DECK_TOP;
     if (Math.abs(x-STAIR.x)<=STAIR.halfW && z<=STAIR.zStart && z>=STAIR.zEnd) return 0.35 + ((STAIR.zStart-z)/(STAIR.zStart-STAIR.zEnd))*OBS.topY;
     const ry=obsRampY(x,z); if (ry!==null) return ry+0.08;
+    const gy=gateRampY(x,z); if (gy!==null) return gy;
     const sy=seonyuDeckY(x,z); if (sy!==null) return sy;
     if (inFerryDeck(x,z)) {
       const g=V7.pier.gangway, m=nearSegT(x,z,[g.sx,g.sz],[g.ex,g.ez]);
@@ -2237,7 +2261,8 @@
       if(pointInPoly(x,z,V8.purify.poly)||pointInPoly(x+5,z,V8.purify.poly)||pointInPoly(x,z+5,V8.purify.poly)||pointInPoly(x-5,z,V8.purify.poly)||pointInPoly(x,z-5,V8.purify.poly)) continue;
       if(V8.greenhouses.some(gh=>Math.hypot(x-gh[0],z-gh[1])<13)) continue;
       if(V8.basin.pts.some(pp=>Math.hypot(x-pp[0],z-pp[1])<10)) continue;
-      if(Math.hypot(x-V8.gatePlaza.x,z-V8.gatePlaza.z)<15) continue;
+      const gdx=x-V8.gatePlaza.x, gdz=z-V8.gatePlaza.z, galong=gdx*V8.gatePlaza.ux+gdz*V8.gatePlaza.uz, glat=Math.abs(gdx*(-V8.gatePlaza.uz)+gdz*V8.gatePlaza.ux);
+      if(Math.hypot(gdx,gdz)<18 || (galong>-8 && galong<V8.gatePlaza.len+10 && glat<11)) continue;
       if(Math.abs(x-158.6)<20 && Math.abs(z-115.2)<15) continue;
       if(Math.abs(x-GREEN_COL.x)<26 && Math.abs(z-GREEN_COL.z)<20) continue;
       if(ENTERABLE.some(b=>Math.abs(x-b.x)<b.w/2+4 && Math.abs(z-b.z)<b.d/2+4)) continue;
@@ -2447,20 +2472,20 @@
   };
 
   // GTA-style Look Drag (works on touch AND mouse!)
-  let lookActive=false, lastX=0, lastY=0;
-  function onLookStart(x,y){ lookActive=true; lastX=x; lastY=y; }
+  let lookActive=false, lastX=0, lastY=0, lookTouch=false;
+  function onLookStart(x,y,touch){ lookActive=true; lastX=x; lastY=y; lookTouch=!!touch; }
   function onLookMove(x,y){
     if(!lookActive||mode!=='play')return;
-    const sens = 0.0024 + cfg.lookSens * 0.0009;
+    const sens = (0.0009 + cfg.lookSens * 0.00045) * (lookTouch ? 0.85 : 1.0);
     player.yaw += (x - lastX) * sens;
     player.pitch = Math.max(-0.85, Math.min(0.65, player.pitch - (y - lastY) * sens));
     lastX = x; lastY = y;
   }
   function onLookEnd(){ lookActive=false; }
-  lookZone.addEventListener('touchstart',e=>{if(e.touches[0])onLookStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  lookZone.addEventListener('touchstart',e=>{if(e.touches[0])onLookStart(e.touches[0].clientX,e.touches[0].clientY,true);},{passive:true});
   lookZone.addEventListener('touchmove',e=>{if(e.touches[0])onLookMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
   lookZone.addEventListener('touchend',onLookEnd,{passive:true});
-  lookZone.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')onLookStart(e.clientX,e.clientY);});
+  lookZone.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')onLookStart(e.clientX,e.clientY,false);});
   window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')onLookMove(e.clientX,e.clientY);});
   window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')onLookEnd();});
 
@@ -2552,7 +2577,7 @@
       if(keys.has('arrowdown')||keys.has('s')||dpadState.down)fwd-=1;
       if(keys.has('arrowleft')||keys.has('a')||dpadState.left)strafe-=1;
       if(keys.has('arrowright')||keys.has('d')||dpadState.right)strafe+=1;
-      const boost=(boostDown||keys.has(' '))?1.5:1.0;
+      const boost=(boostDown||keys.has(' '))?1.35:1.0;
 
       // GTA Camera-Relative Movement: character ALWAYS faces & walks where the camera looks!
       const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
@@ -2564,14 +2589,15 @@
         player.vx += (Math.sin(player.yaw)*fwd*maxS - player.vx) * Math.min(1, grip*dt);
         player.vz += (-Math.cos(player.yaw)*fwd*maxS - player.vz) * Math.min(1, grip*dt);
       } else {
-        const maxS = 28 * boost;
+        const maxS = 8.0 * boost;   // v8.1 calm default walk (was 28); sprint/hold only
         // On foot: in 1st-person, A/D strafes left/right while screen faces look direction; in 3rd-person, turning slightly rotates view with you!
-        if(camMode===0 && !lookActive && strafe!==0) player.yaw += strafe * 1.45 * dt;
+        if(camMode===0 && !lookActive && strafe!==0) player.yaw += strafe * 0.85 * dt;
         const mx = fx * fwd + rx * strafe;
         const mz = fz * fwd + rz * strafe;
         const len = Math.hypot(mx, mz) || 1;
-        if(mx||mz){ player.vx=(mx/len)*maxS; player.vz=(mz/len)*maxS; }
-        else { player.vx*=0.8; player.vz*=0.8; }
+        const tx = mx ? (mx/len)*maxS : 0, tz = mz ? (mz/len)*maxS : 0;
+        const ease = Math.min(1, 6.0 * dt);   // v8.1: softer start/stop so one tap does not jerk the character
+        player.vx += (tx - player.vx) * ease; player.vz += (tz - player.vz) * ease;
       }
 
       let nx=player.x+player.vx*dt, nz=player.z+player.vz*dt, hit=false;
@@ -2579,8 +2605,10 @@
       player.x=nx; player.z=nz;
       // v8: natural slip-lane / loop-ramp heights (cubic Bézier surface) > deck > sidewalk > park floor
       const slipY = v8SlipYAt(player.x, player.z), loopY = v8LoopYAt(player.x, player.z);
+      const gateY = player.inVeh ? null : gateRampY(player.x, player.z);
       if (slipY !== null) player.y = slipY + (player.inVeh ? 0.06 : 0);
       else if (loopY !== null) player.y = loopY + (player.inVeh ? 0.06 : 0);
+      else if (gateY !== null) player.y = gateY;
       else if (player.inVeh) player.y = onCarBridge(player.x, player.z) ? DECK_TOP_Y + 0.05 : (inParking(player.x, player.z) ? 0.60 : 0.58);
       else player.y = onBridgeSidewalk(player.x, player.z) ? DECK_TOP_Y + 0.05 : getFloorHeight(player.x, player.z);
       player.speed=Math.hypot(player.vx,player.vz);
