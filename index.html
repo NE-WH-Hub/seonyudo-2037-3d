@@ -2274,14 +2274,14 @@
       // low shrub / groundcover clusters on the embankment flanks (2 InstancedMesh draws; seasonal palette via _applyV10Season)
       let sd = 9187; const vr = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const shr = [], tuf = []; let guard = 0;
-      while ((shr.length < 340 || tuf.length < 420) && guard++ < 30000) {
+      while ((shr.length < 420 || tuf.length < 520) && guard++ < 40000) {
         const x = 172 + vr() * 132, z = 78 + vr() * 86;
         const h = entranceMoundY(x, z); if (h < 0.72) continue;
         if (promNear(x, z).d < GATE_PROM.hw + 0.95) continue;
-        if (_v10PolyDist(x, z, westDeck) < 12.2 || _v10PolyDist(x, z, eastDeck) < 12.2) continue;
+        if (h > 6.55 && (_v10PolyDist(x, z, westDeck) < 12.2 || _v10PolyDist(x, z, eastDeck) < 12.2)) continue;   // keep the crest clear of the bridge slabs (7.9 m underside)
         const s = 0.42 + vr() * 0.55, ci = Math.floor(vr() * 3), ry = vr() * 6.28;
-        if (vr() < 0.45) { if (shr.length < 340) shr.push([x, h, z, s, ci, ry]); }
-        else if (tuf.length < 420) tuf.push([x, h, z, s, ci, ry]);
+        if (vr() < 0.45) { if (shr.length < 420) shr.push([x, h, z, s, ci, ry]); }
+        else if (tuf.length < 520) tuf.push([x, h, z, s, ci, ry]);
       }
       if (shr.length) {
         const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
@@ -2994,7 +2994,7 @@
   function _applyV10Season() {
     const c = new THREE.Color();
     if (_v10ShrubIM) { for (let i = 0; i < _v10ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v10ShrubIdx[i], 0x6fa94f)); _v10ShrubIM.setColorAt(i, c); } if (_v10ShrubIM.instanceColor) _v10ShrubIM.instanceColor.needsUpdate = true; }
-    if (_v10TuftIM) { for (let i = 0; i < _v10TuftIdx.length; i++) { c.setHex(_hexOr('tuft', _v10TuftIdx[i], 0x9ab86a)); _v10TuftIM.setColorAt(i, c); } if (_v10TuftIM.instanceColor) _v10TuftIM.instanceColor.needsUpdate = true; }
+    if (_v10TuftIM) { for (let i = 0; i < _v10TuftIdx.length; i++) { c.setHex(_hexOr('bush', _v10TuftIdx[i], 0x7fae57)); _v10TuftIM.setColorAt(i, c); } if (_v10TuftIM.instanceColor) _v10TuftIM.instanceColor.needsUpdate = true; }
   }
   flushInstances(); flushFoliage();   // v9: collapse all queued instanced props + foliage into a handful of draws
   autoInstanceWorld(world);           // v9: sweep remaining repeated static props into InstancedMesh per group
