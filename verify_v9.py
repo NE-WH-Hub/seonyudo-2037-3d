@@ -1010,7 +1010,9 @@ if fails:
     print('FAILED:')
     for f in fails[:40]:
         print('  -', f)
-print('TOTAL == 1000:', total == 1000)
-if total != 1000:
-    print('  current total =', total, ' (need delta', 1000 - total, ')')
-sys.exit(0 if (passed == total and total == 1000) else 1)
+# v10: 4 new InstancedMesh batches (brick kerb/steps shadow+noshadow, v10-shrubs, v10-groundcover) -> H9 auto-adds 4 checks (112 -> 116 instanced meshes)
+EXPECTED_TOTAL = 1004
+print('TOTAL == %d:' % EXPECTED_TOTAL, total == EXPECTED_TOTAL)
+if total != EXPECTED_TOTAL:
+    print('  current total =', total, ' (need delta', EXPECTED_TOTAL - total, ')')
+sys.exit(0 if (passed == total and total == EXPECTED_TOTAL) else 1)

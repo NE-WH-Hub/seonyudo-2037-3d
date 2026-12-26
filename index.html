@@ -266,7 +266,7 @@
   const YANGHWA_LANE_W = 3.5;
   const YANGHWA_MEDIAN_W = 0.78;      // black-yellow striped jersey median barrier
   const YANGHWA_SIDEWALK_OFF = 9.15;  // outer pedestrian sidewalk centre offset from carriageway centreline
-  const V8 = {"ws":3.0,"roadW":14.0,"lanes":4,"laneW":3.5,"busLane":-5.25,"medianW":0.78,"walkOff":9.15,"lampGap":42,"slip":{"p":[[152.0,157.9],[197.0,154.3],[232.77,138.47],[250.33,114.15]],"w":5.6,"wTop":3.4,"y0":0.58,"y1":8.8,"tTop":0.7,"len":110.85,"tEnd":0.86},"loop":{"p":[[253.8,188.9],[286.0,161.9],[268.9,133.0],[292.0,105.5]],"w":7.2,"y0":0.58,"y1":8.8,"len":93.73},"gaps":{"westRail":[-35,-8],"westWalk":[-27,0],"eastRail":[385,412],"eastWalk":[378,412]},"gate":{"t":0.66,"boothT":0.695,"signT":0.585,"pSignT":0.63,"pots":[[0.06,0.575,10]],"gorePots":[0.677,0.7,0.727],"walkGate":{"side":"left"}},"greenhouses":[[154.5,68.0],[168.0,46.0]],"purify":{"poly":[[183.5,45.2],[217.4,67.1],[191.0,108.0],[157.0,86.1]],"cols":4,"rows":3,"wall":0.85,"wallH":0.95,"boardY":1.05,"waterY":0.72},"basin":{"pts":[[157.0,90.0],[147.0,92.5],[137.0,88.0],[130.5,81.5],[124.5,75.0],[121.5,72.5]],"w":11.0,"chW":3.4,"domes":[[145.5,95.5,4.6,1.15],[136.0,91.0,3.6,0.95],[152.0,92.0,3.0,0.8]],"boulders":[[149.5,89.6,1.5],[139.8,86.2,1.25],[134.5,84.6,1.0],[128.0,79.0,1.2],[143.0,93.9,1.3],[125.8,77.0,0.9]],"bridgeMain":[131.5,79.2,0.552,11.5],"bridgeLow":[143.0,89.6,-0.95,6.4],"benches":[[150.5,99.0,0.55],[139.0,97.5,0.15],[158.5,95.0,-0.5]],"sandy":[[151.5,100.0,8.0,4.6,0.55],[136.5,98.5,7.5,4.0,0.2],[160.0,96.5,5.5,3.5,-0.45]]},"plaza":{"x":160.0,"z":112.0,"plaza":[[146.0,100.5],[172.0,101.5],[174.5,126.0],[148.0,123.0]]},"gatePlaza":{"x":244.8,"z":115.1,"ux":-0.993,"uz":-0.117,"len":34.0},"bins":[[-28.5,-24.0],[60.0,66.0],[-92.0,-52.5],[112.0,70.0]],"valve":{"x":14.0,"z":150.5}};
+  const V8 = {"ws":3.0,"roadW":14.0,"lanes":4,"laneW":3.5,"busLane":-5.25,"medianW":0.78,"walkOff":9.15,"lampGap":42,"slip":{"p":[[152.0,157.9],[197.0,154.3],[232.77,138.47],[250.33,114.15]],"w":5.6,"wTop":3.4,"y0":0.58,"y1":8.8,"tTop":0.7,"len":110.85,"tEnd":0.86},"loop":{"p":[[253.8,188.9],[286.0,161.9],[268.9,133.0],[292.0,105.5]],"w":7.2,"y0":0.58,"y1":8.8,"len":93.73},"gaps":{"westRail":[-35,-8],"westWalk":[-27,0],"eastRail":[385,412],"eastWalk":[378,412]},"gate":{"t":0.66,"boothT":0.695,"signT":0.585,"pSignT":0.63,"pots":[[0.06,0.575,10]],"gorePots":[0.677,0.7,0.727],"walkGate":{"side":"left"}},"greenhouses":[[154.5,68.0],[168.0,46.0]],"purify":{"poly":[[183.5,45.2],[217.4,67.1],[191.0,108.0],[157.0,86.1]],"cols":4,"rows":3,"wall":0.85,"wallH":0.95,"boardY":1.05,"waterY":0.72},"basin":{"pts":[[157.0,90.0],[147.0,92.5],[137.0,88.0],[130.5,81.5],[124.5,75.0],[121.5,72.5]],"w":11.0,"chW":3.4,"domes":[[145.5,95.5,4.6,1.15],[136.0,91.0,3.6,0.95],[152.0,92.0,3.0,0.8]],"boulders":[[149.5,89.6,1.5],[139.8,86.2,1.25],[134.5,84.6,1.0],[128.0,79.0,1.2],[143.0,93.9,1.3],[125.8,77.0,0.9]],"bridgeMain":[131.5,79.2,0.552,11.5],"bridgeLow":[143.0,89.6,-0.95,6.4],"benches":[[150.5,99.0,0.55],[139.0,97.5,0.15],[158.5,95.0,-0.5]],"sandy":[[151.5,100.0,8.0,4.6,0.55],[136.5,98.5,7.5,4.0,0.2],[160.0,96.5,5.5,3.5,-0.45]]},"plaza":{"x":160.0,"z":112.0,"plaza":[[146.0,100.5],[172.0,101.5],[174.5,126.0],[148.0,123.0]]},"gatePlaza":{"x":244.8,"z":115.1,"ux":-0.993,"uz":-0.117,"len":68.8},"bins":[[-28.5,-24.0],[60.0,66.0],[-92.0,-52.5],[112.0,70.0]],"valve":{"x":14.0,"z":150.5}};
   const v8Bez = (P,t) => { const u=1-t; return [u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0], u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]]; };
   const v8BezD = (P,t) => { const u=1-t; return [3*u*u*(P[1][0]-P[0][0])+6*u*t*(P[2][0]-P[1][0])+3*t*t*(P[3][0]-P[2][0]), 3*u*u*(P[1][1]-P[0][1])+6*u*t*(P[2][1]-P[1][1])+3*t*t*(P[3][1]-P[2][1])]; };
   const v8SS = t => { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
@@ -337,13 +337,78 @@
     return best<=2.9 ? R.y0+(R.y1-R.y0)*bt : null;
   };
 
+  // ==== v10 Zone 1: 양화대교 접속부 · 정문 경사로 · 다리 하부 성토 (real-photo comparison patch) ======================
+  //  · 정문 벽돌 산책로(68.8 m): 양화대교 보도 8.85 → 관리사무소 광장 0.35, cubic Bézier 완만 경사 12.4% (v8.1 직선 34 m · 24.6% 절반)
+  //    시작 접선은 기존 정문 축(ux,uz) 그대로, 수질정화원 남쪽 모서리(191,108)를 5.6 m 비껴 관리사무소 광장 북동 모서리에 닿는다.
+  //  · 다리 하부 성토(entranceMoundY): 양화대교 8차로 하부~섬 동쪽 끝을 최고 7.35 m(상판 하면 7.9 m 직하) 녹색 사면 언덕으로 채움.
+  //    섬 외곽선에서 0.35 m로 부드럽게 내려앉고, 수질정화원·주차장·관리사무소 광장은 평평하게 유지.
+  const GATE_PROM = { p: [[244.8, 115.1], [224.94, 112.76], [206.0, 120.0], [176.66, 109.9]], n: 48, hw: 3.15, y0: 8.85, y1: 0.35, len: 68.8 };
+  const GATE_PROM_PTS = [], GATE_PROM_CUM = [0];
+  for (let _i = 0; _i <= GATE_PROM.n; _i++) {
+    const _t = _i / GATE_PROM.n, _u = 1 - _t, _P = GATE_PROM.p;
+    GATE_PROM_PTS.push([_u*_u*_u*_P[0][0] + 3*_u*_u*_t*_P[1][0] + 3*_u*_t*_t*_P[2][0] + _t*_t*_t*_P[3][0],
+                        _u*_u*_u*_P[0][1] + 3*_u*_u*_t*_P[1][1] + 3*_u*_t*_t*_P[2][1] + _t*_t*_t*_P[3][1]]);
+    if (_i) GATE_PROM_CUM.push(GATE_PROM_CUM[_i-1] + Math.hypot(GATE_PROM_PTS[_i][0]-GATE_PROM_PTS[_i-1][0], GATE_PROM_PTS[_i][1]-GATE_PROM_PTS[_i-1][1]));
+  }
+  GATE_PROM.len = GATE_PROM_CUM[GATE_PROM.n];
+  const promNear = (x,z) => {
+    let best = 1e9, bi = 0, braw = 0;
+    for (let i = 0; i < GATE_PROM.n; i++) {
+      const a = GATE_PROM_PTS[i], b = GATE_PROM_PTS[i+1], dx = b[0]-a[0], dz = b[1]-a[1], l2 = dx*dx + dz*dz;
+      const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz) / l2)) : 0;
+      const dd = Math.hypot(x - (a[0]+t*dx), z - (a[1]+t*dz));
+      if (dd < best) { best = dd; bi = i; braw = t; }
+    }
+    const a = GATE_PROM_PTS[bi], b = GATE_PROM_PTS[bi+1], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1;
+    const tx = (b[0]-a[0]) / L, tz = (b[1]-a[1]) / L;
+    const ahead = (x - (a[0]+braw*(b[0]-a[0]))) * tx + (z - (a[1]+braw*(b[1]-a[1]))) * tz;
+    const t = (GATE_PROM_CUM[bi] + braw * (GATE_PROM_CUM[bi+1]-GATE_PROM_CUM[bi])) / GATE_PROM.len;
+    return { t, d: best, tx, tz, behind0: bi === 0 && braw <= 1e-9 && ahead < 0, behind1: bi === GATE_PROM.n - 1 && braw >= 1 - 1e-9 && ahead > 0 };
+  };
+  const promY = t => GATE_PROM.y0 + (GATE_PROM.y1 - GATE_PROM.y0) * Math.max(0, Math.min(1, t));
   // v8.1: entrance promenade continuous ramp floor (bridge sidewalk 8.85 → park ground 0.35)
   const gateRampY = (x,z) => {
-    const G=V8.gatePlaza, dx=x-G.x, dz=z-G.z;
-    const along=dx*G.ux+dz*G.uz, lat=dx*(-G.uz)+dz*G.ux;
-    if(along < -0.2 || along > G.len + 0.2 || Math.abs(lat) > 3.12) return null;
-    const f = Math.max(0, Math.min(1, along / G.len));
-    return (BRIDGE_Y + 0.25) - (BRIDGE_Y + 0.25 - 0.35) * f;
+    const m = promNear(x,z);
+    if (m.d > GATE_PROM.hw || m.behind0 || m.behind1) return null;
+    return promY(m.t);
+  };
+  // v10: under-bridge earthen embankment + promenade ridge height field (pure math; shared by floor height & mesh builder)
+  const V10_MOUND = { a: [296.7, 80.0], c: [238.0, 146.0], r: 33.0, h: 7.0, envA: 0.12, envB: 0.28, ridgeW: 15.0, ridgeP: 1.45, edgeFade: 7.0 };
+  const _v10ss = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); };
+  const _v10PolyDist = (x,z,pts) => { let b = 1e9; for (let i = 0; i < pts.length-1; i++) { const a = pts[i], c = pts[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx + dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz) / l2)) : 0; const d = Math.hypot(x - (a[0]+t*dx), z - (a[1]+t*dz)); if (d < b) b = d; } return b; };
+  const _v10SlipNear = (x,z) => { let best = 1e9, bt = 0, prev = v8Bez(V8.slip.p, 0); for (let i = 1; i <= 48; i++) { const q = v8Bez(V8.slip.p, i/48); const m = nearSegT(x, z, prev, q); if (m.d < best) { best = m.d; bt = (i-1+m.t)/48; } prev = q; } return { t: bt, d: best }; };
+  let _v10ShrubIM = null, _v10TuftIM = null; const _v10ShrubIdx = [], _v10TuftIdx = [];
+  const entranceMoundY = (x,z) => {
+    const M = V10_MOUND, P = V8.purify.poly;
+    let e = 0;
+    const pm = promNear(x, z), cy = promY(pm.t) - 0.02;
+    if (pm.d <= GATE_PROM.hw + 0.45) e = Math.max(e, cy - 0.35);
+    else { const q = (pm.d - GATE_PROM.hw - 0.45) / M.ridgeW; if (q < 1) e = Math.max(e, (cy - 0.35) * Math.pow(1 - q, M.ridgeP)); }
+    const vx = M.c[0]-M.a[0], vz = M.c[1]-M.a[1], L = Math.hypot(vx, vz), sux = vx/L, suz = vz/L;
+    const dx = x - M.a[0], dz = z - M.a[1], u = (dx*sux + dz*suz) / L, dl = Math.abs(dx*suz - dz*sux);
+    if (u > -0.05 && u < 1.05 && dl < M.r) {
+      const q = dl / M.r, env = _v10ss(u / M.envA) * _v10ss((1 - u) / M.envB);
+      e = Math.max(e, M.h * Math.pow(1 - q*q, 1.5) * env);
+    }
+    if (e <= 0.001) return 0.35;
+    // never poke through the Yanghwa Bridge carriageway slabs (slab underside 7.9 m) — soft lip just outside the slab edge
+    for (const deck of [westDeck, eastDeck]) {
+      const dd = _v10PolyDist(x, z, deck);
+      if (dd < 8.6) { const cap = 7.70 + Math.max(0, dd - 7.05); if (e + 0.35 > cap) e = Math.max(0, cap - 0.35); }
+    }
+    // clear under the elevated slip lane near its bridge merge
+    const sn = _v10SlipNear(x, z), inner = v8SlipW(sn.t) * 0.5 + 0.5;
+    if (sn.d < inner + 2.5) { const cap = v8SlipY(sn.t) - 0.20 + Math.max(0, sn.d - inner) * 2.0; if (e + 0.35 > cap) e = Math.max(0, cap - 0.35); }
+    if (e <= 0.001) return 0.35;
+    if (!pointInPoly(x, z, MAP.seonyudo_outline.pts)) return 0.35;
+    e *= _v10ss(_v10PolyDist(x, z, MAP.seonyudo_outline.pts) / M.edgeFade);
+    const dg = pointInPoly(x, z, P) ? 0 : _v10PolyDist(x, z, P);
+    e *= _v10ss((dg - 0.3) / 4.0);
+    const pdx = Math.max(PARKING_LOT.minX - x, 0, x - PARKING_LOT.maxX), pdz = Math.max(PARKING_LOT.minZ - z, 0, z - PARKING_LOT.maxZ);
+    e *= _v10ss(Math.hypot(pdx, pdz) / 3.0);
+    const c = Math.cos(0.977), s = Math.sin(0.977), rx = x - 158.6, rz = z - 115.2, lx = rx*c - rz*s, lz = rx*s + rz*c;
+    e *= _v10ss(Math.hypot(Math.max(Math.abs(lx) - 14.5, 0), Math.max(-6.2 - lz, 0, lz - 17.0)) / 4.0);
+    return 0.35 + e;
   };
 
   // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
@@ -2123,39 +2188,125 @@
     const ux = V8.gatePlaza.ux, uz = V8.gatePlaza.uz;            // brick walkway heading west into the park
     const px = -uz, pz = ux;                                     // lateral right normal
     const walkLen = V8.gatePlaza.len;
-    const dropY = f => DECK_TOP_Y + 0.05 - (DECK_TOP_Y + 0.05 - 0.35) * f;   // 8.85 → 0.35 over the steps (flush with sidewalk & park ground)
-    // brick walkway descending from the sidewalk into the park (16 wide steps)
-    for (let k = 0; k < 16; k++) {
-      const f0 = k / 16, f1 = (k + 1) / 16;
-      const x0 = GX + ux * walkLen * f0, z0 = GZ + uz * walkLen * f0, x1 = GX + ux * walkLen * f1, z1 = GZ + uz * walkLen * f1;
-      const y0 = dropY(f0), y1 = dropY(f1);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.34, Math.hypot(x1 - x0, y1 - y0, z1 - z0) + 0.3), new THREE.MeshStandardMaterial({ color: 0xb07a55, roughness: 0.88 }));
-      step.position.set((x0 + x1) / 2, (y0 + y1) / 2 - 0.17, (z0 + z1) / 2); step.lookAt(x1, y1 - 0.17, z1); step.receiveShadow = true; step.castShadow = true; world.add(step);
-    }
+    // v8: brick walkway descending from the sidewalk into the park
+    // v10: 16 tilted v8.1 slabs (straight 34 m · 24.6% ramp) → one curved brick promenade ribbon (68.8 m · 12.4%) riding the embankment ridge
     // v8.1: wide low side steps flanking the walkway replaced by sloped grassy earthen embankments (hills) on both flanks (19413/19417)
-    const bermMat = new THREE.MeshStandardMaterial({ color: 0x6fa94f, roughness: 0.96, side: THREE.DoubleSide });
-    [1, -1].forEach(sd => {
-      const f0 = 0.16, nF = 24, nL = 6, pos = [], idx = [];
-      for (let i = 0; i <= nF; i++) {
-        const f = f0 + (1 - f0) * i / nF, baseY = dropY(f);
-        for (let j = 0; j <= nL; j++) {
-          const q = j / nL, w = 3.15 + (8.75 - 3.15) * q;
-          const y = 0.35 + (baseY - 0.35) * Math.pow(1 - q, 1.35);
-          pos.push(GX + ux * walkLen * f + px * sd * w, y, GZ + uz * walkLen * f + pz * sd * w);
+    // v10: metasequoia trees removed, bricks/sheep-shrub banks + embankment match 19467/19469/19475/19478
+    const promoBrickTex = v7Canvas(256, 512, (c, w, h) => {
+      c.fillStyle = '#a9603c'; c.fillRect(0, 0, w, h);
+      const rows = 40, bh2 = h / rows, cols = 7, bw2 = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * bw2 * 0.5;
+        for (let k = -1; k <= cols; k++) {
+          c.fillStyle = ((r * 5 + k * 11) % 7 === 0) ? '#b97249' : (((r + k) % 3 === 0) ? '#9a5638' : '#a9603c');
+          c.fillRect(k * bw2 + off + 1, r * bh2 + 1, bw2 - 2, bh2 - 2);
         }
       }
-      for (let i = 0; i < nF; i++) for (let j = 0; j < nL; j++) {
-        const a = i * (nL + 1) + j, b = a + nL + 1;
-        if (sd > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1);
+      c.fillStyle = 'rgba(90,56,38,0.35)';
+      for (let r = 0; r < rows; r++) c.fillRect(0, r * bh2, w, 1);
+      for (let k = 0; k < 160; k++) { c.fillStyle = 'rgba(255,220,190,' + (0.02 + (k % 5) * 0.012) + ')'; c.fillRect((k * 67) % w, (k * 149) % h, 5, 5); }
+    });
+    promoBrickTex.wrapS = promoBrickTex.wrapT = THREE.RepeatWrapping;
+    const promMat = new THREE.MeshStandardMaterial({ map: promoBrickTex, roughness: 0.9, side: THREE.DoubleSide });
+    const promLt = [], promRt = [], promLb = [], promRb = [];
+    for (let i = 0; i <= GATE_PROM.n; i++) {
+      const q = GATE_PROM_PTS[i], y = promY(i / GATE_PROM.n);
+      const a = GATE_PROM_PTS[Math.max(0, i - 1)], b = GATE_PROM_PTS[Math.min(GATE_PROM.n, i + 1)];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+      promLt.push([q[0] + nx * GATE_PROM.hw, y, q[1] + nz * GATE_PROM.hw]);
+      promRt.push([q[0] - nx * GATE_PROM.hw, y, q[1] - nz * GATE_PROM.hw]);
+      promLb.push([q[0] + nx * GATE_PROM.hw, y - 0.55, q[1] + nz * GATE_PROM.hw]);
+      promRb.push([q[0] - nx * GATE_PROM.hw, y - 0.55, q[1] - nz * GATE_PROM.hw]);
+    }
+    const promTop = v8Strip(promLt, promRt, promMat); promTop.name = 'v10prom-top'; promTop.castShadow = true;
+    const promSl = v8Strip(promLb, promLt, promMat); promSl.name = 'v10prom-edgeL';
+    const promSr = v8Strip(promRt, promRb, promMat); promSr.name = 'v10prom-edgeR';
+    // brick kerb edging along both sides + shallow brick step bands every ~4.3 m (19467/19469) — queued into one InstancedMesh batch
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0x8c4a31, roughness: 0.9 });
+    for (let i = 1; i < GATE_PROM.n; i++) {
+      const q = GATE_PROM_PTS[i], y = promY(i / GATE_PROM.n);
+      const a = GATE_PROM_PTS[i - 1], b = GATE_PROM_PTS[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+      const yaw = Math.atan2(dx, dz), segL = Math.max(0.6, Math.hypot(q[0] - a[0], q[1] - a[1]) * 0.94);
+      [1, -1].forEach(sd => instBox(q[0] + nx * sd * (GATE_PROM.hw - 0.16), y + 0.05, q[1] + nz * sd * (GATE_PROM.hw - 0.16), 0.36, 0.28, segL, kerbMat, true, yaw));
+      if (i % 3 === 0) instBox(q[0], y + 0.008, q[1], GATE_PROM.hw * 2 - 0.6, 0.045, 0.18, kerbMat, false, yaw);
+    }
+    // v10: landscaped earthen embankment under Yanghwa Bridge + promenade ridge (replaces the two v8.1 flank berm meshes)
+    (function buildEntranceEmbankmentV10() {
+      const bx0 = 168, bx1 = 310, bz0 = 74, bz1 = 168, stp = 2.5;
+      const nx2 = Math.round((bx1 - bx0) / stp), nz2 = Math.round((bz1 - bz0) / stp);
+      const Hh = [], outP = MAP.seonyudo_outline.pts;
+      for (let j = 0; j <= nz2; j++) for (let i = 0; i <= nx2; i++) Hh.push(entranceMoundY(bx0 + i * stp, bz0 + j * stp));
+      const pos2 = [], idx2 = [], vid = new Int32Array((nx2 + 1) * (nz2 + 1)).fill(-1);
+      const inIsland = (i, j) => pointInPoly(bx0 + i * stp, bz0 + j * stp, outP);
+      for (let j = 0; j < nz2; j++) for (let i = 0; i < nx2; i++) {
+        if (!inIsland(i, j) || !inIsland(i + 1, j) || !inIsland(i, j + 1) || !inIsland(i + 1, j + 1)) continue;
+        const k00 = j * (nx2 + 1) + i, k10 = k00 + 1, k01 = k00 + nx2 + 1, k11 = k01 + 1;
+        if (Math.max(Hh[k00], Hh[k10], Hh[k01], Hh[k11]) < 0.36) continue;   // flat island ground: skip coplanar overlay
+        [k00, k10, k01, k11].forEach(k => { if (vid[k] < 0) { vid[k] = pos2.length / 3; pos2.push(bx0 + (k % (nx2 + 1)) * stp, Math.max(Hh[k], 0.3515), bz0 + Math.floor(k / (nx2 + 1)) * stp); } });
+        idx2.push(vid[k00], vid[k01], vid[k10], vid[k10], vid[k01], vid[k11]);
       }
       const bg = new THREE.BufferGeometry();
-      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-      const berm = new THREE.Mesh(bg, bermMat); berm.castShadow = true; berm.receiveShadow = true; world.add(berm);
-    });
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); bg.setIndex(idx2); bg.computeVertexNormals();
+      const emb = new THREE.Mesh(bg, grassMat); emb.name = 'v10embankment'; emb.castShadow = true; emb.receiveShadow = true; world.add(emb);
+      // OSM footpaths that now climb the embankment are re-laid on the hill surface (so they do not vanish into the slope)
+      const hpMat = new THREE.MeshStandardMaterial({ color: 0xd8be90, roughness: 0.95 });
+      for (const pth of (MAP.paths || [])) {
+        const pts = pth.pts, w2 = (pth.hw === 'cycleway' ? 3.2 : 2.3) / 2;
+        let runL = [], runR = [];
+        const flushRun = () => {
+          if (runL.length > 1) { const m = v8Strip(runL, runR, hpMat); m.name = 'v10hillpath'; m.receiveShadow = true; }
+          runL = []; runR = [];
+        };
+        for (let s2 = 0; s2 < pts.length - 1; s2++) {
+          const a = pts[s2], b = pts[s2 + 1], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), nn = Math.max(1, Math.round(L2 / 1.2));
+          const nx = -(b[1] - a[1]) / (L2 || 1), nz = (b[0] - a[0]) / (L2 || 1);
+          for (let k = 0; k <= nn; k++) {
+            const f = k / nn, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, h = entranceMoundY(x, z);
+            if (h > 0.42) {
+              const yy = h + 0.24;
+              runL.push([x + nx * w2, yy, z + nz * w2]); runR.push([x - nx * w2, yy, z - nz * w2]);
+            } else flushRun();
+          }
+        }
+        flushRun();
+      }
+      // low shrub / groundcover clusters on the embankment flanks (2 InstancedMesh draws; seasonal palette via _applyV10Season)
+      let sd = 9187; const vr = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+      const shr = [], tuf = []; let guard = 0;
+      while ((shr.length < 230 || tuf.length < 280) && guard++ < 20000) {
+        const x = 172 + vr() * 132, z = 78 + vr() * 86;
+        const h = entranceMoundY(x, z); if (h < 0.72) continue;
+        if (promNear(x, z).d < GATE_PROM.hw + 0.95) continue;
+        if (_v10PolyDist(x, z, westDeck) < 12.2 || _v10PolyDist(x, z, eastDeck) < 12.2) continue;
+        const s = 0.62 + vr() * 0.78, ci = Math.floor(vr() * 3), ry = vr() * 6.28;
+        if (vr() < 0.45) { if (shr.length < 230) shr.push([x, h, z, s, ci, ry]); }
+        else if (tuf.length < 280) tuf.push([x, h, z, s, ci, ry]);
+      }
+      if (shr.length) {
+        const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+        _v10ShrubIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), sm, shr.length);
+        _v10ShrubIM.name = 'v10-shrubs'; _v10ShrubIM.castShadow = true; _v10ShrubIM.receiveShadow = true;
+        shr.forEach((it, i) => { _ip.set(it[0], it[1] + 0.26 * it[3], it[2]); _iq.setFromAxisAngle(_vUpAxis, it[5]); _is.set(it[3], it[3] * 0.62, it[3]); _im4.compose(_ip, _iq, _is); _v10ShrubIM.setMatrixAt(i, _im4); _v10ShrubIdx.push(it[4]); });
+        _v10ShrubIM.instanceMatrix.needsUpdate = true; if (_v10ShrubIM.computeBoundingSphere) _v10ShrubIM.computeBoundingSphere();
+        world.add(_v10ShrubIM);
+      }
+      if (tuf.length) {
+        const tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+        _v10TuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), tm, tuf.length);
+        _v10TuftIM.name = 'v10-groundcover'; _v10TuftIM.castShadow = true; _v10TuftIM.receiveShadow = false;
+        tuf.forEach((it, i) => { _ip.set(it[0], it[1] + 0.42 * it[3], it[2]); _iq.set(0, 0, 0, 1); _is.set(0.52 * it[3], 0.85 * it[3], 0.52 * it[3]); _im4.compose(_ip, _iq, _is); _v10TuftIM.setMatrixAt(i, _im4); _v10TuftIdx.push(it[4]); });
+        _v10TuftIM.instanceMatrix.needsUpdate = true; if (_v10TuftIM.computeBoundingSphere) _v10TuftIM.computeBoundingSphere();
+        world.add(_v10TuftIM);
+      }
+    })();
     // dark concrete wall sign 「선유도공원 / Seonyudo Park」 right beside the bridge edge
     const wallTex = v7Canvas(768, 256, (c, w, h) => { c.fillStyle = '#3b4046'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5e7eb'; c.font = 'bold 104px sans-serif'; c.fillText('선유도공원', 28, 128); c.font = 'bold 46px sans-serif'; c.fillStyle = '#cbd5e1'; c.fillText('Seonyudo Park', 34, 200); });
     const sw1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.9, 0.4), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }));
-    sw1.position.set(GX + px * 5.6 + ux * 1.5, DECK_TOP_Y + 1.0, GZ + pz * 5.6 + uz * 1.5); sw1.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; sw1.castShadow = true; world.add(sw1);
+    // v10: the sign wall stands on the raised gate-side embankment flank (not floating at deck height)
+    const swX = GX + px * 5.6 + ux * 1.5, swZ = GZ + pz * 5.6 + uz * 1.5;
+    const swG = Math.min(entranceMoundY(swX, swZ), entranceMoundY(swX - 2.8 * 0.993, swZ - 2.8 * 0.117), entranceMoundY(swX + 2.8 * 0.993, swZ + 2.8 * 0.117));
+    sw1.position.set(swX, Math.min(DECK_TOP_Y + 1.0, swG + 0.88), swZ); sw1.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; sw1.castShadow = true; world.add(sw1);
     // black steel main park gate across the walkway + stainless bollards
     const gateMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.45 });
     const gg = new THREE.Group(); gg.position.set(GX + ux * 2.6, DECK_TOP_Y - 0.25, GZ + uz * 2.6); gg.rotation.y = Math.atan2(ux, uz); world.add(gg);
@@ -2361,6 +2512,7 @@
     if (Math.abs(x-STAIR.x)<=STAIR.halfW && z<=STAIR.zStart && z>=STAIR.zEnd) return 0.35 + ((STAIR.zStart-z)/(STAIR.zStart-STAIR.zEnd))*OBS.topY;
     const ry=obsRampY(x,z); if (ry!==null) return ry+0.08;
     const gy=gateRampY(x,z); if (gy!==null) return gy;
+    const mey=entranceMoundY(x,z); if (mey>0.36) return mey;   // v10: walkable under-bridge embankment / promenade flanks
     const sy=seonyuDeckY(x,z); if (sy!==null) return sy;
     if (inFerryDeck(x,z)) {
       const g=V7.pier.gangway, m=nearSegT(x,z,[g.sx,g.sz],[g.ex,g.ez]);
@@ -2837,6 +2989,12 @@
     headLightMat.color.setHex(s.lights.head);
     vehicleBrakeMats.forEach(m=>m.color.setHex(s.lights.brake));
     if (_folConeIM || _folLilyIM || _folDodecaIM) { _applyFoliageSeason(); _writeFoliageMatrices(0); }
+    if (_v10ShrubIM || _v10TuftIM) _applyV10Season();   // v10: embankment shrub / groundcover palette follows the season
+  }
+  function _applyV10Season() {
+    const c = new THREE.Color();
+    if (_v10ShrubIM) { for (let i = 0; i < _v10ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v10ShrubIdx[i], 0x6fa94f)); _v10ShrubIM.setColorAt(i, c); } if (_v10ShrubIM.instanceColor) _v10ShrubIM.instanceColor.needsUpdate = true; }
+    if (_v10TuftIM) { for (let i = 0; i < _v10TuftIdx.length; i++) { c.setHex(_hexOr('tuft', _v10TuftIdx[i], 0x9ab86a)); _v10TuftIM.setColorAt(i, c); } if (_v10TuftIM.instanceColor) _v10TuftIM.instanceColor.needsUpdate = true; }
   }
   flushInstances(); flushFoliage();   // v9: collapse all queued instanced props + foliage into a handful of draws
   autoInstanceWorld(world);           // v9: sweep remaining repeated static props into InstancedMesh per group
@@ -3111,6 +3269,7 @@
       if (cy < camGround * WS + 2.4) cy = camGround * WS + 2.4;
       if (player.y >= BRIDGE_Y - 1.5) cy = Math.max(cy, (BRIDGE_Y + 0.3) * WS + 1.6);
       else if (nearBridgeRoad(cxm, czm)) cy = Math.min(cy, (BRIDGE_Y - 0.9) * WS);
+      if (cy < camGround * WS + 2.4) cy = camGround * WS + 2.4;   // v10: never dip into the raised entrance embankment under the bridge
       camera.position.set(cx, cy, cz);
       camera.lookAt(px + fx*12, py + 4.5 + player.pitch*8, pz + fz*12);
     } else if(camMode===1){
