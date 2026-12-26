@@ -1012,7 +1012,8 @@ if fails:
         print('  -', f)
 # v10: 4 new InstancedMesh batches (brick kerb/steps shadow+noshadow, v10-shrubs, v10-groundcover) -> H9 auto-adds 4 checks (112 -> 116 instanced meshes)
 # v11: 3 new InstancedMesh batches (v11-shore-shrubs, v11-shore-reeds, v11-shore-rocks) -> H9 auto-adds 3 checks (116 -> 119 instanced meshes)
-EXPECTED_TOTAL = 1007
+# v12: 2 new InstancedMesh batches (v12-curb-rings, v12-paved-disks) -> H9 auto-adds 2 checks (119 -> 121 instanced meshes)
+EXPECTED_TOTAL = 1009
 print('TOTAL == %d:' % EXPECTED_TOTAL, total == EXPECTED_TOTAL)
 if total != EXPECTED_TOTAL:
     print('  current total =', total, ' (need delta', EXPECTED_TOTAL - total, ')')
