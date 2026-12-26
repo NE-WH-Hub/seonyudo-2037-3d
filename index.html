@@ -580,8 +580,7 @@
   v8RampLine(0.42, 0.855, -0.93, 0.17, lineMatW);   // double white edge lines (inner / bridge side)
   v8RampLine(0.42, 0.855, -0.78, 0.17, lineMatW);
   v8RampLine(0.00, 0.855,  0.93, 0.19, lineMatW);   // outer edge line
-  v8RampLine(0.02, 0.36,   0.00, 0.15, lineMatY, 28);   // yellow centre line (two-way access road below the gate)
-  v8RampLine(0.40, 0.62,   0.00, 0.15, lineMatY, 20);
+  v8RampLine(0.585, 0.66,  0.00, 0.15, lineMatY, 12);  // yellow centre line just before the gate (pot median occupies 0.06–0.575)
 
   // --- tapered yellow-hatched gore / merge wedge (flush with the deck, sloping down to the ramp surface) ---
   const goreTex = v7Canvas(256, 256, (c, w, h) => {
@@ -589,7 +588,7 @@
     c.strokeStyle = '#f2c20c'; c.lineWidth = 15;
     for (let k = -h; k < w + h; k += 52) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h, 0); c.stroke(); }
   });
-  goreTex.wrapS = goreTex.wrapT = THREE.RepeatWrapping;
+  goreTex.wrapS = goreTex.wrapT = THREE.RepeatWrapping; goreTex.repeat.set(0.22, 1);
   const goreMat = new THREE.MeshStandardMaterial({ map: goreTex, roughness: 0.85, side: THREE.DoubleSide });
   const goreA = [], goreB = [];
   for (let i = 0; i <= 26; i++) {
@@ -617,6 +616,16 @@
     pot.position.set(q.x, q.y + 0.46, q.z); pot.castShadow = true; world.add(pot);
     const flw = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: planterCols[i % planterCols.length], roughness: 0.6 }));
     flw.scale.set(1.05, 0.55, 1.05); flw.position.set(q.x, q.y + 1.02, q.z); flw.castShadow = true; world.add(flw);
+  }
+  // narrow dark median kerb strip under the pot row (divides the two-way ramp lanes)
+  {
+    const medMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.85 });
+    let prevP = null;
+    for (let i = 0; i < potRows[2]; i++) {
+      const t = potRows[0] + (potRows[1] - potRows[0]) * i / (potRows[2] - 1), q = slipPt(t);
+      if (prevP) v7Beam(prevP.x, prevP.y + 0.04, prevP.z, q.x, q.y + 0.04, q.z, 0.9, 0.16, medMat, false);
+      prevP = { x: q.x, y: q.y, z: q.z };
+    }
   }
   // three dark round planters at the gore nose
   V8.gate.gorePots.forEach((t, i) => {
@@ -687,7 +696,23 @@
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 4.2, 6), new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.9 })); tr.position.set(px, py + 2.1, pz); world.add(tr);
       for (let l = 0; l < 3; l++) { const cn = new THREE.Mesh(new THREE.ConeGeometry(1.9 - l * 0.45, 2.4, 7), new THREE.MeshStandardMaterial({ color: 0x2f6b3f, roughness: 0.85 })); cn.position.set(px, py + 4.4 + l * 1.25, pz); cn.castShadow = true; world.add(cn); }
     }
+    // concrete pedestals grounding the booth / P sign / wall sign / pines to the terrain (ramp is elevated here)
+    v8Pedestal(bx, bz, by, 3.5, 2.9, bF.yawR);
+    v8Pedestal(pF.x + pF.rx * 1.2, pF.z + pF.rz * 1.2, pF.y, 1.3, 1.3, pF.yawR);
+    v8Pedestal(swx, swz, sF.y, 5.8, 0.9, Math.atan2(-sF.rx, -sF.rz));
+    for (let k = 0; k < 3; k++) {
+      const px = swx + sF.rx * (3.2 + k * 0.8) + sF.rz * (k - 1) * 3.4, pz = swz + sF.rz * (3.2 + k * 0.8) - sF.rx * (k - 1) * 3.4;
+      v8Pedestal(px, pz, sF.y + 2.2, 1.4, 1.4, 0, 0x8b8378);
+    }
   })();
+
+  // concrete support pedestals under entrance structures so nothing floats above the ground
+  function v8Pedestal(x, z, topY, w, d, rotY, col) {
+    const h = Math.max(0.4, topY - 0.3);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col || 0x9aa0a6, roughness: 0.9 }));
+    m.position.set(x, 0.3 + h / 2, z); m.rotation.y = rotY || 0; m.castShadow = true; m.receiveShadow = true; world.add(m);
+    return m;
+  }
 
   // --- overhead green highway sign 「양화대교」 on the gantry above the slip-lane merge ---
   const gs = polyAtS(westDeck, DECK_REF_A, -21);
@@ -708,6 +733,7 @@
   fSignFrame.position.set(ffx, ff.y + 1.7, ffz); fSignFrame.rotation.y = ff.yawR; fSignFrame.castShadow = true; world.add(fSignFrame);
   const fSignPanel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.6 }));
   fSignPanel.position.set(ffx, ff.y + 2.1, ffz); fSignPanel.rotation.y = ff.yawR; world.add(fSignPanel);
+  v8Pedestal(ffx, ffz, ff.y, 1.0, 3.3, ff.yawR);   // farewell sign pedestal reaching the ground
 
   // --- B) Curved underpass loop (roads[26]) + smoothed cubic-Bézier merge onto eastDeck northbound ---
   const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];
