@@ -907,7 +907,7 @@
       const ds = nearSegT(x, z, SG.south, SG.north).d;
       m = Math.min(m, ss((ds - 5.0) / 6.0));                                   // 선유교 arch span & north abutment box
       const dp = Math.hypot(x - BPIER[0], z - BPIER[1]);
-      m = Math.min(m, ss((dp - 5.2) / 4.8));                                   // Yanghwa Bridge pier standing just off the NE bank
+      m = Math.min(m, ss((dp - 3.6) / 3.6));                                   // Yanghwa Bridge pier (base r 2.5 m) standing just off the NE bank
       return m;
     };
     const ST = []; let cum = 0;
@@ -996,7 +996,7 @@
     bankTex.wrapS = bankTex.wrapT = THREE.RepeatWrapping;
     _v11BankMat = new THREE.MeshStandardMaterial({ map: bankTex, roughness: 0.96, vertexColors: true, color: 0x74b565 });
     const walkTex = v7Canvas(256, 256, (c, w, h) => {
-      c.fillStyle = '#d3ccb9'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#c8c0ab'; c.fillRect(0, 0, w, h);
       for (let k = 0; k < 520; k++) { const x = (k * 89) % w, y = (k * 57) % h; c.fillStyle = (k % 4 === 0) ? 'rgba(120,110,92,0.10)' : 'rgba(242,238,226,0.16)'; c.fillRect(x, y, 2 + ((k * 3) % 5), 2 + ((k * 5) % 4)); }
       for (let k = 0; k < 26; k++) { c.fillStyle = 'rgba(110,100,82,0.09)'; c.beginPath(); c.ellipse((k * 97) % w, (k * 67) % h, 10 + (k % 4) * 7, 5 + (k % 3) * 4, k, 0, 6.3); c.fill(); }
       c.fillStyle = 'rgba(92,84,68,0.62)'; c.fillRect(0, 0, 3, h); c.fillRect(w / 2, 0, 2, h);       // transverse expansion joints (constant u)
