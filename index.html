@@ -185,7 +185,7 @@
 
 <div id="titleOverlay" class="overlay">
   <div class="card">
-    <h1 class="logo">2037 <span>선유도</span> 3D v7</h1>
+    <h1 class="logo">2037 <span>선유도</span> 3D v8</h1>
     <div class="subtitle">실제 선유도 랜드마크 학습판 · GTA식 1인칭 시점</div>
     <div class="info-box">
       <b>웹 학습으로 추가된 실제 선유도공원 시설</b><br>
@@ -193,7 +193,7 @@
       · <b>네 개의 원형공간</b>: 원형극장·환경놀이마당·환경교실 원형 수조 4동<br>
       · <b>유리 온실 2동</b> · <b>무지개 아치 선유교</b> · <b>수질정화원 계단식 수조</b><br>
       · <b>GTA식 1인칭·3인칭 카메라</b>: <b>화면 빈 곳 드래그</b>로 360° 시점(yaw·pitch) 회전! 이동 시 <b>캐릭터가 보는 방향으로 바로 화면 회전 &amp; 전진</b><br>
-      · 차량은 <b>양화대교 · 관리자 진출입로 · 선유도 주차장 전용</b><br>· 양화대교 위 <b>전망카페(서·동편)·버스정류장</b> & 실시간 <b>버스·차량 통행</b><br>· <b>v7 서→동 마스터플랜</b>: 자생습초지 · 선유마당 · 바람의언덕 · 환경계류 · 잔디마당 · 한강유람선 선유도선착장 · 선유교 파라볼릭 아치 · 선유도전망대 체크무늬 데크
+      · 차량은 <b>양화대교 · 관리자 진출입로 · 선유도 주차장 전용</b><br>· 양화대교 위 <b>전망카페(서·동편)·버스정류장</b> & 실시간 <b>버스·차량 통행</b><br>· <b>v7 서→동 마스터플랜</b>: 자생습초지 · 선유마당 · 바람의언덕 · 환경계류 · 잔디마당 · 한강유람선 선유도선착장 · 선유교 파라볼릭 아치 · 선유도전망대 체크무늬 데크<br>· <b>v8</b>: 사람 크기 그대로 <b>월드 ×3.0 확대</b> · 8차로 양화대교(버스전용차로·중앙분리대) · 자연스러운 큐빅베지어 진출입 램프 · 사실적 건물(관리사무소·나루·온실·선유정) · 수질정화원 수조·데크 · 코블스톤 환경계류 분지
     </div>
     <button id="startBtn" class="btn-main" type="button">WebGL 3D 입장하기</button>
     <div class="btn-row"><button id="cfgBtnTitle" class="btn-sub" type="button">⚙ 4계절 · 바람 · 설정</button></div>
@@ -235,11 +235,51 @@
   const BRIDGE_Y = 8.6; // Real-world elevated Yanghwa Bridge deck height passing over Seonyudo Park
   // Real Seonyudo Park parking lot (admin/disabled-only, right beside Visitor Info Center (160,112) & OSM roads[17]/[26])
   const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };
+
+  // ==== v8: HUMAN-SCALE WORLD EXPANSION (WORLD_SCALE) + 8-LANE YANGHWA BRIDGE + NATURAL SLIP-LANE RAMP + REALISTIC BUILDINGS ====
+  // WORLD_SCALE scales the ENTIRE world group; player/NPC meshes keep makePerson() 1.0× size (≈2.4 m human proportion at WS=3.0)
+  const WORLD_SCALE = 3.0;
+  const WS = WORLD_SCALE;
+  const YANGHWA_ROAD_W = 14.0;        // v8: 4 lanes × 3.5 m per carriageway (8 lanes total)
+  const YANGHWA_LANE_W = 3.5;
+  const YANGHWA_MEDIAN_W = 0.78;      // black-yellow striped jersey median barrier
+  const YANGHWA_SIDEWALK_OFF = 9.15;  // outer pedestrian sidewalk centre offset from carriageway centreline
+  const V8 = {"ws":3.0,"roadW":14.0,"lanes":4,"laneW":3.5,"busLane":-5.25,"medianW":0.78,"walkOff":9.15,"lampGap":42,"slip":{"p":[[152.0,157.9],[197.0,154.3],[232.77,138.47],[250.33,114.15]],"w":5.6,"wTop":3.4,"y0":0.58,"y1":8.8,"tTop":0.7,"len":110.85,"tEnd":0.86},"loop":{"p":[[253.8,188.9],[286.0,161.9],[268.9,133.0],[292.0,105.5]],"w":7.2,"y0":0.58,"y1":8.8,"len":93.73},"gaps":{"westRail":[-35,-8],"westWalk":[-27,0],"eastRail":[385,412],"eastWalk":[378,412]},"gate":{"t":0.66,"boothT":0.695,"signT":0.585,"pSignT":0.63,"pots":[[0.06,0.575,10]],"gorePots":[0.677,0.7,0.727],"walkGate":{"side":"left"}},"greenhouses":[[154.5,68.0],[168.0,46.0]],"purify":{"poly":[[183.5,45.2],[217.4,67.1],[191.0,108.0],[157.0,86.1]],"cols":4,"rows":3,"wall":0.85,"wallH":0.95,"boardY":1.05,"waterY":0.72},"basin":{"pts":[[157.0,90.0],[147.0,92.5],[137.0,88.0],[130.5,81.5],[124.5,75.0],[121.5,72.5]],"w":11.0,"chW":3.4,"domes":[[145.5,95.5,4.6,1.15],[136.0,91.0,3.6,0.95],[152.0,92.0,3.0,0.8]],"boulders":[[149.5,89.6,1.5],[139.8,86.2,1.25],[134.5,84.6,1.0],[128.0,79.0,1.2],[143.0,93.9,1.3],[125.8,77.0,0.9]],"bridgeMain":[131.5,79.2,0.552,11.5],"bridgeLow":[143.0,89.6,-0.95,6.4],"benches":[[150.5,99.0,0.55],[139.0,97.5,0.15],[158.5,95.0,-0.5]],"sandy":[[151.5,100.0,8.0,4.6,0.55],[136.5,98.5,7.5,4.0,0.2],[160.0,96.5,5.5,3.5,-0.45]]},"plaza":{"x":160.0,"z":112.0,"plaza":[[146.0,100.5],[172.0,101.5],[174.5,126.0],[148.0,123.0]]},"gatePlaza":{"x":226.3,"z":139.2},"bins":[[-28.5,-24.0],[60.0,66.0],[-92.0,-52.5],[112.0,70.0]],"valve":{"x":14.0,"z":150.5}};  const v8Bez = (P,t) => { const u=1-t; return [u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0], u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]]; };
+  const v8BezD = (P,t) => { const u=1-t; return [3*u*u*(P[1][0]-P[0][0])+6*u*t*(P[2][0]-P[1][0])+3*t*t*(P[3][0]-P[2][0]), 3*u*u*(P[1][1]-P[0][1])+6*u*t*(P[2][1]-P[1][1])+3*t*t*(P[3][1]-P[2][1])]; };
+  const v8SS = t => { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
+  const v8SlipW = t => V8.slip.w + (V8.slip.wTop - V8.slip.w) * Math.max(0, Math.min(1, (t - 0.55) / 0.45));
+  const v8SlipY = t => V8.slip.y0 + (V8.slip.y1 - V8.slip.y0) * v8SS(t / V8.slip.tTop);
+  const v8LoopY = t => V8.loop.y0 + (V8.loop.y1 - V8.loop.y0) * v8SS(t / 0.85);
+  const v8SlipTanAt = t => { const d=v8BezD(V8.slip.p,t), l=Math.hypot(d[0],d[1])||1; return [d[0]/l, d[1]/l]; };
+  const v8SlipRightAt = t => { const T=v8SlipTanAt(t); return [T[1], -T[0]]; };   // right-hand side of downhill travel (bridge → park)
+  const SLIP_POLY = Array.from({length:33}, (_,i)=> { const p=v8Bez(V8.slip.p,i/32); return [+p[0].toFixed(2), +p[1].toFixed(2)]; });
+  const LOOP_POLY = [[152.0,157.9],[209.8,189.6],[231.2,194.6]].concat(Array.from({length:25}, (_,i)=> { const p=v8Bez(V8.loop.p,i/24); return [+p[0].toFixed(2), +p[1].toFixed(2)]; }));
   // Real OSM admin-only access ramps connecting Yanghwa Bridge (bridges[20]/[21]) <-> Seonyudo Parking Lot
+  // v8: ADMIN_RAMPS[0] = natural cubic-Bézier slip lane (parking lot -> Yanghwa Bridge westDeck, tangent-matched) + park road tail;
+  //     ADMIN_RAMPS[1] = underpass loop (parking lot -> smoothed cubic-Bézier merge onto eastDeck northbound)
   const ADMIN_RAMPS = [
-    (MAP.roads && MAP.roads[17] ? MAP.roads[17].pts : [[234.1,145.6],[152.0,157.9],[44.7,107.1]]),
-    (MAP.roads && MAP.roads[26] ? MAP.roads[26].pts : [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9],[271.6,161.7],[268.3,150.2],[256.8,140.4]])
+    SLIP_POLY.concat([[44.7,107.1]]),
+    LOOP_POLY
   ];
+  // Continuous Yanghwa Bridge carriageways (east/northbound = bridges[20]+[5], west/southbound = bridges[17]+[21])
+  const eastDeck = [...MAP.bridges[20].pts, ...MAP.bridges[5].pts.slice(1)];
+  const westDeck = [...MAP.bridges[17].pts, ...MAP.bridges[21].pts.slice(1)];
+  const DECK_REF_A = 6;   // westDeck vertex [234.1,145.6] (OSM roads[17][0]); station 0 for the slip-lane gaps
+  const DECK_REF_E = 3;   // eastDeck vertex  [256.8,140.4] (OSM roads[26][-1])
+  const polyAtS = (pts, refIdx, sgn) => {   // signed station lookup along a polyline from vertex refIdx
+    let i = refIdx, rem = Math.abs(sgn);
+    const fwd = sgn >= 0;
+    while (true) {
+      const j = fwd ? i + 1 : i - 1;
+      if (j < 0 || j >= pts.length) break;
+      const dx = pts[j][0] - pts[i][0], dz = pts[j][1] - pts[i][1], L = Math.hypot(dx, dz) || 1e-6;
+      if (rem <= L) { const f = rem / L; return { x: pts[i][0] + dx * f, z: pts[i][1] + dz * f, tx: dx / L, tz: dz / L, rx: -dz / L, rz: dx / L }; }
+      rem -= L; i = j;
+    }
+    const b = pts[Math.max(0, Math.min(pts.length - 1, i))], a = pts[Math.max(0, Math.min(pts.length - 2, fwd ? i - 1 : i + 1))];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-6;
+    return { x: b[0], z: b[1], tx: dx / L * (fwd ? 1 : -1), tz: dz / L * (fwd ? 1 : -1), rx: -dz / L, rz: dx / L };
+  };
   // Real Yanghwa Bridge Observation Cafes (Cafe Jinjungsung West 313 / East 314) & Bus Stops (19848 / 19846)
   const BRIDGE_CAFES = [
     { name: '카페 진정성 서편 (선유카페 · 선유로 313)', short: '서편 선유카페', x: 75.6, z: 376.4, w: 14, d: 18, h: 7, stopX: 68, stopZ: 364, stopId: '19848' },
@@ -274,6 +314,28 @@
     return best<=2.9 ? R.y0+(R.y1-R.y0)*bt : null;
   };
 
+  // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
+  const norm2 = (x,z) => { const l=Math.hypot(x,z)||1; return [x/l, z/l]; };
+  const offsetPolyline = (pts, off) => {
+    const out=[], n=pts.length;
+    for (let i=0;i<n;i++){
+      let d;
+      if (i===0) d=norm2(pts[1][0]-pts[0][0], pts[1][1]-pts[0][1]);
+      else if (i===n-1) d=norm2(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+      else { const d1=norm2(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]), d2=norm2(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); d=norm2(d1[0]+d2[0], d1[1]+d2[1]); }
+      out.push([pts[i][0] - d[1]*off, pts[i][1] + d[0]*off]);   // right-hand side of travel (outer side for both decks)
+    }
+    return out;
+  };
+  // outer sidewalk centre-lines (offset polylines outside each carriageway) — visuals + pedestrian walkability
+  const EAST_WALK_LINE = offsetPolyline(eastDeck, YANGHWA_SIDEWALK_OFF + 0.95);
+  const WEST_WALK_LINE = offsetPolyline(westDeck, YANGHWA_SIDEWALK_OFF + 0.95);
+  const slipNear = (x,z) => { let best=1e9, bt=0, prev=v8Bez(V8.slip.p,0); for(let i=1;i<=40;i++){ const q=v8Bez(V8.slip.p,i/40); const m=nearSegT(x,z,prev,q); if(m.d<best){best=m.d; bt=(i-1+m.t)/40;} prev=q; } return { d:best, t:bt }; };
+  const v8SlipYAt = (x,z) => { const sn=slipNear(x,z); return sn.d <= v8SlipW(sn.t)*0.5 + 1.5 ? v8SlipY(sn.t) : null; };
+  const onSlipLane = (x,z) => { const sn=slipNear(x,z); return sn.d <= v8SlipW(sn.t)*0.5 + 1.4; };
+  const loopNear = (x,z) => { let best=1e9, bt=0, prev=v8Bez(V8.loop.p,0); for(let i=1;i<=32;i++){ const q=v8Bez(V8.loop.p,i/32); const m=nearSegT(x,z,prev,q); if(m.d<best){best=m.d; bt=(i-1+m.t)/32;} prev=q; } return { d:best, t:bt }; };
+  const v8LoopYAt = (x,z) => { const sn=loopNear(x,z); return sn.d <= V8.loop.w*0.5 + 1.3 ? v8LoopY(sn.t) : null; };
+
   const SEASONS = {
     spring: { name: '봄', icon: '🌸', sky: 0xd98fa6, fog: 0xe6b5c4, water: 0x2d6491, grass: 0x74b565, trees: [0xff8fb8, 0xffc2d6, 0x4e9950], pColor: 0xffd4e6, slick: 1.0 },
     summer: { name: '여름', icon: '🌿', sky: 0x5ab8e8, fog: 0x8ad4f0, water: 0x1a6696, grass: 0x4a9954, trees: [0x267340, 0x368f4d, 0x4ea860], pColor: 0xffffff, slick: 1.0 },
@@ -299,11 +361,17 @@
       for(let c=0;c<6;c++){ g.fillStyle='#314c6b'; g.fillRect(c*42.6+4,r*64+8,34,50); g.fillStyle='rgba(255,214,225,0.22)'; g.fillRect(c*42.6+4,r*64+8,14,50); }
     }
   });
+  // v8: 4-lane one-way carriageway texture (u along road; canvas top = inner/median side, bottom = outer side)
+  //     inner lane = blue bus-only lane, 3 white dashed lane dividers, yellow median edge line, white outer edge line
   const roadTex = makeTex((g,w,h)=>{
-    g.fillStyle='#373e47'; g.fillRect(0,0,w,h);
-    g.fillStyle='#facc15'; g.fillRect(122,0,4,h); g.fillRect(130,0,4,h);
-    g.fillStyle='#f8fafc'; for(let y=0;y<h;y+=64){ g.fillRect(62,y+10,4,34); g.fillRect(190,y+10,4,34); }
-  });
+    g.fillStyle='#3a414b'; g.fillRect(0,0,w,h);
+    for(let k=0;k<600;k++){ g.fillStyle='rgba(255,255,255,'+(0.012+((k*13)%7)*0.004)+')'; g.fillRect((k*97)%w,(k*53)%h,3,3); }
+    g.fillStyle='#eab308'; g.fillRect(0,4,w,6);                               // median-side yellow edge line
+    g.fillStyle='#2f86e0'; g.fillRect(0,58,w,8); g.fillRect(0,72,w,3);        // blue bus-only lane boundary (inner lane)
+    g.fillStyle='#f8fafc';
+    for(let x=0;x<w;x+=64){ g.fillRect(x,125,34,6); g.fillRect(x,189,34,6); } // white dashed dividers (lane 2|3, 3|4)
+    g.fillRect(0,h-9,w,6);                                                    // outer white edge line
+  }, 256, 256, 1, 1);
   const floorTex = makeTex((g,w,h)=>{
     g.fillStyle='#e7dfd1'; g.fillRect(0,0,w,h); g.strokeStyle='#c8bdab'; g.lineWidth=2;
     for(let i=0;i<=w;i+=32){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,h); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(w,i); g.stroke(); }
@@ -333,16 +401,16 @@
   }
   const inParking = (x,z) => x>=PARKING_LOT.minX && x<=PARKING_LOT.maxX && z>=PARKING_LOT.minZ && z<=PARKING_LOT.maxZ;
   const onAdminRamp = (x,z) => ADMIN_RAMPS.some(pts => pts && distToLine(x,z,pts)<=8.5);
-  const onCarBridge = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=13.5);
+  const onCarBridge = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts) <= (YANGHWA_ROAD_W / 2 + 1.0));
   // Cars & buses: Yanghwa Bridge roadway, admin-only access ramp, and Seonyudo parking lot ONLY
   const isPlayableForCar = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && (inParking(x,z)||onAdminRamp(x,z)||onCarBridge(x,z));
   // Pedestrians: inside Seonyudo park, Seonyugyo footbridge, cafe/bus-stop sidewalks, and parking lot apron (NO roadway!)
   const onBridgeSidewalk = (x,z) => {
     const nearCafe = BRIDGE_CAFES.some(c => Math.hypot(x-c.x, z-c.z) <= 20 || Math.hypot(x-c.stopX, z-c.stopZ) <= 16);
     if (nearCafe) return true;
-    return YANGHWA_FOOTWAYS.some(i => MAP.bridges[i] && distToLine(x, z, MAP.bridges[i].pts) <= 4.5);
+    return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || inParking(x,z) || inFerryDeck(x,z));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
@@ -355,16 +423,48 @@
   document.getElementById('glWrap').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 2600);
+  // v8: ENTIRE world geometry lives inside `world`, scaled by WORLD_SCALE. Player/NPC makePerson() meshes stay 1.0× in `scene`.
+  const world = new THREE.Group(); world.name = 'v8world'; world.scale.setScalar(WORLD_SCALE); scene.add(world);
+  // shared procedural mesh helpers (hoisted for v8 ramp / gate builders)
+  const v7Beam = (x1,y1,z1,x2,y2,z2,w,h,mat,shadow=true) => {
+    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
+    if (len<0.05) return null;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,len), mat);
+    m.position.copy(a).lerp(b,0.5); m.lookAt(b); m.castShadow=shadow; m.receiveShadow=true; world.add(m); return m;
+  };
+  const v7Tube = (x1,y1,z1,x2,y2,z2,r,mat,seg=7) => {
+    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
+    if (len<0.05) return null;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg), mat);
+    m.position.copy(a).lerp(b,0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize());
+    m.castShadow=true; world.add(m); return m;
+  };
+  const v7Canvas = (w,h,draw) => { const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.needsUpdate=true; return t; };
+  const v8Strip = (edgeA, edgeB, mat) => {   // arbitrary textured quad-strip (gore wedge, ramps, plazas)
+    const pos=[], uv=[];
+    for (let i=0;i<edgeA.length-1;i++){
+      const a0=edgeA[i], b0=edgeB[i], a1=edgeA[i+1], b1=edgeB[i+1];
+      pos.push(a0[0],a0[1],a0[2], b0[0],b0[1],b0[2], a1[0],a1[1],a1[2],   b0[0],b0[1],b0[2], b1[0],b1[1],b1[2], a1[0],a1[1],a1[2]);
+      uv.push(i,0, i,1, i+1,0,   i,1, i+1,1, i+1,0);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+    g.computeVertexNormals();
+    const m=new THREE.Mesh(g, mat); m.receiveShadow=true; world.add(m); return m;
+  };
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 2600 * WORLD_SCALE);
   scene.add(new THREE.HemisphereLight(0xffdde8, 0x3b4d5c, 1.05));
   const sun = new THREE.DirectionalLight(0xffd6b0, 1.35);
-  sun.position.set(160, 220, 120); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  const sd = 360; sun.shadow.camera.left=-sd; sun.shadow.camera.right=sd; sun.shadow.camera.top=sd; sun.shadow.camera.bottom=-sd;
+  sun.position.set(160 * WORLD_SCALE, 220 * WORLD_SCALE, 120 * WORLD_SCALE); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+  const sd = 360 * WORLD_SCALE; sun.shadow.camera.left=-sd; sun.shadow.camera.right=sd; sun.shadow.camera.top=sd; sun.shadow.camera.bottom=-sd;
+  sun.shadow.camera.far = 900 * WORLD_SCALE;
   scene.add(sun);
 
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d6491, roughness: 0.22, metalness: 0.28 });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600), waterMat);
-  water.rotation.x = -Math.PI/2; water.position.y = -2.2; water.receiveShadow = true; scene.add(water);
+  water.rotation.x = -Math.PI/2; water.position.y = -2.2; water.receiveShadow = true; world.add(water);
 
   const grassMat = new THREE.MeshStandardMaterial({ color: 0x74b565, roughness: 0.9 });
   function addExtrude(pts, h, yb, mat) {
@@ -372,7 +472,7 @@
     for (let i=1;i<pts.length;i++) sh.lineTo(pts[i][0], -pts[i][1]);
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), mat);
     m.rotation.x = -Math.PI/2; m.position.y = yb; m.receiveShadow = true; m.castShadow = h > 2.5;
-    scene.add(m); return m;
+    world.add(m); return m;
   }
   if (MAP.seonyudo_outline) {
     addExtrude(MAP.seonyudo_outline.pts, 2.2, -2.2, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
@@ -381,22 +481,22 @@
   // Accurate Seonyudo Park Parking Lot (admin / disabled-only, beside Visitor Info Center & OSM ramp roads[17]/[26])
   const lotW = PARKING_LOT.maxX-PARKING_LOT.minX, lotD = PARKING_LOT.maxZ-PARKING_LOT.minZ;
   const lot = new THREE.Mesh(new THREE.BoxGeometry(lotW, 0.36, lotD), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82 }));
-  lot.position.set((PARKING_LOT.minX+PARKING_LOT.maxX)/2, 0.40, (PARKING_LOT.minZ+PARKING_LOT.maxZ)/2); lot.receiveShadow = true; scene.add(lot);
+  lot.position.set((PARKING_LOT.minX+PARKING_LOT.maxX)/2, 0.40, (PARKING_LOT.minZ+PARKING_LOT.maxZ)/2); lot.receiveShadow = true; world.add(lot);
   // Blue disabled-accessible stall markings + crisp white divider lines
   for (let i=0;i<=5;i++) {
     const bx = PARKING_LOT.minX + 8 + i * 10;
     const ln = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 14), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-    ln.position.set(bx, 0.60, PARKING_LOT.minZ + 11); scene.add(ln);
+    ln.position.set(bx, 0.60, PARKING_LOT.minZ + 11); world.add(ln);
     if (i < 5) {
       const blueBay = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.04, 12.2), new THREE.MeshBasicMaterial({ color: i < 2 ? 0x0284c7 : 0x475569 }));
-      blueBay.position.set(bx + 5, 0.59, PARKING_LOT.minZ + 11); scene.add(blueBay);
+      blueBay.position.set(bx + 5, 0.59, PARKING_LOT.minZ + 11); world.add(blueBay);
     }
   }
   // Admin-only parking sign pillar
   const pSignPost = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 8, 8), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-  pSignPost.position.set(PARKING_LOT.minX + 4, 4.4, PARKING_LOT.maxZ - 4); scene.add(pSignPost);
+  pSignPost.position.set(PARKING_LOT.minX + 4, 4.4, PARKING_LOT.maxZ - 4); world.add(pSignPost);
   const pSignBoard = new THREE.Mesh(new THREE.BoxGeometry(5.5, 3.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.25 }));
-  pSignBoard.position.set(PARKING_LOT.minX + 4, 8.6, PARKING_LOT.maxZ - 4); scene.add(pSignBoard);
+  pSignBoard.position.set(PARKING_LOT.minX + 4, 8.6, PARKING_LOT.maxZ - 4); world.add(pSignBoard);
 
   // Helper: build an exact 3D sloped road segment between (x1,y1,z1) and (x2,y2,z2)
   function addSlopedRoad(x1, y1, z1, x2, y2, z2, width, mat, addCurbs=true) {
@@ -408,13 +508,13 @@
     g.position.copy(mid);
     g.lookAt(v2);
     g.receiveShadow = true; g.castShadow = y1 > 1.5 || y2 > 1.5;
-    scene.add(g);
+    world.add(g);
     if (addCurbs) {
       const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
       [-width/2 + 0.2, width/2 - 0.2].forEach(ox => {
         const c = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, len3 + 0.6), curbMat);
         c.position.copy(mid); c.lookAt(v2); c.translateX(ox); c.translateY(0.28);
-        scene.add(c);
+        world.add(c);
       });
     }
     return { v1, v2, mid, len3 };
@@ -422,76 +522,246 @@
 
   const rampAsphalt = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.86 });
   const underAsphalt = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.90 });
+  const DECK_TOP_Y = BRIDGE_Y + 0.20;    // top surface of elevated carriageway slabs (slip lane merges flush)
 
-  // A) Smooth 12-segment Cubic-Eased Entry/Exit Ramp (roads[17][0] [234.1,145.6] BRIDGE_Y -> roads[17][1] [152.0,157.9] y=0.45)
-  const r17 = ADMIN_RAMPS[0];
+  // ==========================================================================================
+  // v8: NATURAL YANGHWA BRIDGE ↔ SEONYUDO SLIP-LANE ENTRANCE (photos 19401–19407)
+  //   cubic Bézier lane from the parking lot [152.0,157.9] peeling off the west edge of westDeck
+  //   and merging at station −34.6 — tangent at t=1 matches the westDeck tangent exactly.
+  // ==========================================================================================
+  const r17 = MAP.roads[17].pts;
   const smoothstep = t => t * t * (3 - 2 * t);
-  const rampPt = t => {
-    const sx = r17[1][0], sz = r17[1][1], ex = r17[0][0], ez = r17[0][1];
-    // Gentle real-world lateral bow matching Kakao Roadview curve into Yanghwa Bridge
-    const bow = Math.sin(t * Math.PI) * 5.2;
-    return {
-      x: sx + (ex - sx) * t - bow * 0.22,
-      z: sz + (ez - sz) * t + bow,
-      y: 0.45 + (BRIDGE_Y - 0.2 - 0.45) * smoothstep(t)
-    };
-  };
-  const RAMP_SEGS = 12;
-  for (let i = 0; i < RAMP_SEGS; i++) {
-    const p1 = rampPt(i / RAMP_SEGS), p2 = rampPt((i + 1) / RAMP_SEGS);
-    addSlopedRoad(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, 11.4, rampAsphalt, true);
+  const SLIP = V8.slip;
+  const slipPt = t => { const q = v8Bez(SLIP.p, t); return { x:q[0], z:q[1], y:v8SlipY(t), w:v8SlipW(t) }; };
+  const slipFrame = t => { const q = slipPt(t), Rr = v8SlipRightAt(t); return { x:q.x, z:q.z, y:q.y, w:q.w, rx:Rr[0], rz:Rr[1], yawR: Math.atan2(Rr[0], Rr[1]) }; };
+
+  // --- A) slip-lane asphalt slabs + kerbs + concrete piers under the elevated stretch ---
+  const SLIP_SEGS = 36;
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.82 });
+  const pierMatR = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
+  for (let i = 0; i < SLIP_SEGS; i++) {
+    const t1 = (SLIP.tEnd * i) / SLIP_SEGS, t2 = (SLIP.tEnd * (i + 1)) / SLIP_SEGS, tm = (t1 + t2) / 2;
+    const a = slipPt(t1), b = slipPt(t2);
+    const sunk = t => (t > 0.80 ? 0.05 : 0);
+    const wMid = (a.w + b.w) / 2 + 0.25;
+    const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(wMid, 0.5, len + 0.35), rampAsphalt);
+    slab.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - sunk(tm) - 0.25, (a.z + b.z) / 2);
+    slab.lookAt(b.x, b.y - sunk(t2), b.z); slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
+    if (tm < 0.64) {
+      [-1, 1].forEach(sd2 => {
+        const k = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.8, len + 0.35), kerbMat);
+        k.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.25 + 0.28, (a.z + b.z) / 2);
+        k.lookAt(b.x, b.y, b.z); k.translateX(sd2 * (wMid / 2 - 0.15)); k.castShadow = true; world.add(k);
+      });
+    }
+    if (tm > 0.40 && tm < 0.86 && i % 3 === 0) {
+      const py = (a.y + b.y) / 2;
+      if (py > 1.4) {
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, py - 0.2, 8), pierMatR);
+        pier.position.set((a.x + b.x) / 2, (py - 0.2) / 2 + 0.1, (a.z + b.z) / 2); pier.castShadow = true; world.add(pier);
+      }
+    }
   }
-  // Tapered merge apron seamlessly joining ramp top onto Yanghwa Bridge west deck
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(14, 0.55, 16), rampAsphalt);
-  apron.position.set(r17[0][0], BRIDGE_Y - 0.22, r17[0][1]);
-  apron.rotation.y = -0.58; apron.receiveShadow = true; scene.add(apron);
+
+  // --- lane markings: double white edge lines (bridge side) + outer white edge + yellow centre line ---
+  const lineMatW = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const lineMatY = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const v8RampLine = (t0, t1, latFrac, width, mat, steps = 44, lift = 0.04) => {
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = t0 + (t1 - t0) * i / steps, q = v8Bez(SLIP.p, t), R = v8SlipRightAt(t), hw = v8SlipW(t) / 2 - 0.1;
+      const cur = { x: q[0] + R[0] * hw * latFrac, y: v8SlipY(t) + lift, z: q[1] + R[1] * hw * latFrac };
+      if (prev) v7Beam(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z, width, 0.045, mat, false);
+      prev = cur;
+    }
+  };
+  v8RampLine(0.42, 0.855, -0.93, 0.17, lineMatW);   // double white edge lines (inner / bridge side)
+  v8RampLine(0.42, 0.855, -0.78, 0.17, lineMatW);
+  v8RampLine(0.00, 0.855,  0.93, 0.19, lineMatW);   // outer edge line
+  v8RampLine(0.02, 0.36,   0.00, 0.15, lineMatY, 28);   // yellow centre line (two-way access road below the gate)
+  v8RampLine(0.40, 0.62,   0.00, 0.15, lineMatY, 20);
+
+  // --- tapered yellow-hatched gore / merge wedge (flush with the deck, sloping down to the ramp surface) ---
+  const goreTex = v7Canvas(256, 256, (c, w, h) => {
+    c.fillStyle = '#4b5563'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#f2c20c'; c.lineWidth = 15;
+    for (let k = -h; k < w + h; k += 52) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + h, 0); c.stroke(); }
+  });
+  goreTex.wrapS = goreTex.wrapT = THREE.RepeatWrapping;
+  const goreMat = new THREE.MeshStandardMaterial({ map: goreTex, roughness: 0.85, side: THREE.DoubleSide });
+  const goreA = [], goreB = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = 0.46 + (0.735 - 0.46) * i / 26, q = v8Bez(SLIP.p, t), R = v8SlipRightAt(t), hw = v8SlipW(t) / 2;
+    let best = 1e9, ex = 0, ez = 0;
+    for (let k = 0; k < westDeck.length - 1; k++) {
+      const a = westDeck[k], b = westDeck[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz;
+      const tt = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / L2));
+      const px = a[0] + tt * dx, pz = a[1] + tt * dz, dd = Math.hypot(q[0] - px, q[1] - pz);
+      if (dd < best) { best = dd; const L = Math.sqrt(L2); ex = px + (-dz / L) * (YANGHWA_ROAD_W / 2); ez = pz + (dx / L) * (YANGHWA_ROAD_W / 2); }
+    }
+    goreA.push([ex, DECK_TOP_Y + 0.03, ez]);
+    goreB.push([q[0] - R[0] * hw, Math.max(v8SlipY(t) + 0.06, DECK_TOP_Y + 0.03), q[1] - R[1] * hw]);
+  }
+  v8Strip(goreA, goreB, goreMat);
+
+  // --- dark round flower-pot median curving down the ramp beside the parking lot (19405/19407) ---
+  const planterCols = [0xff5e8e, 0xa855f7, 0xfacc15, 0xfb923c, 0x34d399, 0xec4899];
+  const potMatD = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
+  const potRows = V8.gate.pots[0];
+  for (let i = 0; i < potRows[2]; i++) {
+    const t = potRows[0] + (potRows[1] - potRows[0]) * i / (potRows[2] - 1);
+    const q = slipPt(t);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.56, 0.92, 12), potMatD);
+    pot.position.set(q.x, q.y + 0.46, q.z); pot.castShadow = true; world.add(pot);
+    const flw = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: planterCols[i % planterCols.length], roughness: 0.6 }));
+    flw.scale.set(1.05, 0.55, 1.05); flw.position.set(q.x, q.y + 1.02, q.z); flw.castShadow = true; world.add(flw);
+  }
+  // three dark round planters at the gore nose
+  V8.gate.gorePots.forEach((t, i) => {
+    const q = v8Bez(SLIP.p, t), R = v8SlipRightAt(t), hw = v8SlipW(t) / 2;
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.48, 0.8, 12), potMatD);
+    pot.position.set(q[0] - R[0] * (hw + 0.1), v8SlipY(t) + 0.4, q[1] - R[1] * (hw + 0.1)); pot.castShadow = true; world.add(pot);
+    const flw = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: planterCols[(i + 2) % planterCols.length], roughness: 0.6 }));
+    flw.scale.set(1.0, 0.6, 1.0); flw.position.set(q[0] - R[0] * (hw + 0.1), v8SlipY(t) + 0.88, q[1] - R[1] * (hw + 0.1)); world.add(flw);
+  });
+
+  // --- EXACT SEONYUDO ENTRANCE: sliding accordion gate · blue P sign · gray guard booth · 선유도공원 wall sign ---
+  (function buildEntranceGateV8() {
+    // 1) silver accordion (folding) sliding gate across the ramp
+    const gF = slipFrame(V8.gate.t);
+    const gateGrp = new THREE.Group(); gateGrp.position.set(gF.x, gF.y, gF.z); gateGrp.rotation.y = gF.yawR; world.add(gateGrp);
+    const accordionMat = new THREE.MeshStandardMaterial({ color: 0xc3ccd4, roughness: 0.42, metalness: 0.55 });
+    [-1, 1].forEach(sd2 => {
+      const leaf = new THREE.Group(); leaf.position.set(0, 0, sd2 * (gF.w / 4 - 0.05)); gateGrp.add(leaf);
+      const lw = gF.w / 2 - 0.35;
+      [0.3, 1.95].forEach(hy => { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, lw), accordionMat); bar.position.set(0, hy, 0); leaf.add(bar); });
+      for (let k = 0; k <= 4; k++) { const vb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.7, 0.08), accordionMat); vb.position.set(0, 1.12, -lw / 2 + k * lw / 4); leaf.add(vb); }
+      for (let k = 0; k < 3; k++) {
+        const z0 = -lw / 2 + k * lw / 3, z1 = z0 + lw / 3;
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.62, 0.055), accordionMat);
+        b1.position.set(0, 1.12, (z0 + z1) / 2); b1.rotation.x = Math.atan2(lw / 3, 1.6); leaf.add(b1);
+        const b2 = b1.clone(); b2.rotation.x = -b1.rotation.x; leaf.add(b2);
+      }
+    });
+    const gateSign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 1.15), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+    gateSign.position.set(-0.1, 1.45, 0); gateGrp.add(gateSign);
+    // yellow barrier arm (v7 gateBar) beside the booth
+    const gateBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 4.6), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    gateBar.position.set(0.1, 2.75, -gF.w / 2 - 0.6); gateGrp.add(gateBar);
+
+    // 2) blue P sign inside the turnout (19403)
+    const pF = slipFrame(V8.gate.pSignT);
+    const pGrp = new THREE.Group(); pGrp.position.set(pF.x + pF.rx * 1.2, pF.y, pF.z + pF.rz * 1.2); pGrp.rotation.y = pF.yawR; world.add(pGrp);
+    const pPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.4, roughness: 0.5 })); pPost.position.y = 1.5; pGrp.add(pPost);
+    const pTex = v7Canvas(256, 256, (c, w, h) => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#ffffff'; c.font = 'bold 150px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', w / 2, h / 2 - 26); c.font = 'bold 28px sans-serif'; c.fillText('선유도 주차장', w / 2, h - 34); });
+    const pBoard = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 0.08), new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.55 }));
+    pBoard.position.y = 3.25; pBoard.castShadow = true; pGrp.add(pBoard);
+
+    // 3) gray guard booth (관리자 경비초소) on the left side of the ramp
+    const bF = slipFrame(V8.gate.boothT);
+    const bx = bF.x - bF.rx * (bF.w / 2 + 1.75), bz = bF.z - bF.rz * (bF.w / 2 + 1.75), by = bF.y;
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.9, 2.4), new THREE.MeshStandardMaterial({ color: 0x8f979f, roughness: 0.6 }));
+    booth.position.set(bx, by + 1.45, bz); booth.rotation.y = bF.yawR; booth.castShadow = true; world.add(booth);
+    const boothGlass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.15, 2.5), new THREE.MeshStandardMaterial({ color: 0x5b6b7d, roughness: 0.2, metalness: 0.4 }));
+    boothGlass.position.set(bx, by + 2.05, bz); boothGlass.rotation.y = bF.yawR; world.add(boothGlass);
+    const boothRoof = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.22, 3.1), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.7 }));
+    boothRoof.position.set(bx, by + 3.05, bz); boothRoof.rotation.y = bF.yawR; boothRoof.castShadow = true; world.add(boothRoof);
+
+    // 4) dark concrete wall sign 「선유도공원 / Seonyudo Park」 on the right side, framed by pines (19403)
+    const sF = slipFrame(V8.gate.signT);
+    const swx = sF.x + sF.rx * (sF.w / 2 + 2.5), swz = sF.z + sF.rz * (sF.w / 2 + 2.5);
+    const wallTex = v7Canvas(768, 320, (c, w, h) => {
+      c.fillStyle = '#3d434b'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 160; k++) { c.fillStyle = 'rgba(255,255,255,' + (0.02 + (k % 5) * 0.008) + ')'; c.fillRect((k * 89) % w, (k * 47) % h, 46, 3); }
+      c.fillStyle = '#eef2f6'; c.font = 'bold 108px sans-serif'; c.fillText('선유도공원', 34, 142);
+      c.font = 'bold 50px sans-serif'; c.fillStyle = '#cbd5e1'; c.fillText('Seonyudo Park', 40, 218);
+      c.fillStyle = '#1d4ed8'; c.fillRect(w - 118, 36, 84, 84); c.fillStyle = '#ffffff'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('P', w - 76, 98);
+    });
+    const signWall = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.25, 0.4), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }));
+    signWall.position.set(swx, sF.y + 1.12, swz); signWall.rotation.y = Math.atan2(-sF.rx, -sF.rz); signWall.castShadow = true; world.add(signWall);
+    // dark pines behind the wall
+    for (let k = 0; k < 3; k++) {
+      const px = swx + sF.rx * (3.2 + k * 0.8) + sF.rz * (k - 1) * 3.4, pz = swz + sF.rz * (3.2 + k * 0.8) - sF.rx * (k - 1) * 3.4, py = sF.y;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 4.2, 6), new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.9 })); tr.position.set(px, py + 2.1, pz); world.add(tr);
+      for (let l = 0; l < 3; l++) { const cn = new THREE.Mesh(new THREE.ConeGeometry(1.9 - l * 0.45, 2.4, 7), new THREE.MeshStandardMaterial({ color: 0x2f6b3f, roughness: 0.85 })); cn.position.set(px, py + 4.4 + l * 1.25, pz); cn.castShadow = true; world.add(cn); }
+    }
+  })();
+
+  // --- overhead green highway sign 「양화대교」 on the gantry above the slip-lane merge ---
+  const gs = polyAtS(westDeck, DECK_REF_A, -21);
+  const gsx = gs.x + gs.rx * (YANGHWA_ROAD_W / 2 - 0.4), gsz = gs.z + gs.rz * (YANGHWA_ROAD_W / 2 - 0.4);
+  const signGantry = new THREE.Mesh(new THREE.BoxGeometry(0.55, 7.6, 0.55), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+  signGantry.position.set(gsx, DECK_TOP_Y + 3.8, gsz); world.add(signGantry);
+  const greenSign = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.4, 0.4), new THREE.MeshStandardMaterial({ color: 0x15803d, emissive: 0x166534, emissiveIntensity: 0.2 }));
+  greenSign.position.set(gsx - gs.rx * 2.2, DECK_TOP_Y + 7.2, gsz - gs.rz * 2.2); greenSign.rotation.y = Math.atan2(gs.tx, gs.tz); greenSign.castShadow = true; world.add(greenSign);
+  const greenSignTex = v7Canvas(512, 168, (c, w, h) => { c.fillStyle = '#15803d'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#ffffff'; c.font = 'bold 78px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('양화대교', w / 2, h / 2 - 12); c.font = '32px sans-serif'; c.fillText('Yanghwa Br.', w / 2, h - 34); });
+  const greenSignFace = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 2.1), new THREE.MeshBasicMaterial({ map: greenSignTex }));
+  greenSignFace.position.set(gsx - gs.rx * 2.2 - gs.tx * 0.22, DECK_TOP_Y + 7.2, gsz - gs.rz * 2.2 - gs.tz * 0.22);
+  greenSignFace.rotation.y = Math.atan2(-gs.tx, -gs.tz) + Math.PI; world.add(greenSignFace);
+
+  // --- dark-brown farewell sign beside the lower ramp ---
+  const ff = slipFrame(0.30);
+  const ffx = ff.x + ff.rx * (ff.w / 2 + 2.4), ffz = ff.z + ff.rz * (ff.w / 2 + 2.4);
+  const fSignFrame = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.7 }));
+  fSignFrame.position.set(ffx, ff.y + 1.7, ffz); fSignFrame.rotation.y = ff.yawR; fSignFrame.castShadow = true; world.add(fSignFrame);
+  const fSignPanel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.6 }));
+  fSignPanel.position.set(ffx, ff.y + 2.1, ffz); fSignPanel.rotation.y = ff.yawR; world.add(fSignPanel);
+
+  // --- B) Curved underpass loop (roads[26]) + smoothed cubic-Bézier merge onto eastDeck northbound ---
+  const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];
+  for (let i = 0; i < r26flat.length - 1; i++) addSlopedRoad(r26flat[i][0], 0.36, r26flat[i][1], r26flat[i+1][0], 0.36, r26flat[i+1][1], 7.4, underAsphalt, true);
+  const LOOP_SEGS = 26;
+  const loopW = t => 7.2 + (4.6 - 7.2) * Math.max(0, Math.min(1, (t - 0.55) / 0.45));
+  for (let i = 0; i < LOOP_SEGS; i++) {
+    const t1 = i / LOOP_SEGS, t2 = (i + 1) / LOOP_SEGS;
+    const p1 = v8Bez(V8.loop.p, t1), p2 = v8Bez(V8.loop.p, t2), y1 = v8LoopY(t1), y2 = v8LoopY(t2);
+    const wM = (loopW(t1) + loopW(t2)) / 2 + 0.2;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(wM, 0.5, Math.hypot(p2[0] - p1[0], y2 - y1, p2[1] - p1[1]) + 0.35), underAsphalt);
+    slab.position.set((p1[0] + p2[0]) / 2, (y1 + y2) / 2 - 0.25, (p1[1] + p2[1]) / 2); slab.lookAt(p2[0], y2, p2[1]);
+    slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
+    if (i % 3 === 1 && y1 > 1.6) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, y1 - 0.2, 8), pierMatR);
+      pier.position.set((p1[0] + p2[0]) / 2, (y1 - 0.2) / 2 + 0.1, (p1[1] + p2[1]) / 2); pier.castShadow = true; world.add(pier);
+    }
+  }
+  // yellow dashed guide line down the curved loop (flat stretch)
+  for (let i = 0; i < r26flat.length - 1; i++) {
+    const [ax, az] = r26flat[i], [bx2, bz2] = r26flat[i + 1];
+    const len = Math.hypot(bx2 - ax, bz2 - az), ang = Math.atan2(bx2 - ax, bz2 - az);
+    const nDash = Math.max(2, Math.round(len / 7));
+    for (let k = 0; k < nDash; k++) {
+      const f = (k + 0.5) / nDash;
+      const yl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, (len / nDash) * 0.55), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      yl.position.set(ax + (bx2 - ax) * f, 0.64, az + (bz2 - az) * f); yl.rotation.y = ang; world.add(yl);
+    }
+  }
+
+  // --- curved red clay-brick curb island splitting the slip lane and the lower underpass loop (19407) ---
+  (function brickCurbIslandV8() {
+    const cl = [[153.4,159.8],[157.4,163.6],[163.0,167.7],[170.6,169.3]];
+    const hw = [0.42, 1.75, 2.05, 0.5];
+    const n = cl.length;
+    const edge = (k) => {
+      const L = [], Rr = [];
+      for (let i = 0; i < n; i++) {
+        let d;
+        if (i === 0) d = norm2(cl[1][0] - cl[0][0], cl[1][1] - cl[0][1]);
+        else if (i === n - 1) d = norm2(cl[i][0] - cl[i - 1][0], cl[i][1] - cl[i - 1][1]);
+        else { const a = norm2(cl[i][0] - cl[i - 1][0], cl[i][1] - cl[i - 1][1]), b = norm2(cl[i + 1][0] - cl[i][0], cl[i + 1][1] - cl[i][1]); d = norm2(a[0] + b[0], a[1] + b[1]); }
+        L.push([cl[i][0] - d[1] * hw[i] * k, cl[i][1] + d[0] * hw[i] * k]);
+        Rr.push([cl[i][0] + d[1] * hw[i] * k, cl[i][1] - d[0] * hw[i] * k]);
+      }
+      return L.concat(Rr.reverse());
+    };
+    const brickTex2 = v7Canvas(256, 256, (c, w, h) => { c.fillStyle = '#b5583f'; c.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) { for (let k = -1; k < 16; k++) { c.fillStyle = ((r + k) % 2) ? '#c4634a' : '#a94f38'; c.fillRect(k * 16 + ((r % 2) * 8) + 1, r * 16 + 1, 14, 14); } } });
+    brickTex2.wrapS = brickTex2.wrapT = THREE.RepeatWrapping; brickTex2.repeat.set(2, 2);
+    addExtrude(edge(1.25), 0.1, 0.58, new THREE.MeshStandardMaterial({ color: 0xd9d4cb, roughness: 0.85 }));     // light concrete curb ring
+    addExtrude(edge(1.0), 0.16, 0.6, new THREE.MeshStandardMaterial({ map: brickTex2, roughness: 0.9 }));      // red clay-brick island top
+  })();
 
   // Inner access road continuing from parking lot toward lawn plaza (roads[17][1] -> roads[17][2])
-  addSlopedRoad(r17[1][0], 0.45, r17[1][1], r17[2][0], 0.45, r17[2][1], 8.2, underAsphalt, true);
-
-  // Flower Planter Median (화분 중앙분리대) following the smooth curved ramp!
-  const planterCols = [0xff5e8e, 0xa855f7, 0xfacc15, 0xfb923c, 0x34d399, 0xec4899];
-  for (let i = 1; i <= 11; i++) {
-    const pt = rampPt(i / 12);
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.72, 0.9, 10), new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.75 }));
-    pot.position.set(pt.x, pt.y + 0.45, pt.z); pot.castShadow = true; scene.add(pot);
-    const flw = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), new THREE.MeshStandardMaterial({ color: planterCols[i % planterCols.length], roughness: 0.6 }));
-    flw.scale.set(1.1, 0.55, 1.1); flw.position.set(pt.x, pt.y + 1.05, pt.z); scene.add(flw);
-  }
-
-  // Guard Booth (관리자 경비초소) + Yellow Barrier Gate at top of ramp meeting Yanghwa Bridge (Photo 2)
-  const bpt = rampPt(0.80);
-  const bx = bpt.x, bz = bpt.z, by = bpt.y;
-  const booth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
-  booth.position.set(bx - 4.2, by + 2.1, bz - 2.2); booth.castShadow = true; scene.add(booth);
-  const boothGlass = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.8, 2.8), new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.2, metalness: 0.4 }));
-  boothGlass.position.set(bx - 4.2, by + 2.6, bz - 2.2); scene.add(boothGlass);
-  const gateBar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 7.6), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-  gateBar.position.set(bx - 0.5, by + 1.9, bz - 0.8); scene.add(gateBar);
-  // Overhead green highway sign ("양화대교") at the ramp exit
-  const signGantry = new THREE.Mesh(new THREE.BoxGeometry(1.0, 7.5, 1.0), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-  signGantry.position.set(r17[0][0] - 8, BRIDGE_Y + 3.4, r17[0][1] - 4); scene.add(signGantry);
-  const greenSign = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.4, 0.4), new THREE.MeshStandardMaterial({ color: 0x15803d, emissive: 0x166534, emissiveIntensity: 0.2 }));
-  greenSign.position.set(r17[0][0] - 8, BRIDGE_Y + 6.5, r17[0][1] - 4); scene.add(greenSign);
-
-  // Dark-brown welcome/farewell sign ("안녕히 가세요 / 선유도공원관리사무소") beside the ramp (Photo 2)
-  const fSignFrame = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.7 }));
-  fSignFrame.position.set(r17[1][0] + 10, 2.5, r17[1][1] + 7.2); fSignFrame.castShadow = true; scene.add(fSignFrame);
-  const fSignPanel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.4, 2.6), new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.6 }));
-  fSignPanel.position.set(r17[1][0] + 10, 3.0, r17[1][1] + 7.2); scene.add(fSignPanel);
-
-  // B) Real Curved Underpass Loop (roads[26]) curving around parking lot & passing UNDER Yanghwa Bridge (Photo 1)
-  const r26 = ADMIN_RAMPS[1];
-  for (let i = 0; i < r26.length - 1; i++) {
-    addSlopedRoad(r26[i][0], 0.45, r26[i][1], r26[i+1][0], 0.45, r26[i+1][1], 7.6, underAsphalt, true);
-  }
-  // Yellow dashed guide line down the curved underpass loop
-  for (let i = 0; i < r26.length - 1; i++) {
-    const [ax,az] = r26[i], [bx2,bz2] = r26[i+1];
-    const len = Math.hypot(bx2-ax, bz2-az), ang = Math.atan2(bx2-ax, bz2-az);
-    const yl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, len * 0.9), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-    yl.position.set((ax+bx2)/2, 0.71, (az+bz2)/2); yl.rotation.y = ang; scene.add(yl);
-  }
+  addSlopedRoad(r17[1][0], 0.40, r17[1][1], r17[2][0], 0.40, r17[2][1], 8.2, underAsphalt, true);
 
   // Yanghwa Bridge Observation Cafes (Cafe Jinjungsung West 313 & East 314) + Bus Stops (19848 & 19846)
   BRIDGE_CAFES.forEach((cf, idx) => {
@@ -515,7 +785,7 @@
     roof.position.y = cf.h + 0.85; roof.castShadow = true; g.add(roof);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(cf.w + 2.4, 0.3, cf.d + 2.4), new THREE.MeshBasicMaterial({ color: idx===0 ? 0xffbe5c : 0x00e5d4 }));
     trim.position.y = cf.h + 1.35; g.add(trim);
-    scene.add(g);
+    world.add(g);
 
     // Adjacent Seoul Bus Stop Shelter (양화대교전망카페 19848 / 19846)
     const bs = new THREE.Group(); bs.position.set(cf.stopX, BRIDGE_Y, cf.stopZ);
@@ -529,9 +799,10 @@
     signPole.position.set(0, 2.6, 5.2); bs.add(signPole);
     const signDisk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.35), new THREE.MeshBasicMaterial({ color: 0x2563eb }));
     signDisk.position.set(0, 5.4, 5.2); bs.add(signDisk);
-    scene.add(bs);
+    world.add(bs);
   });
   for (const g of (MAP.gardens || [])) {
+    if (g.name && g.name.includes('수질정화원')) continue;   // v8: real concrete tank grid (buildPurificationGardenV8)
     addExtrude(g.pts, 0.25, 0.36, new THREE.MeshStandardMaterial({ color: g.kind==='playground'?0xf3dfc1:0x5bb2ca, roughness: 0.6 }));
   }
 
@@ -557,19 +828,79 @@
     doorL.position.set(-1.6, 1.4, 2.86); g.add(doorL);
     const doorR = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, 0.2), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
     doorR.position.set(1.6, 1.4, 2.86); g.add(doorR);
-    scene.add(g);
+    world.add(g);
   });
 
   // B) Management Office / Visitor Info Center Interior & AED Box (160, 112)
-  (function buildMgmtExtras() {
-    const mg = new THREE.Group(); mg.position.set(160, 0.36, 112);
-    // Entrance red AED cabinet
-    const aed = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 0.6), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.2 }));
-    aed.position.set(9.2, 1.5, 6.5); mg.add(aed);
-    // Park guidance map board
-    const mapBd = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 0.3), new THREE.MeshStandardMaterial({ color: 0x0f766e }));
-    mapBd.position.set(-8.5, 2.2, 7.2); mg.add(mapBd);
-    scene.add(mg);
+  // ---- v8 선유도공원관리사무소 / Seonyudo Park Management office (160,112) — photos 19419/19421/19425 ----
+  (function buildMgmtOfficeV8() {
+    // herringbone warm clay-brick plaza out front (drawn first, under everything)
+    const hb = v7Canvas(512, 512, (c, w, h) => {
+      c.fillStyle = '#c98a66'; c.fillRect(0, 0, w, h);
+      for (let r = -2; r < 20; r++) for (let k = -2; k < 20; k++) {
+        const x = k * 20 + ((r % 2) ? 10 : 0), y = r * 14; c.save(); c.translate(x, y); c.rotate(0.62);
+        c.fillStyle = ((r * 7 + k * 13) % 4 === 0) ? '#d59a76' : (((r + k) % 3 === 0) ? '#bd7c59' : '#c98a66'); c.fillRect(0, 0, 26, 9); c.restore();
+      }
+    });
+    hb.wrapS = hb.wrapT = THREE.RepeatWrapping; hb.repeat.set(4, 3);
+    const plazaLocal = [[-14.5, 6.0], [14.5, 6.0], [14.5, 17.0], [-14.5, 17.0]];
+    const g0 = new THREE.Group(); g0.position.set(158.6, 0.35, 115.2); g0.rotation.y = 0.977; world.add(g0);
+    const toW = (p) => { const c = Math.cos(0.977), s = Math.sin(0.977); return [158.6 + p[0] * c + p[1] * s, 115.2 - p[0] * s + p[1] * c]; };
+    addExtrude(plazaLocal.map(p => toW(p)), 0.09, 0.355, new THREE.MeshStandardMaterial({ map: hb, roughness: 0.95 }));
+
+    const W = 25.0, D = 12.4, H = 7.4;
+    const brickTex = v7Canvas(512, 512, (c, w, h) => {
+      c.fillStyle = '#a6553a'; c.fillRect(0, 0, w, h);
+      const rows = 18, bh = h / rows;
+      for (let r = 0; r < rows; r++) { const off = (r % 2) * 0.5;
+        for (let k = -1; k < 17; k++) { c.fillStyle = ((r * 5 + k * 11) % 7 === 0) ? '#b7664a' : (((r + k) % 3 === 0) ? '#98492f' : '#a6553a'); c.fillRect(k * 32 + off * 32 + 2, r * bh + 2, 28, bh - 4); } }
+    });
+    brickTex.wrapS = brickTex.wrapT = THREE.RepeatWrapping; brickTex.repeat.set(6, 2.2);
+    const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.9 });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: 0x374049, roughness: 0.5, metalness: 0.4 });
+    const glassM = new THREE.MeshStandardMaterial({ color: 0x6f93ad, roughness: 0.15, metalness: 0.45 });
+    // main warm red/tan brick mass + rooftop parapet
+    const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), brickMat); body.position.y = H / 2; body.castShadow = true; body.receiveShadow = true; g0.add(body);
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.4, D + 0.5), brickMat); parapet.position.y = H + 0.15; parapet.castShadow = true; g0.add(parapet);
+    // crisp white roofline text 「선유도공원관리사무소 / Seonyudo Park Management office」
+    const roofSignTex = v7Canvas(1024, 160, (c, w, h) => {
+      c.clearRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 78px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('선유도공원관리사무소', 16, 52);
+      c.font = 'bold 38px sans-serif'; c.fillText('Seonyudo Park Management office', 18, 118);
+    });
+    const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 2.05), new THREE.MeshBasicMaterial({ map: roofSignTex, transparent: true }));
+    roofSign.position.set(2.2, H - 1.15, D / 2 + 0.07); g0.add(roofSign);
+    // recessed dark-framed glass entrance + overhanging canopy
+    const recess = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.55 })); recess.position.set(0.4, 1.95, D / 2 - 0.2); g0.add(recess);
+    const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.5, 0.12), glassM); doorGlass.position.set(0.4, 1.8, D / 2 + 0.12); g0.add(doorGlass);
+    [-2.3, -0.95, 0.4, 1.75, 3.1].forEach(fx => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.8, 0.2), darkSteel); p.position.set(fx, 1.95, D / 2 + 0.16); g0.add(p); });
+    const lint = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.22, 0.26), darkSteel); lint.position.set(0.4, 3.95, D / 2 + 0.16); g0.add(lint);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.22, 2.4), darkSteel); canopy.position.set(0.4, 4.25, D / 2 + 1.1); canopy.castShadow = true; g0.add(canopy);
+    // tall corner windows (two-storey glass band on the SE corner, photo 19425)
+    const cw1 = new THREE.Mesh(new THREE.BoxGeometry(2.9, 5.6, 0.14), glassM); cw1.position.set(W / 2 - 2.1, 4.35, D / 2 + 0.06); g0.add(cw1);
+    const cw2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.6, 3.4), glassM); cw2.position.set(W / 2 + 0.06, 4.35, D / 2 - 2.2); g0.add(cw2);
+    for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.7, 0.1), darkSteel); m.position.set(W / 2 - 2.1 - 1.1 + k * 1.1, 4.35, D / 2 + 0.13); g0.add(m); }
+    // attached open brick & flat steel-roof bench shelter (쉼터) + engraved stone history plaque (19419/19421)
+    const sx = -W / 2 - 3.1;
+    const shWall = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.4, 6.2), brickMat); shWall.position.set(sx - 2.6, 2.2, D / 2 - 2.6); shWall.castShadow = true; g0.add(shWall);
+    const shRoof = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.3, 8.2), darkSteel); shRoof.position.set(sx, 4.5, D / 2 - 1.7); shRoof.castShadow = true; g0.add(shRoof);
+    [[sx + 2.9, D / 2 + 1.9], [sx - 2.3, D / 2 + 1.9], [sx + 2.9, D / 2 - 5.4]].forEach(([px, pz]) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 4.4, 8), darkSteel); post.position.set(px, 2.2, pz); g0.add(post); });
+    const plaqueTex = v7Canvas(384, 256, (c, w, h) => {
+      c.fillStyle = '#1c2126'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9aa4ae'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#c9d2da'; c.font = 'bold 26px sans-serif'; c.fillText('선유도공원 연혁', 22, 42);
+      c.font = '15px sans-serif'; for (let k = 0; k < 9; k++) { c.fillStyle = 'rgba(201,210,218,' + (0.55 + (k % 3) * 0.12) + ')'; c.fillRect(22, 62 + k * 19, 180 + (k * 37) % 140, 6); }
+    });
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.5), new THREE.MeshBasicMaterial({ map: plaqueTex }));
+    plaque.position.set(sx + 2.6, 2.6, D / 2 + 0.55); plaque.rotation.y = Math.PI / 2; g0.add(plaque);
+    // two simple park benches in the shelter
+    [D / 2 + 1.0, D / 2 - 1.6].forEach(bz => { const seat = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.8 })); seat.position.set(sx + 0.4, 0.48, bz); g0.add(seat); const bk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.8 })); bk.position.set(sx + 1.15, 0.75, bz); g0.add(bk); });
+    // red AED cabinet + park guidance map board + blue info plate (kept from v6/v7)
+    const aed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.4), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.2 })); aed.position.set(4.4, 1.5, D / 2 + 0.2); g0.add(aed);
+    const mapBd = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f5f6b })); mapBd.position.set(-4.2, 2.3, D / 2 + 0.08); g0.add(mapBd);
+    // slender dark-brown plaza streetlamp (photo 19425)
+    const lampG = new THREE.Group(); lampG.position.set(1.0, 0, D / 2 + 6.5); g0.add(lampG);
+    const lpole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 6.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.7 })); lpole.position.y = 3.3; lpole.castShadow = true; lampG.add(lpole);
+    const lhead = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.5 })); lhead.position.y = 6.75; lampG.add(lhead);
+    const lglow = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 10), new THREE.MeshBasicMaterial({ color: 0xfff4cf })); lglow.position.y = 6.48; lampG.add(lglow);
   })();
 
   // C) Garden of Time (시간의 정원) — sunken concrete basin with fragrant/color flower stripes
@@ -582,7 +913,7 @@
       const strip = new THREE.Mesh(new THREE.BoxGeometry(24, 0.35, 3.2), new THREE.MeshStandardMaterial({ color: bedCols[i], roughness: 0.8 }));
       strip.position.set(0, 0.32, -6.2 + i * 4.2); tg.add(strip);
     }
-    scene.add(tg);
+    world.add(tg);
   })();
 
   // D) Metasequoia Avenue (메타세쿼이아길) — tall slender cone trees lining the central promenade
@@ -595,7 +926,7 @@
         const g = new THREE.Group(); g.position.set(mx, 0.35, mz + side);
         const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 9, 6), metaTrunk); tk.position.y = 4.5; g.add(tk);
         const cn = new THREE.Mesh(new THREE.ConeGeometry(2.6, 11.5, 7), metaMat); cn.position.y = 10.5; cn.castShadow = true; g.add(cn);
-        scene.add(g);
+        world.add(g);
       });
     }
   })();
@@ -609,7 +940,7 @@
     post.position.set(6, 1.6, 0); bd.add(post);
     const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
     scope.rotation.z = Math.PI / 2; scope.position.set(6.5, 3.0, 0); bd.add(scope);
-    scene.add(bd);
+    world.add(bd);
   })();
 
   // F) Public Art "Shadow Archive" (그림자 아카이브) blue translucent hanging banners along south walkway
@@ -619,24 +950,24 @@
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
     );
     ban.position.set(-4 + i * 7.2, 5.2, 22);
-    scene.add(ban);
+    world.add(ban);
   }
   // 1) 녹색기둥의 정원 (Garden of Green Columns — iconic 5.25m ivy-covered concrete pillars of old reservoir!)
   const GREEN_COL = { x: 18, z: -26 };
   (function buildGreenColumns() {
     const base = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 34), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 }));
-    base.position.set(GREEN_COL.x, 0.52, GREEN_COL.z); base.receiveShadow = true; scene.add(base);
+    base.position.set(GREEN_COL.x, 0.52, GREEN_COL.z); base.receiveShadow = true; world.add(base);
     const colMat = new THREE.MeshStandardMaterial({ color: 0x7c8b80, roughness: 0.92 });
     const ivyMat = new THREE.MeshStandardMaterial({ color: 0x3c8f4c, roughness: 0.88 });
     for (let r = -2; r <= 2; r++) {
       for (let c = -3; c <= 3; c++) {
         const px = GREEN_COL.x + c * 6.0, pz = GREEN_COL.z + r * 6.0;
         const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.2, 1.1), colMat);
-        p.position.set(px, 4.6, pz); p.castShadow = true; scene.add(p);
+        p.position.set(px, 4.6, pz); p.castShadow = true; world.add(p);
         const cap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 2.0), colMat);
-        cap.position.set(px, 8.9, pz); scene.add(cap);
+        cap.position.set(px, 8.9, pz); world.add(cap);
         const ivy = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.2 + ((r+c)&1)*1.4, 1.3), ivyMat);
-        ivy.position.set(px, 2.6, pz); scene.add(ivy);
+        ivy.position.set(px, 2.6, pz); world.add(ivy);
       }
     }
   })();
@@ -650,39 +981,57 @@
   ];
   for (const cr of CIRCLES) {
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(cr.r, cr.r, 1.8, 24, 1, true), new THREE.MeshStandardMaterial({ color: cr.rim, side: THREE.DoubleSide, roughness: 0.8 }));
-    wall.position.set(cr.x, 1.25, cr.z); scene.add(wall);
+    wall.position.set(cr.x, 1.25, cr.z); world.add(wall);
     const floor = new THREE.Mesh(new THREE.CylinderGeometry(cr.r - 0.3, cr.r - 0.3, 0.35, 24), new THREE.MeshStandardMaterial({ color: cr.fill, roughness: cr.water ? 0.25 : 0.82 }));
-    floor.position.set(cr.x, 0.55, cr.z); floor.receiveShadow = true; scene.add(floor);
+    floor.position.set(cr.x, 0.55, cr.z); floor.receiveShadow = true; world.add(floor);
   }
 
-  // 3) 유리 온실 2동 (Glass Greenhouses)
-  for (const [gx, gz] of [[-12, 34], [8, 34]]) {
-    const gh = new THREE.Mesh(new THREE.BoxGeometry(14, 7.5, 11), new THREE.MeshStandardMaterial({ color: 0xbef2fb, transparent: true, opacity: 0.42, roughness: 0.1 }));
-    gh.position.set(gx, 4.1, gz); scene.add(gh);
-    const pl = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x2e8b57 }));
-    pl.position.set(gx, 2.0, gz); scene.add(pl);
+  // 3) v8 유리 온실 2동 (온실, photos 19415/19433/19437): white slender steel-framed pitched glass gable greenhouses
+  //    right beside the 수질정화원 tanks — mullion grid, glass gable roof ridge & black round aquatic plant bowls out front
+  function buildGreenhouseV8(gx, gz, rotY) {
+    const g = new THREE.Group(); g.position.set(gx, 0.35, gz); g.rotation.y = rotY; world.add(g);
+    const W = 13.0, D = 10.0, WH = 4.0, RH = 2.8;
+    const white = new THREE.MeshStandardMaterial({ color: 0xe8ebee, roughness: 0.42, metalness: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0xd2ecf7, transparent: true, opacity: 0.32, roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.5, D + 0.5), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 })); plinth.position.y = 0.25; plinth.receiveShadow = true; g.add(plinth);
+    const gw = new THREE.Mesh(new THREE.BoxGeometry(W, WH, D), glass); gw.position.y = 0.5 + WH / 2; g.add(gw);
+    const nX = 6, nZ = 4;
+    for (let i = 0; i <= nX; i++) { const x = -W / 2 + i * W / nX; [-1, 1].forEach(sd => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, WH, 0.15), white); p.position.set(x, 0.5 + WH / 2, sd * D / 2); g.add(p); }); }
+    for (let i = 1; i < nZ; i++) { const z = -D / 2 + i * D / nZ; [-1, 1].forEach(sd => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, WH, 0.15), white); p.position.set(sd * W / 2, 0.5 + WH / 2, z); g.add(p); }); }
+    [0.55, 0.5 + WH * 0.52, 0.5 + WH].forEach(y => {
+      [-1, 1].forEach(sd => {
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, 0.13, 0.13), white); b1.position.set(0, y, sd * D / 2); g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, D + 0.1), white); b2.position.set(sd * W / 2, y, 0); g.add(b2);
+      });
+    });
+    const ridgeY = 0.5 + WH + RH, slope = Math.hypot(D / 2, RH), ang = Math.atan2(RH, D / 2);
+    [-1, 1].forEach(sd => {
+      const plane = new THREE.Mesh(new THREE.BoxGeometry(W + 0.35, 0.1, slope + 0.25), glass);
+      plane.position.set(0, 0.5 + WH + RH / 2, sd * D / 4); plane.rotation.x = sd * ang; g.add(plane);
+      for (let k = 0; k <= 6; k++) { const rb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, slope + 0.1), white); rb.position.set(-W / 2 + k * W / 6, 0.5 + WH + RH / 2, sd * D / 4); rb.rotation.x = sd * ang; g.add(rb); }
+    });
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.22, 0.22), white); ridge.position.set(0, ridgeY, 0); ridge.castShadow = true; g.add(ridge);
+    // interior planting beds
+    [[-3.6, 0], [0, 0], [3.6, 0]].forEach(([bx, bz]) => { const bed = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 6.4), new THREE.MeshStandardMaterial({ color: 0x3f7a46, roughness: 0.9 })); bed.position.set(bx, 0.95, bz); g.add(bed); });
+    // front door with small blue "온실" sign
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.0, 0.12), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.4 })); door.position.set(-W / 2 + 2.2, 2.0, D / 2 + 0.08); g.add(door);
+    const signTex = v7Canvas(256, 96, (c, w, h) => { c.fillStyle = '#1e5fa8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('온실', w / 2, h / 2 + 2); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.56), new THREE.MeshBasicMaterial({ map: signTex })); sign.position.set(-W / 2 + 2.2, 3.75, D / 2 + 0.14); g.add(sign);
+    // black round aquatic plant bowls lined up along the brick promenade side (photo 19433/19437)
+    for (let k = 0; k < 7; k++) {
+      const bx = -W / 2 + 1.0 + k * 1.75;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.42, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.7 })); bowl.position.set(bx, 0.25, D / 2 + 1.5); bowl.castShadow = true; g.add(bowl);
+      const grass = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x6f9d4a, roughness: 0.85 })); grass.position.set(bx, 0.95, D / 2 + 1.5); g.add(grass);
+    }
+    return g;
   }
+  V8.greenhouses.forEach(([gx, gz]) => buildGreenhouseV8(gx, gz, 0.997));
 
   // ==========================================================================================
   // v7 shared procedural mesh helpers (used by Seonyugyo v7, Observatory deck v7 & the new zones)
   // ==========================================================================================
-  const v7Beam = (x1,y1,z1,x2,y2,z2,w,h,mat,shadow=true) => {
-    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
-    if (len<0.05) return null;
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,len), mat);
-    m.position.copy(a).lerp(b,0.5); m.lookAt(b); m.castShadow=shadow; m.receiveShadow=true; scene.add(m); return m;
-  };
-  const v7Tube = (x1,y1,z1,x2,y2,z2,r,mat,seg=7) => {
-    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
-    if (len<0.05) return null;
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg), mat);
-    m.position.copy(a).lerp(b,0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize());
-    m.castShadow=true; scene.add(m); return m;
-  };
   const v7Ell = (e,t) => ({ x: e.cx + e.a*Math.cos(t)*Math.cos(e.rot) - e.b*Math.sin(t)*Math.sin(e.rot), z: e.cz + e.a*Math.cos(t)*Math.sin(e.rot) + e.b*Math.sin(t)*Math.cos(e.rot) });
   const v7EllPoly = (e,n=36) => Array.from({length:n},(_,k)=>{ const p=v7Ell(e,2*Math.PI*k/n); return [p.x,p.z]; });
-  const v7Canvas = (w,h,draw) => { const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.needsUpdate=true; return t; };
   const windReeds = [];
 
   // ---- 4) 선유교 (Seonyugyo) v7: REAL sleek low parabolic concrete arch footbridge on the OSM bridges[3]+[4]+[19] alignment ----
@@ -711,7 +1060,7 @@
         const [x1,z1]=pts[i], [x2,z2]=pts[i+1], dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.2) continue;
         const px=-dz/L*off, pz=dx/L*off, y1=ys[i], y2=ys[i+1];
         const nSeg=Math.max(1,Math.round(L/7.5));
-        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.18,0.1), silver); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.59, z1+dz*f+pz); p.castShadow=true; scene.add(p); }
+        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.18,0.1), silver); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.59, z1+dz*f+pz); p.castShadow=true; world.add(p); }
         v7Tube(x1+px,y1+1.18,z1+pz, x2+px,y2+1.18,z2+pz, 0.065, silver, 6);
         for(const cy of [0.35,0.56,0.77,0.98]) v7Tube(x1+px,y1+cy,z1+pz, x2+px,y2+cy,z2+pz, 0.024, silver, 4);
       }
@@ -721,7 +1070,7 @@
         const [x1,z1]=pts[i], [x2,z2]=pts[i+1], dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.2) continue;
         const px=-dz/L*off, pz=dx/L*off, y1=ys[i], y2=ys[i+1];
         const nSeg=Math.max(1,Math.round(L/2.6));
-        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), darkWood); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.56, z1+dz*f+pz); p.castShadow=true; scene.add(p); }
+        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), darkWood); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.56, z1+dz*f+pz); p.castShadow=true; world.add(p); }
         v7Beam(x1+px,y1+1.1,z1+pz, x2+px,y2+1.1,z2+pz, 0.2,0.14,darkWood);
         for(const sy of [0.22,0.42,0.62,0.82]) v7Beam(x1+px,y1+sy,z1+pz, x2+px,y2+sy,z2+pz, 0.07,0.14,darkWood);
       }
@@ -737,16 +1086,16 @@
     // 4) white tubular steel V/Y-strut support truss + cylindrical stair/column support on the south Yanghwa approach (photo 19359)
     const vt={x:sx+(fx-sx)*S.vStrut, z:sz+(fz-sz)*S.vStrut}; vt.y=appY(1-S.vStrut);
     const colH=vt.y-0.35;
-    const vcol=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,colH,14), whiteSteel); vcol.position.set(vt.x, 0.35+colH/2, vt.z); vcol.castShadow=true; scene.add(vcol);
-    const vplat=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,0.22,14), whiteSteel); vplat.position.set(vt.x, vt.y-1.25, vt.z); vplat.castShadow=true; scene.add(vplat);
-    for(let k=0;k<7;k++){ const rung=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.07,0.07), silver); rung.position.set(vt.x-1.18, 0.8+k*0.6, vt.z); scene.add(rung); }
+    const vcol=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,colH,14), whiteSteel); vcol.position.set(vt.x, 0.35+colH/2, vt.z); vcol.castShadow=true; world.add(vcol);
+    const vplat=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,0.22,14), whiteSteel); vplat.position.set(vt.x, vt.y-1.25, vt.z); vplat.castShadow=true; world.add(vplat);
+    for(let k=0;k<7;k++){ const rung=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.07,0.07), silver); rung.position.set(vt.x-1.18, 0.8+k*0.6, vt.z); world.add(rung); }
     const bdx=fx-sx, bdz=fz-sz, bL=Math.hypot(bdx,bdz), ux=bdx/bL, uz=bdz/bL;
     const appAt=tt=>appY(Math.max(0,Math.min(1,tt)));
     v7Tube(vt.x, vt.y-0.7, vt.z, vt.x+ux*8.5, appAt(1-S.vStrut-8.5/bL)-0.35, vt.z+uz*8.5, 0.3, whiteSteel, 9);
     v7Tube(vt.x, vt.y-0.7, vt.z, vt.x-ux*8.5, appAt(1-S.vStrut+8.5/bL)-0.35, vt.z-uz*8.5, 0.3, whiteSteel, 9);
     v7Tube(vt.x+ux*9.5, 0.4, vt.z+uz*9.5, vt.x-ux*6.5, vt.y-0.65, vt.z-uz*6.5, 0.3, whiteSteel, 9);
     v7Tube(vt.x-ux*9.5, 0.4, vt.z-uz*9.5, vt.x+ux*6.5, vt.y-0.65, vt.z+uz*6.5, 0.3, whiteSteel, 9);
-    [[vt.x+ux*9.5, vt.z+uz*9.5],[vt.x-ux*9.5, vt.z-uz*9.5]].forEach(([qx,qz])=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,1.6), colMat); f.position.set(qx,0.45,qz); scene.add(f); });
+    [[vt.x+ux*9.5, vt.z+uz*9.5],[vt.x-ux*9.5, vt.z-uz*9.5]].forEach(([qx,qz])=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,1.6), colMat); f.position.set(qx,0.45,qz); world.add(f); });
     // 5) north Seonyudo landing: natural light-wood plank walkway + dark-brown slat railings + slender concrete columns up to the elevated 선유도전망대 deck
     const lp=S.landPts, lpCum=[0];
     for(let i=0;i<lp.length-1;i++) lpCum.push(lpCum[i]+Math.hypot(lp[i+1][0]-lp[i][0], lp[i+1][1]-lp[i][1]));
@@ -760,16 +1109,113 @@
       v7Beam(ax, landYs[i]-0.18, az, bx, landYs[i+1]-0.18, bz, 4.4, 0.36, timberDeck);
     }
     addSlatRail(landLine, landYs, 2.0); addSlatRail(landLine, landYs, -2.0);
-    for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t), top=lyAt(t)-0.36, hh=top-0.35; if(hh<0.6) continue; const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.55,hh,10), colMat); c.position.set(p[0], 0.35+hh/2, p[1]); c.castShadow=true; scene.add(c); }
+    for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t), top=lyAt(t)-0.36, hh=top-0.35; if(hh<0.6) continue; const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.55,hh,10), colMat); c.position.set(p[0], 0.35+hh/2, p[1]); c.castShadow=true; world.add(c); }
     // 6) arch springing abutments at both banks
-    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,3.2), colMat); ab.position.set(x, 0.2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); scene.add(ab); });
+    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,3.2), colMat); ab.position.set(x, 0.2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); world.add(ab); });
   })();
 
-  // 5) 수질정화원 (Stepped Water Purification Basin)
-  (function buildPurificationBasin() {
-    for (let i = 0; i < 3; i++) {
-      const basin = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7 + i * 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x4ca6be, roughness: 0.2, metalness: 0.15 }));
-      basin.position.set(-50, 0.5 + i * 0.15, -24 + i * 11); basin.receiveShadow = true; scene.add(basin);
+  // 5) v8 수질정화원 (Water Purification Garden, photos 19427–19439) — REAL OSM garden polygon (MAP.gardens[0]):
+  //    weathered gray concrete rectangular tank grid with dark-green shallow water, alternating lily-pad (수련) cells and
+  //    dense tall reed cells, gray-brown wood-plank elevated boardwalks, brown round handrail + silver steel posts + thin
+  //    stainless wire cables, and a stepped concrete weir spilling purified water toward 환경계류.
+  let purifyGroup = null;
+  (function buildPurificationGardenV8() {
+    const PY = V8.purify, poly = PY.poly;
+    const A = poly[0], B = poly[1], C = poly[2], D = poly[3];
+    const e1 = [B[0] - A[0], B[1] - A[1]], L1 = Math.hypot(e1[0], e1[1]), u1 = [e1[0] / L1, e1[1] / L1];   // 40.36 m long edge
+    const e2 = [C[0] - B[0], C[1] - B[1]], L2 = Math.hypot(e2[0], e2[1]), u2 = [e2[0] / L2, e2[1] / L2];   // 48.68 m edge
+    const P = (s, t) => [A[0] + u1[0] * s + u2[0] * t, A[1] + u1[1] * s + u2[1] * t];                       // local (s along L1, t along L2)
+    const rotY = -Math.atan2(u1[1], u1[0]);
+    purifyGroup = new THREE.Group(); purifyGroup.name = 'v8purify'; world.add(purifyGroup);
+    // paved concrete terrace base (weathered gray)
+    addExtrude(poly, 0.10, 0.34, new THREE.MeshStandardMaterial({ color: 0x9aa09a, roughness: 0.95 }));
+    const conc = new THREE.MeshStandardMaterial({ color: 0xa7ada7, roughness: 0.93 });
+    const concDark = new THREE.MeshStandardMaterial({ color: 0x8e958f, roughness: 0.95 });
+    const waterG = new THREE.MeshStandardMaterial({ color: 0x2f5f4a, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.9 });
+    const lilyMat = new THREE.MeshStandardMaterial({ color: 0x4f8f4a, roughness: 0.75 });
+    const reedMat = new THREE.MeshStandardMaterial({ color: 0x5f9440, roughness: 0.85 });
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0x8b8073, roughness: 0.9 });     // gray-brown plank
+    const railWood = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.75 });
+    const railSteel = new THREE.MeshStandardMaterial({ color: 0xc0c7ce, roughness: 0.4, metalness: 0.6 });
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe1, roughness: 0.35, metalness: 0.7 });
+    const COLS = PY.cols, ROWS = PY.rows, WALL = PY.wall, WH = PY.wallH, BY = 0.44;
+    const cs = L1 / COLS, ct = L2 / ROWS;   // cell pitch (≈10.1 m × 16.2 m)
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const s0 = c * cs + WALL / 2, s1 = (c + 1) * cs - WALL / 2, t0 = r * ct + WALL / 2, t1 = (r + 1) * ct - WALL / 2;
+        const cx = P((s0 + s1) / 2, (t0 + t1) / 2)[0], cz = P((s0 + s1) / 2, (t0 + t1) / 2)[1];
+        const cellW = (s1 - s0), cellD = (t1 - t0);
+        // concrete rim walls (4 sides)
+        const mk = (l, w2, ox, oz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, WH, w2), conc); const p = P((s0 + s1) / 2 + ox, (t0 + t1) / 2 + oz); m.position.set(p[0], 0.42 + WH / 2, p[1]); m.rotation.y = rotY; m.castShadow = true; m.receiveShadow = true; purifyGroup.add(m); };
+        mk(cellW + WALL, WALL, 0, -cellD / 2 - WALL / 2); mk(cellW + WALL, WALL, 0, cellD / 2 + WALL / 2);
+        mk(WALL, cellD + WALL, -cellW / 2 - WALL / 2, 0); mk(WALL, cellD + WALL, cellW / 2 + WALL / 2, 0);
+        // dark-green shallow water
+        const wtr = new THREE.Mesh(new THREE.BoxGeometry(cellW - 0.1, 0.08, cellD - 0.1), waterG);
+        wtr.position.set(cx, 0.44 + PY.waterY, cz); wtr.rotation.y = rotY; purifyGroup.add(wtr);
+        // alternating cells: lily pads (even) / dense tall reeds (odd)
+        if ((r + c) % 2 === 0) {
+          for (let k = 0; k < 34; k++) {
+            const ss = s0 + 0.9 + ((k * 37) % 100) / 100 * (cellW - 1.8), tt = t0 + 0.9 + ((k * 61 + r * 17) % 100) / 100 * (cellD - 1.8);
+            const lp = P(ss, tt);
+            const pad = new THREE.Mesh(new THREE.CircleGeometry(0.38 + (k % 3) * 0.1, 7), lilyMat);
+            pad.rotation.x = -Math.PI / 2; pad.position.set(lp[0], 0.44 + PY.waterY + 0.08, lp[1]); purifyGroup.add(pad);
+          }
+          for (let k = 0; k < 5; k++) { const ss = s0 + 1.5 + (k * 1.9) % (cellW - 3), tt = t0 + 1.5 + (k * 2.7) % (cellD - 3); const lp = P(ss, tt); const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xf3e37a, roughness: 0.6 })); fl.position.set(lp[0], 0.44 + PY.waterY + 0.22, lp[1]); purifyGroup.add(fl); }
+        } else {
+          for (let k = 0; k < 46; k++) {
+            const ss = s0 + 0.6 + ((k * 29) % 100) / 100 * (cellW - 1.2), tt = t0 + 0.8 + ((k * 53 + c * 11) % 100) / 100 * (cellD - 1.6);
+            const rp = P(ss, tt);
+            const reed = new THREE.Mesh(new THREE.ConeGeometry(0.16 + (k % 3) * 0.05, 1.7 + (k % 4) * 0.35, 5), reedMat);
+            reed.position.set(rp[0], 0.44 + PY.waterY + 0.85 + (k % 3) * 0.15, rp[1]); reed.castShadow = true; purifyGroup.add(reed);
+          }
+        }
+      }
+    }
+    // ---------- elevated gray-brown wood-plank boardwalks + brown round top rail / silver posts / stainless cables ----------
+    const walkSegs = [];
+    // 2 longitudinal corridors between rows + perimeter walk along the SW edge + 1 cross walk
+    const tCorr = [ct, 2 * ct];
+    tCorr.forEach(tc => walkSegs.push({ s0: 0.2, s1: L1 - 0.2, t: tc, w: 1.8 }));
+    walkSegs.push({ s0: 0.0, s1: 0.0, t: 0, w: 0, edge: true });
+    const bwY = 0.44 + PY.boardY;
+    const railOn = (x1, z1, x2, z2) => {
+      const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz); if (L < 0.4) return;
+      const n = Math.max(1, Math.round(L / 1.9));
+      for (let k = 0; k <= n; k++) { const f = k / n; const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.05, 0.09), railSteel); post.position.set(x1 + dx * f, bwY + 0.52, z1 + dz * f); purifyGroup.add(post); }
+      v7Tube(x1, bwY + 1.05, z1, x2, bwY + 1.05, z2, 0.075, railWood, 7);       // brown round wooden top rail
+      for (let c = 0; c < 4; c++) v7Tube(x1, bwY + 0.22 + c * 0.2, z1, x2, bwY + 0.22 + c * 0.2, z2, 0.018, cableMat, 4);   // thin stainless wire cables
+    };
+    walkSegs.forEach(ws => {
+      if (ws.edge) return;
+      const a = P(ws.s0, ws.t), b = P(ws.s1, ws.t);
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(ws.s1 - ws.s0 + 0.6, 0.16, ws.w), boardMat);
+      plank.position.set(mid[0], bwY, mid[1]); plank.rotation.y = rotY; plank.castShadow = true; plank.receiveShadow = true; purifyGroup.add(plank);
+      // plank grooves (thin dark lines across)
+      for (let k = 1; k < Math.floor((ws.s1 - ws.s0) / 1.1); k++) { const q = P(ws.s0 + k * 1.1, ws.t); const gr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, ws.w), new THREE.MeshBasicMaterial({ color: 0x6b6257 })); gr.position.set(q[0], bwY + 0.09, q[1]); gr.rotation.y = rotY; purifyGroup.add(gr); }
+      // railings on both sides
+      const tOff = (ws.w / 2 - 0.08) / L2;
+      const aL = P(ws.s0, ws.t - tOff), bL = P(ws.s1, ws.t - tOff), aR = P(ws.s0, ws.t + tOff), bR = P(ws.s1, ws.t + tOff);
+      railOn(aL[0], aL[1], bL[0], bL[1]); railOn(aR[0], aR[1], bR[0], bR[1]);
+    });
+    // cross boardwalk (perpendicular) at mid-span connecting the two corridors
+    {
+      const sc = L1 * 0.5, t0 = ct * 0.5, t1 = ROWS * ct - ct * 0.5 - ct * 0.0;
+      const a = P(sc, 4.0), b = P(sc, L2 - 4.0);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, Math.hypot(b[0] - a[0], b[1] - a[1])), boardMat);
+      plank.position.set((a[0] + b[0]) / 2, bwY, (a[1] + b[1]) / 2); plank.rotation.y = rotY; plank.castShadow = true; purifyGroup.add(plank);
+      const xo = 0.86 / L1, aL = P(sc - xo, 4.0), bL = P(sc - xo, L2 - 4.0), aR = P(sc + xo, 4.0), bR = P(sc + xo, L2 - 4.0);
+      railOn(aL[0], aL[1], bL[0], bL[1]); railOn(aR[0], aR[1], bR[0], bR[1]);
+    }
+    // ---------- stepped concrete weir / spillway at the SW corner draining purified water down to 환경계류 ----------
+    const w0 = P(6.5, L2 - 0.2), w1 = P(11.5, L2 - 0.2), w2 = P(11.5, L2 + 4.6), w3 = P(6.5, L2 + 4.6);
+    for (let k = 0; k < 4; k++) {
+      const f0 = k / 4, f1 = (k + 1) / 4;
+      const xa = w0[0] + (w3[0] - w0[0]) * f0, za = w0[1] + (w3[1] - w0[1]) * f0, xb = w0[0] + (w3[0] - w0[0]) * f1, zb = w0[1] + (w3[1] - w0[1]) * f1;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.34, Math.hypot(xb - xa, zb - za) + 0.25), conc);
+      step.position.set((xa + xb) / 2, 0.94 - k * 0.2, (za + zb) / 2); step.rotation.y = rotY + Math.PI / 2; step.castShadow = true; step.receiveShadow = true; purifyGroup.add(step);
+      const wf = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: 0x9fd8e8, roughness: 0.2, transparent: true, opacity: 0.85 }));
+      wf.position.set((xa + xb) / 2, 1.12 - k * 0.2, (za + zb) / 2); wf.rotation.y = rotY + Math.PI / 2; purifyGroup.add(wf);
     }
   })();
 
@@ -786,16 +1232,16 @@
       if(sub){ c.fillStyle='#f4d98c'; c.font='30px sans-serif'; c.fillText(sub, w/2, 118); } });
     const board=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.15,0.12), new THREE.MeshStandardMaterial({map:tex, roughness:0.7}));
     board.position.y=3.15; board.castShadow=true; g.add(board);
-    scene.add(g); return g;
+    world.add(g); return g;
   };
   // generic ring of edge stones along an ellipse
-  const v7EdgeStones=(e,n,r)=>Array.from({length:n},(_,k)=>{ const t=2*Math.PI*k/n, p=v7Ell(e,t); const st=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0), new THREE.MeshStandardMaterial({color:0xcac3b4, roughness:0.9})); st.position.set(p.x,0.5,p.z); st.scale.set(1.5,0.5,1.0); st.rotation.y=t+e.rot; st.castShadow=true; scene.add(st); });
+  const v7EdgeStones=(e,n,r)=>Array.from({length:n},(_,k)=>{ const t=2*Math.PI*k/n, p=v7Ell(e,t); const st=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0), new THREE.MeshStandardMaterial({color:0xcac3b4, roughness:0.9})); st.position.set(p.x,0.5,p.z); st.scale.set(1.5,0.5,1.0); st.rotation.y=t+e.rot; st.castShadow=true; world.add(st); });
   const v7Bench=(x,z,rotY)=>{ const g=new THREE.Group(); g.position.set(x,0.35,z); g.rotation.y=rotY;
     const wood=new THREE.MeshStandardMaterial({color:0x9a6b3f, roughness:0.8}), leg=new THREE.MeshStandardMaterial({color:0x3f3f46, roughness:0.6});
     const seat=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.12,0.55), wood); seat.position.y=0.48; seat.castShadow=true; g.add(seat);
     const bk=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.48,0.1), wood); bk.position.set(0,0.8,-0.26); bk.rotation.x=-0.18; g.add(bk);
     [-0.8,0.8].forEach(lx=>{ const l=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.48,0.5), leg); l.position.set(lx,0.24,0); g.add(l); });
-    scene.add(g); return g; };
+    world.add(g); return g; };
   // ---- ① 자생습초지 (Wild Wetland Meadow) — far western tip of Seonyudo ----
   (function buildWildWetland(){
     const Z=V7.wetland;
@@ -805,13 +1251,13 @@
     const woodMat=new THREE.MeshStandardMaterial({color:0x9c7749, roughness:0.85});
     const bw=Z.boardwalk;
     for(let i=0;i<bw.length-1;i++) v7Beam(bw[i][0],0.62,bw[i][1],bw[i+1][0],0.62,bw[i+1][1],2.6,0.2,woodMat);
-    bw.forEach(([x,z])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.1,6), new THREE.MeshStandardMaterial({color:0x5b4636})); p.position.set(x,0.55,z); scene.add(p); });
+    bw.forEach(([x,z])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.1,6), new THREE.MeshStandardMaterial({color:0x5b4636})); p.position.set(x,0.55,z); world.add(p); });
     const reedMats=[0xd7b55a,0x7ea45b,0xc79f45].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
     Z.reeds.forEach(([px,pz],i)=>{
       const g=new THREE.Group(); g.position.set(px,0.5,pz); g.userData.ph=i*1.37;
       const hh=2.4+((i*7)%5)*0.32;
       for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.26+((i+k)%3)*0.05, hh*(0.75+((i+k)%4)*0.12), 5), reedMats[(i+k)%3]); bl.position.set(((i+k*3)%5-2)*0.34, hh*0.36, ((i*2+k)%5-2)*0.3); bl.rotation.z=(((i+k)%5)-2)*0.08; bl.rotation.x=(((i*3+k)%5)-2)*0.08; bl.castShadow=true; g.add(bl); }
-      scene.add(g); windReeds.push(g);
+      world.add(g); windReeds.push(g);
     });
     // weeping willow bushes (사진 19395/19397: 전망대에서 서쪽으로 보이는 자생습초지 수양버들 군락)
     const bushTrunk=new THREE.MeshStandardMaterial({ color:0x5f4a35, roughness:0.9 });
@@ -822,7 +1268,7 @@
       const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.28,hh*0.5,6), bushTrunk); tk.position.y=hh*0.25; g.add(tk);
       const cap=new THREE.Mesh(new THREE.SphereGeometry(1.5+(i%2)*0.35,8,6), bushLeaf[i%3]); cap.scale.set(1.25,0.8,1.25); cap.position.y=hh*0.72; cap.castShadow=true; g.add(cap);
       for(let k=0;k<5;k++){ const a=k*1.2566+i, rr=1.15+(k%2)*0.35; const dr=new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.4+(k%3)*0.5, 5), bushLeaf[(i+k)%3]); dr.position.set(Math.cos(a)*rr, hh*0.55-(k%2)*0.3, Math.sin(a)*rr); dr.rotation.x=Math.cos(a)*0.18; dr.rotation.z=-Math.sin(a)*0.18; g.add(dr); }
-      scene.add(g); windReeds.push(g);
+      world.add(g); windReeds.push(g);
     });
     v7Sign(-296,-141,'자생습초지','Wild Wetland Meadow');
   })();
@@ -839,14 +1285,14 @@
     const H=V7.hill;
     [H.main,H.west].forEach((lobe,li)=>{
       const mound=new THREE.Mesh(new THREE.SphereGeometry(1,28,14), new THREE.MeshStandardMaterial({color: li?0x7fb667:0x79b462, roughness:0.92}));
-      mound.scale.set(lobe.a, lobe.h, lobe.b); mound.rotation.y=-lobe.rot; mound.position.set(lobe.cx, 0.35, lobe.cz); mound.receiveShadow=true; mound.castShadow=true; scene.add(mound);
+      mound.scale.set(lobe.a, lobe.h, lobe.b); mound.rotation.y=-lobe.rot; mound.position.set(lobe.cx, 0.35, lobe.cz); mound.receiveShadow=true; mound.castShadow=true; world.add(mound);
     });
     const tuftMats=[0xd8cf9a,0x9ab86a,0xc2b077].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
     [...H.tufts, ...H.wt].forEach(([px,pz],i)=>{
       const g=new THREE.Group(); g.position.set(px, 0.35+ (i<40 ? H.main.h*0.72 : H.west.h*0.72), pz); g.userData.ph=i*1.91;
       const hh=1.1+((i*5)%4)*0.22;
       for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.14+((i+k)%2)*0.04, hh*(0.8+((i+k)%3)*0.15), 5), tuftMats[(i+k)%3]); bl.position.set(((i+k*2)%5-2)*0.22, hh*0.4, ((i+k)%5-2)*0.2); bl.rotation.z=(((i+k)%5)-2)*0.1; bl.castShadow=true; g.add(bl); }
-      scene.add(g); windReeds.push(g);
+      world.add(g); windReeds.push(g);
     });
     v7Sign(H.main.cx+18, H.main.cz+1.5, '바람의언덕', 'Wind Hill · 한강 남측 언덕');
   })();
@@ -860,19 +1306,19 @@
       v7Beam(x1,0.4,z1,x2,0.4,z2,W,0.08,water,false);
       // pebble banks (two light strips) + pebbles
       [-1,1].forEach(s=>{ v7Beam(x1+px*s*(W/2+0.55),0.44,z1+pz*s*(W/2+0.55), x2+px*s*(W/2+0.55),0.44,z2+pz*s*(W/2+0.55), 0.8,0.1,pebble,false); });
-      for(let k=0;k<5;k++){ const f=(k+0.5)/5, s=(k%2)?1:-1; const pb=new THREE.Mesh(new THREE.DodecahedronGeometry(0.3+((i+k)%3)*0.1,0), pebble); pb.position.set(x1+dx*f+px*s*(W/2+0.5), 0.46, z1+dz*f+pz*s*(W/2+0.5)); pb.scale.y=0.5; scene.add(pb); }
+      for(let k=0;k<5;k++){ const f=(k+0.5)/5, s=(k%2)?1:-1; const pb=new THREE.Mesh(new THREE.DodecahedronGeometry(0.3+((i+k)%3)*0.1,0), pebble); pb.position.set(x1+dx*f+px*s*(W/2+0.5), 0.46, z1+dz*f+pz*s*(W/2+0.5)); pb.scale.y=0.5; world.add(pb); }
     }
     // stepping stones (징검다리) across the stream
     const stoneMat=new THREE.MeshStandardMaterial({color:0x8f8a80, roughness:0.9});
-    Z.stones.forEach(([sx,sz],si)=>{ for(let k=-1;k<=1;k++){ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.6,0.14,10), stoneMat); st.position.set(sx+k*1.35, 0.52, sz); st.castShadow=true; scene.add(st); } });
+    Z.stones.forEach(([sx,sz],si)=>{ for(let k=-1;k<=1;k++){ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.6,0.14,10), stoneMat); st.position.set(sx+k*1.35, 0.52, sz); st.castShadow=true; world.add(st); } });
     // two small wooden footbridges where park footpaths cross the stream (p4 & p0)
-    Z.bridges.forEach(([bx,bz])=>{ const fb=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.16,7.4), new THREE.MeshStandardMaterial({color:0xa07a4b, roughness:0.82})); fb.position.set(bx,0.66,bz); fb.rotation.y=0.55; fb.castShadow=true; scene.add(fb);
-      [-1,1].forEach(s=>{ const rl=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5,7.4), new THREE.MeshStandardMaterial({color:0x6b4a33})); rl.position.set(bx+s*1.14*Math.cos(0.55), 0.95, bz-s*1.14*Math.sin(0.55)); rl.rotation.y=0.55; scene.add(rl); }); });
+    Z.bridges.forEach(([bx,bz])=>{ const fb=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.16,7.4), new THREE.MeshStandardMaterial({color:0xa07a4b, roughness:0.82})); fb.position.set(bx,0.66,bz); fb.rotation.y=0.55; fb.castShadow=true; world.add(fb);
+      [-1,1].forEach(s=>{ const rl=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5,7.4), new THREE.MeshStandardMaterial({color:0x6b4a33})); rl.position.set(bx+s*1.14*Math.cos(0.55), 0.95, bz-s*1.14*Math.sin(0.55)); rl.rotation.y=0.55; world.add(rl); }); });
     // reeds along the stream
     const reedMat=new THREE.MeshStandardMaterial({color:0x7ea45b, roughness:0.85});
-    Z.reeds.forEach(([px,pz],i)=>{ const g=new THREE.Group(); g.position.set(px,0.45,pz); g.userData.ph=i*2.3; for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.6+((i+k)%3)*0.3, 5), reedMat); bl.position.set(((i+k)%3-1)*0.25, 0.8, ((i*2+k)%3-1)*0.25); bl.castShadow=true; g.add(bl); } scene.add(g); windReeds.push(g); });
+    Z.reeds.forEach(([px,pz],i)=>{ const g=new THREE.Group(); g.position.set(px,0.45,pz); g.userData.ph=i*2.3; for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.6+((i+k)%3)*0.3, 5), reedMat); bl.position.set(((i+k)%3-1)*0.25, 0.8, ((i*2+k)%3-1)*0.25); bl.castShadow=true; g.add(bl); } world.add(g); windReeds.push(g); });
     // stone spring head at the north end
-    const head=new THREE.Mesh(new THREE.DodecahedronGeometry(1.25,0), stoneMat); head.position.set(P[0][0],0.55,P[0][1]); head.scale.set(1.3,0.55,1.0); scene.add(head);
+    const head=new THREE.Mesh(new THREE.DodecahedronGeometry(1.25,0), stoneMat); head.position.set(P[0][0],0.55,P[0][1]); head.scale.set(1.3,0.55,1.0); world.add(head);
     v7Sign(134.5, 30, '환경계류', 'Environmental Stream');
   })();
   // ---- ⑤ 잔디마당 (Central Lawn) — markers/benches directly south of 이야기관 & 환경계류 ----
@@ -886,12 +1332,12 @@
       v7Bench(x, z, -ry);
     });
     // two slender white lawn-marker bollards
-    [[Z.cx-7.2,Z.cz-2.5],[Z.cx+7.3,Z.cz+2.4]].forEach(([bx,bz])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,1.05,8), new THREE.MeshStandardMaterial({color:0xf1f5f9, roughness:0.5})); p.position.set(bx,0.9,bz); p.castShadow=true; scene.add(p); });
+    [[Z.cx-7.2,Z.cz-2.5],[Z.cx+7.3,Z.cz+2.4]].forEach(([bx,bz])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,1.05,8), new THREE.MeshStandardMaterial({color:0xf1f5f9, roughness:0.5})); p.position.set(bx,0.9,bz); p.castShadow=true; world.add(p); });
     v7Sign(Z.cx+8.4, Z.cz-2.0, '잔디마당', 'Central Lawn');
   })();
   // ---- ⑦ 백색 격자 철탑 (tall slender white steel lattice pylon silhouette near the western tip / 자생습초지) ----
   (function buildLatticePylon(){
-    const P=V7.pylon, g=new THREE.Group(); g.position.set(P.x,0.35,P.z); scene.add(g);
+    const P=V7.pylon, g=new THREE.Group(); g.position.set(P.x,0.35,P.z); world.add(g);
     const steel=new THREE.MeshStandardMaterial({color:0xe5e7eb, roughness:0.45, metalness:0.4});
     const steelRed=new THREE.MeshStandardMaterial({color:0xd03a2f, roughness:0.5, metalness:0.35});
     const redLv=P.redLevels||[2,5,6];
@@ -934,7 +1380,7 @@
       for(let i=0;i<poly.length-1;i++){
         const [x1,z1]=poly[i], [x2,z2]=poly[i+1], L=Math.hypot(x2-x1,z2-z1); if(L<0.3) continue;
         const nP=Math.max(1,Math.round(L/2.4));
-        for(let k=0;k<=nP;k++){ if(i>0&&k===0) continue; const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.18,0.14), fenceWhite); post.position.set(x1+(x2-x1)*f, P.apronY+0.59, z1+(z2-z1)*f); post.castShadow=true; scene.add(post); }
+        for(let k=0;k<=nP;k++){ if(i>0&&k===0) continue; const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.18,0.14), fenceWhite); post.position.set(x1+(x2-x1)*f, P.apronY+0.59, z1+(z2-z1)*f); post.castShadow=true; world.add(post); }
         [0.34,0.66].forEach(hy=>v7Beam(x1,P.apronY+hy,z1,x2,P.apronY+hy,z2,0.06,0.07,fenceWhite));
         v7Beam(x1,P.apronY+0.82,z1,x2,P.apronY+0.82,z2,0.05,0.05,fenceWhite);
         v7Beam(x1,P.apronY+1.18,z1,x2,P.apronY+1.18,z2,0.17,0.14,fenceOrange);
@@ -943,10 +1389,10 @@
     // yellow notice board on the west fence (photo 19345)
     const noticeTex=v7Canvas(384,192,(c,w,h)=>{ c.fillStyle='#f4d03f'; c.fillRect(0,0,w,h); c.strokeStyle='#6b5a20'; c.lineWidth=8; c.strokeRect(6,6,w-12,h-12); c.fillStyle='#3b2f10'; c.textAlign='center'; c.font='bold 40px sans-serif'; c.fillText('선유도 선착장', w/2, 74); c.font='26px sans-serif'; c.fillText('이용 안내 · 안전수칙', w/2, 124); });
     const notice=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.95,0.06), new THREE.MeshStandardMaterial({ map:noticeTex, roughness:0.6 }));
-    notice.position.set(86.9, P.apronY+0.78, -75.0); notice.rotation.y=-Math.atan2(4.4,8.8); notice.castShadow=true; scene.add(notice);
+    notice.position.set(86.9, P.apronY+0.78, -75.0); notice.rotation.y=-Math.atan2(4.4,8.8); notice.castShadow=true; world.add(notice);
     // sagging chains across the ramp opening (photo 19339 / 19357)
     const chainMat=new THREE.MeshStandardMaterial({ color:0x9aa3ad, roughness:0.45, metalness:0.5 });
-    const sag=(a,b,drop,y)=>{ const pts=[]; for(let k=0;k<=8;k++){ const f=k/8; pts.push(new THREE.Vector3(a[0]+(b[0]-a[0])*f, y-drop*Math.sin(Math.PI*f), a[1]+(b[1]-a[1])*f)); } scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,0.05,5,false), chainMat)); };
+    const sag=(a,b,drop,y)=>{ const pts=[]; for(let k=0;k<=8;k++){ const f=k/8; pts.push(new THREE.Vector3(a[0]+(b[0]-a[0])*f, y-drop*Math.sin(Math.PI*f), a[1]+(b[1]-a[1])*f)); } world.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,0.05,5,false), chainMat)); };
     sag([94.0,-71.3],[97.0,-69.8],0.42,P.apronY+0.88);
     sag([94.0,-71.3],[97.0,-69.8],0.3,P.apronY+0.45);
     // stainless gate leaf standing open at the ramp (photo 19339/19343)
@@ -954,12 +1400,12 @@
       for(let k=0;k<5;k++){ const bar=new THREE.Mesh(new THREE.BoxGeometry(1.25,0.05,0.05), fenceWhite); bar.position.set(0,0.25+k*0.33,0); grp.add(bar); }
       [-0.62,0.62].forEach(bx=>{ const bar=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.5,0.06), fenceWhite); bar.position.set(bx,0.78,0); grp.add(bar); });
       const top=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.06,0.06), fenceWhite); top.position.set(0,1.5,0); grp.add(top);
-      scene.add(grp); })();
+      world.add(grp); })();
     // red mooring bollard + chain post at the apron edge (photo 19343)
-    const bollard=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,1.15,8), new THREE.MeshStandardMaterial({color:0xb91c1c, roughness:0.55})); bollard.position.set(98.9,P.apronY+0.57,-68.9); bollard.castShadow=true; scene.add(bollard);
+    const bollard=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,1.15,8), new THREE.MeshStandardMaterial({color:0xb91c1c, roughness:0.55})); bollard.position.set(98.9,P.apronY+0.57,-68.9); bollard.castShadow=true; world.add(bollard);
     // 3) dark-brown rectangular water-taxi kiosk pillar with white icon panels right beside the gangway entrance (photo 19357)
     (function kiosk(){
-      const grp=new THREE.Group(); grp.position.set(P.kiosk.x, P.apronY, P.kiosk.z); grp.rotation.y=-0.46; scene.add(grp);
+      const grp=new THREE.Group(); grp.position.set(P.kiosk.x, P.apronY, P.kiosk.z); grp.rotation.y=-0.46; world.add(grp);
       const body=new THREE.Mesh(new THREE.BoxGeometry(0.95,2.75,0.72), new THREE.MeshStandardMaterial({ color:0x3b2f26, roughness:0.62 })); body.position.y=1.38; body.castShadow=true; grp.add(body);
       const cap=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.1,0.82), new THREE.MeshStandardMaterial({color:0x2a221c})); cap.position.y=2.79; grp.add(cap);
       const iconTex=v7Canvas(256,256,(c,w,h)=>{ c.fillStyle='#f8fafc'; c.fillRect(0,0,w,h); c.fillStyle='#1e293b'; c.beginPath(); c.moveTo(w*0.5,h*0.2); c.lineTo(w*0.78,h*0.72); c.lineTo(w*0.22,h*0.72); c.closePath(); c.fill(); c.fillStyle='#f8fafc'; c.beginPath(); c.moveTo(w*0.5,h*0.32); c.lineTo(w*0.68,h*0.66); c.lineTo(w*0.32,h*0.66); c.closePath(); c.fill(); c.fillStyle='#1e293b'; c.fillRect(w*0.2,h*0.78,w*0.6,6); });
@@ -976,7 +1422,7 @@
     v7Beam(g.sx, P.gangY1-0.16, g.sz, g.ex, P.gangY2-0.16, g.ez, g.w, 0.24, greenSteel);
     v7Beam(g.sx, P.gangY1+0.0, g.sz, g.ex, P.gangY2+0.0, g.ez, g.w-0.3, 0.07, new THREE.MeshStandardMaterial({color:0x36a163, roughness:0.6}));
     for(let k=0;k<=6;k++){ const f=k/6, x=g.sx+gdx*f, z=g.sz+gdz*f, y=P.gangY1+(P.gangY2-P.gangY1)*f;
-      [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.05,0.08), silverMat); post.position.set(x+gpx*side*(g.w/2-0.12), y+0.52, z+gpz*side*(g.w/2-0.12)); scene.add(post); }); }
+      [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.05,0.08), silverMat); post.position.set(x+gpx*side*(g.w/2-0.12), y+0.52, z+gpz*side*(g.w/2-0.12)); world.add(post); }); }
     [-1,1].forEach(side=>{ const off=(g.w/2-0.12)*side;
       v7Tube(g.sx+gpx*off, P.gangY1+1.02, g.sz+gpz*off, g.ex+gpx*off, P.gangY2+1.02, g.ez+gpz*off, 0.055, silverMat, 6);
       v7Tube(g.sx+gpx*off, P.gangY1+0.55, g.sz+gpz*off, g.ex+gpx*off, P.gangY2+0.55, g.ez+gpz*off, 0.04, silverMat, 5); });
@@ -984,12 +1430,12 @@
       const geo=new THREE.CylinderGeometry(1.95,1.95,7.4,14,1,true,0,Math.PI); geo.rotateX(Math.PI/2); geo.rotateZ(Math.PI/2);
       const cm=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:0xe9dcc0, roughness:0.7, side:THREE.DoubleSide })); cm.scale.set(1,0.62,1);
       const f=0.73, cx=g.sx+gdx*f, cz=g.sz+gdz*f, cyc=P.gangY1+(P.gangY2-P.gangY1)*f+2.08;
-      cm.position.set(cx,cyc,cz); cm.rotation.y=Math.atan2(gdx,gdz); cm.castShadow=true; scene.add(cm);
+      cm.position.set(cx,cyc,cz); cm.rotation.y=Math.atan2(gdx,gdz); cm.castShadow=true; world.add(cm);
       [-1,1].forEach(side=>{ [-2.9,2.9].forEach(along=>{ const px=cx+gdx/gL*along+gpx*side*(g.w/2-0.2), pz=cz+gdz/gL*along+gpz*side*(g.w/2-0.2), pyc=P.gangY1+(P.gangY2-P.gangY1)*(f+along/gL); v7Tube(px,pyc,pz, px,pyc+2.02,pz, 0.04, silverMat, 5); }); });
     })();
     // 5) floating cruise barge: white hull, thin red waterline stripe, green deck, tall white signboard pole, 3 blue 유/람/선 panels
     (function barge(){
-      const B=P.barge, grp=new THREE.Group(); grp.position.set(B.cx,0,B.cz); grp.rotation.y=-B.rot; scene.add(grp);
+      const B=P.barge, grp=new THREE.Group(); grp.position.set(B.cx,0,B.cz); grp.rotation.y=-B.rot; world.add(grp);
       const hullMat=new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.5, metalness:0.05 });
       const lBeam=(x1,y1,z1,x2,y2,z2,w,hh,mat)=>{ const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2); const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,a.distanceTo(b)), mat); m.position.copy(a).lerp(b,0.5); m.lookAt(b); m.castShadow=true; grp.add(m); return m; };
       const hull=new THREE.Mesh(new THREE.BoxGeometry(B.hl*2,1.65,B.hw*2), hullMat); hull.position.y=-1.675; hull.castShadow=true; grp.add(hull);
@@ -1022,7 +1468,7 @@
       const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.5,hh,6), willowTrunk); tk.position.y=hh/2; tk.castShadow=true; g.add(tk);
       const cap=new THREE.Mesh(new THREE.SphereGeometry(2.5+(i%2)*0.4,8,6), willowLeaf[i%3]); cap.scale.set(1.15,0.85,1.15); cap.position.y=hh+0.6; cap.castShadow=true; g.add(cap);
       for(let k=0;k<6;k++){ const a=k*Math.PI/3, rr=2.1+(k%2)*0.5; const dr=new THREE.Mesh(new THREE.ConeGeometry(0.7, 4.2+(k%3)*0.9, 5), willowLeaf[(i+k)%3]); dr.position.set(Math.cos(a)*rr, hh-1.4-(k%2)*0.5, Math.sin(a)*rr); dr.rotation.x=Math.cos(a)*0.16; dr.rotation.z=-Math.sin(a)*0.16; g.add(dr); }
-      scene.add(g); windReeds.push(g);
+      world.add(g); windReeds.push(g);
     });
   })();
 
@@ -1034,6 +1480,7 @@
   ];
   const walls = [];
   for (const b of ENTERABLE) {
+    if (b.name === '선유정') continue;   // v8: dedicated traditional Korean pavilion (buildSeonyujeongV8) — open wooden pillars, no box walls
     const g = new THREE.Group(); g.position.set(b.x, 0.35, b.z);
     const fl = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.3, b.d), new THREE.MeshStandardMaterial({ map: floorTex })); fl.position.y=0.15; fl.receiveShadow=true; g.add(fl);
     const ct = new THREE.Mesh(new THREE.BoxGeometry(b.w*0.46, 2.2, 3), new THREE.MeshStandardMaterial({ color: b.heritage?0x8d5b34:0x475569 })); ct.position.set(0,1.4,-b.d*0.26); ct.castShadow=true; g.add(ct);
@@ -1054,7 +1501,7 @@
       const rf = new THREE.Mesh(new THREE.BoxGeometry(b.w+2,1.2,b.d+2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); rf.position.y=b.h+0.6; rf.castShadow=true; g.add(rf);
       const tr = new THREE.Mesh(new THREE.BoxGeometry(b.w+2.4,0.35,b.d+2.4), new THREE.MeshBasicMaterial({ color: 0xff5e8e })); tr.position.y=b.h+1.2; g.add(tr);
     }
-    scene.add(g);
+    world.add(g);
     walls.push(
       { minX:b.x-b.w/2, maxX:b.x+b.w/2, minZ:b.z-b.d/2, maxZ:b.z-b.d/2+2 },
       { minX:b.x-b.w/2, maxX:b.x-b.w/2+2, minZ:b.z-b.d/2, maxZ:b.z+b.d/2 },
@@ -1074,7 +1521,7 @@
     });
     brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping; brickTex.repeat.set(5,3.5);
     const brickMat=new THREE.MeshStandardMaterial({ map:brickTex, roughness:0.9 });
-    const g=new THREE.Group(); g.position.set(SB.x,0.35,SB.z); scene.add(g);
+    const g=new THREE.Group(); g.position.set(SB.x,0.35,SB.z); world.add(g);
     const wt=0.18, sw=(SB.w-9)/2;
     const bBack=new THREE.Mesh(new THREE.BoxGeometry(SB.w+0.4,SB.h,wt), brickMat); bBack.position.set(0,SB.h/2,-SB.d/2-0.1); bBack.castShadow=true; g.add(bBack);
     const bL=new THREE.Mesh(new THREE.BoxGeometry(wt,SB.h,SB.d+0.4), brickMat); bL.position.set(-SB.w/2-0.1,SB.h/2,0); bL.castShadow=true; g.add(bL);
@@ -1103,19 +1550,49 @@
     plazaTex.wrapS=plazaTex.wrapT=THREE.RepeatWrapping; plazaTex.repeat.set(3,2);
     addExtrude(V7.story.plaza, 0.1, 0.36, new THREE.MeshStandardMaterial({ map:plazaTex, roughness:0.9 }));
   })();
-  // ivy-covered 카페테리아나루 (photo 19349 backdrop)
+  // v8 카페테리아나루 (Cafe cafeteria Naru, -49,-109): ivy-clad concrete walls + warm timber-framed riverside glass windows
+  //    + terrace deck overhang + outdoor tables & chairs (photos 19349 / YouTube walk-through)
   (function buildNaruIvy(){
     const NB=ENTERABLE[0]; // 카페테리아나루 (-49,-109,w28,d22,h12)
     const ivyTex=v7Canvas(256,256,(c,w,h)=>{ c.fillStyle='#2f5b33'; c.fillRect(0,0,w,h); for(let k=0;k<420;k++){ const gg=40+((k*29)%70); c.fillStyle='rgb('+(20+gg/2)+','+(70+gg)+','+(30+gg/3)+')'; c.beginPath(); c.arc((k*67)%w,(k*41)%h, 5+((k*13)%10), 0, 6.3); c.fill(); } });
     ivyTex.wrapS=ivyTex.wrapT=THREE.RepeatWrapping; ivyTex.repeat.set(3,1.2);
     const ivyMat2=new THREE.MeshStandardMaterial({ map:ivyTex, roughness:0.95 });
-    const g=new THREE.Group(); g.position.set(NB.x,0.35,NB.z); scene.add(g);
-    const back=new THREE.Mesh(new THREE.BoxGeometry(NB.w+0.7,7.6,0.3), ivyMat2); back.position.set(0,4.0,-NB.d/2-0.15); g.add(back);
-    const lf=new THREE.Mesh(new THREE.BoxGeometry(0.3,7.2,NB.d+0.6), ivyMat2); lf.position.set(-NB.w/2-0.15,3.8,0); g.add(lf);
-    const rt=new THREE.Mesh(new THREE.BoxGeometry(0.3,6.4,NB.d+0.6), ivyMat2); rt.position.set(NB.w/2+0.15,3.4,0); g.add(rt);
-    const sw2=(NB.w-9)/2;
-    const fl=new THREE.Mesh(new THREE.BoxGeometry(sw2,7.4,0.3), ivyMat2); fl.position.set(-NB.w/2+sw2/2,3.9,NB.d/2+0.15); g.add(fl);
-    const fr=new THREE.Mesh(new THREE.BoxGeometry(sw2,7.4,0.3), ivyMat2); fr.position.set(NB.w/2-sw2/2,3.9,NB.d/2+0.15); g.add(fr);
+    const concMat=new THREE.MeshStandardMaterial({ color:0x9aa1a6, roughness:0.9 });
+    const timber=new THREE.MeshStandardMaterial({ color:0x9a6a3c, roughness:0.78 });
+    const timberD=new THREE.MeshStandardMaterial({ color:0x6e4a28, roughness:0.8 });
+    const glassWarm=new THREE.MeshStandardMaterial({ color:0x9fc3d8, transparent:true, opacity:0.42, roughness:0.12, metalness:0.3 });
+    const g=new THREE.Group(); g.position.set(NB.x,0.35,NB.z); world.add(g);
+    // ivy-clad concrete shell
+    const back=new THREE.Mesh(new THREE.BoxGeometry(NB.w+0.7,8.4,0.35), ivyMat2); back.position.set(0,4.2,-NB.d/2-0.15); back.castShadow=true; g.add(back);
+    const lf=new THREE.Mesh(new THREE.BoxGeometry(0.35,7.2,NB.d+0.6), ivyMat2); lf.position.set(-NB.w/2-0.15,3.8,0); lf.castShadow=true; g.add(lf);
+    const rt=new THREE.Mesh(new THREE.BoxGeometry(0.35,6.4,NB.d+0.6), ivyMat2); rt.position.set(NB.w/2+0.15,3.4,0); rt.castShadow=true; g.add(rt);
+    // concrete lower sill band + timber-framed riverside glass on the front facade
+    const sw2=NB.w/2-4.5;
+    const fl=new THREE.Mesh(new THREE.BoxGeometry(sw2,1.3,0.3), concMat); fl.position.set(-NB.w/2+sw2/2,0.65,NB.d/2+0.15); g.add(fl);
+    const fr=new THREE.Mesh(new THREE.BoxGeometry(sw2,1.3,0.3), concMat); fr.position.set(NB.w/2-sw2/2,0.65,NB.d/2+0.15); g.add(fr);
+    const fgL=new THREE.Mesh(new THREE.BoxGeometry(sw2,5.4,0.14), glassWarm); fgL.position.set(-NB.w/2+sw2/2,4.1,NB.d/2+0.12); g.add(fgL);
+    const fgR=new THREE.Mesh(new THREE.BoxGeometry(sw2,5.4,0.14), glassWarm); fgR.position.set(NB.w/2-sw2/2,4.1,NB.d/2+0.12); g.add(fgR);
+    for (let k=0;k<=6;k++){ const px=-NB.w/2+0.6+k*(NB.w-1.2)/6; if(Math.abs(px)<4.4) continue; const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,5.6,0.22), timber); post.position.set(px,4.1,NB.d/2+0.25); g.add(post); }
+    [1.5, 4.1, 6.7].forEach(hy=>{ const hl=new THREE.Mesh(new THREE.BoxGeometry(sw2,0.16,0.2), timber); hl.position.set(-NB.w/2+sw2/2,hy,NB.d/2+0.25); g.add(hl); const hr2=hl.clone(); hr2.position.x=NB.w/2-sw2/2; g.add(hr2); });
+    const fT=new THREE.Mesh(new THREE.BoxGeometry(9.6,2.0,0.3), timberD); fT.position.set(0,7.0,NB.d/2+0.15); g.add(fT);
+    // riverside side glazing (east + west ends) with timber mullions
+    [[-1,0], [1,0]].forEach(([sd])=>{ const sg=new THREE.Mesh(new THREE.BoxGeometry(0.14,3.4,6.4), glassWarm); sg.position.set(sd*(NB.w/2+0.16),3.6,1.2); g.add(sg);
+      for(let k=0;k<4;k++){ const m=new THREE.Mesh(new THREE.BoxGeometry(0.22,3.6,0.16), timber); m.position.set(sd*(NB.w/2+0.24),3.6,-1.8+k*2.0); g.add(m); } });
+    // terrace deck overhang: timber deck along the front + flat roof overhang on posts
+    const deckW=NB.w-2, deckD=4.2;
+    const tdeck=new THREE.Mesh(new THREE.BoxGeometry(deckW,0.24,deckD), new THREE.MeshStandardMaterial({ color:0x8f6842, roughness:0.85 })); tdeck.position.set(0,0.12,NB.d/2+deckD/2+0.1); tdeck.receiveShadow=true; tdeck.castShadow=true; g.add(tdeck);
+    for(let k=0;k<=8;k++){ const gr=new THREE.Mesh(new THREE.BoxGeometry(deckW,0.02,0.06), new THREE.MeshBasicMaterial({color:0x5f4527})); gr.position.set(0,0.25,NB.d/2+0.5+k*(deckD-0.8)/8); g.add(gr); }
+    const overhang=new THREE.Mesh(new THREE.BoxGeometry(deckW+1.2,0.26,deckD+0.9), timberD); overhang.position.set(0,6.15,NB.d/2+deckD/2+0.4); overhang.castShadow=true; g.add(overhang);
+    [[-deckW/2+0.4, NB.d/2+deckD-0.2], [deckW/2-0.4, NB.d/2+deckD-0.2], [-deckW/2+0.4, NB.d/2+0.5], [deckW/2-0.4, NB.d/2+0.5]].forEach(([px,pz])=>{ const post=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.13,6.0,8), timber); post.position.set(px,3.05,pz); g.add(post); });
+    // outdoor tables & chairs right beside the cafe
+    const tableTop=new THREE.MeshStandardMaterial({ color:0xcbb89a, roughness:0.7 });
+    [[-9.5, NB.d/2+2.9], [-3.0, NB.d/2+3.0], [3.6, NB.d/2+2.8], [9.6, NB.d/2+2.9]].forEach(([tx,tz],ti)=>{
+      const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.95,0.95,0.09,14), tableTop); tb.position.set(tx,1.08,tz); tb.castShadow=true; g.add(tb);
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.36,1.0,8), timberD); st.position.set(tx,0.55,tz); g.add(st);
+      [[-1.35,0],[1.35,0],[0,-1.3],[0,1.3]].forEach(([ox,oz],ci)=>{ const ch=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.08,0.55), timber); ch.position.set(tx+ox,0.62,tz+oz); ch.castShadow=true; g.add(ch);
+        const back=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.5,0.08), timber); back.position.set(tx+ox+(ox?Math.sign(ox)*0.26:0),0.9,tz+oz+(oz?Math.sign(oz)*0.26:0)); back.rotation.y=ox?Math.PI/2:0; g.add(back);
+        [[-0.2,-0.2],[0.2,-0.2],[-0.2,0.2],[0.2,0.2]].forEach(([lx,lz])=>{ const lg=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.55,0.05), timberD); lg.position.set(tx+ox+lx,0.32,tz+oz+lz); g.add(lg); }); });
+    });
   })();
   // v7 park walking-path streetlamps (slender rust-brown steel, single arm — photo 19387/19389)
   (function buildParkLamps(){
@@ -1128,8 +1605,216 @@
       const arm=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.07,0.07), rust); arm.position.set(0.72,5.2,0); g.add(arm);
       const head=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.16,0.34), new THREE.MeshStandardMaterial({color:0x5b6068, roughness:0.4, metalness:0.5})); head.position.set(1.36,5.15,0); g.add(head);
       const lens=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.04,0.26), new THREE.MeshBasicMaterial({color:0xfff4cf})); lens.position.set(1.36,5.05,0); g.add(lens);
-      g.rotation.y=(i%4)*1.57+0.5; scene.add(g);
+      g.rotation.y=(i%4)*1.57+0.5; world.add(g);
     });
+  })();
+
+  // ---- v8 선유정 (Seonyujeong pavilion, 94,-14): dark stone foundation, wooden pillars, raised maru timber platform,
+  //      sweeping layered giwa-tiled hip-and-gable roof eaves (처마) ----
+  (function buildSeonyujeongV8() {
+    const g = new THREE.Group(); g.position.set(94, 0.35, -14); world.add(g);
+    const granite = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
+    const granite2 = new THREE.MeshStandardMaterial({ color: 0x7c838b, roughness: 0.92 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a4b2a, roughness: 0.75 });
+    const woodD = new THREE.MeshStandardMaterial({ color: 0x5a3720, roughness: 0.8 });
+    const maruMat = new THREE.MeshStandardMaterial({ color: 0xb58c66, roughness: 0.8 });
+    const tileMat = new THREE.MeshStandardMaterial({ map: roofTileTex, roughness: 0.65, color: 0x59626b });
+    const tileDark = new THREE.MeshStandardMaterial({ color: 0x2f363d, roughness: 0.7 });
+    // dark stone foundation (2 stepped granite platforms) + steps
+    const f1 = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.42, 21.5), granite); f1.position.y = 0.21; f1.receiveShadow = true; g.add(f1);
+    const f2 = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.4, 18.8), granite2); f2.position.y = 0.62; f2.receiveShadow = true; g.add(f2);
+    for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.26, 1.0), granite); st.position.set(0, 0.13 + k * 0.21, 11.1 - k * 0.85); st.receiveShadow = true; g.add(st); }
+    // raised maru timber platform
+    const maru = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.32, 16.8), maruMat); maru.position.y = 1.0; maru.receiveShadow = true; maru.castShadow = true; g.add(maru);
+    for (let k = 0; k < 8; k++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.02, 0.06), new THREE.MeshBasicMaterial({ color: 0x8a6747 })); ln.position.set(0, 1.17, -7.4 + k * 2.1); g.add(ln); }
+    // wooden pillars (4×4 grid) on granite footings
+    const pp = [-7.4, -2.5, 2.5, 7.4];
+    pp.forEach(x => pp.forEach(z => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 4.6, 10), wood); c.position.set(x, 3.45, z); c.castShadow = true; g.add(c);
+      const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 0.28, 8), granite); ft.position.set(x, 1.3, z); g.add(ft);
+    }));
+    // beam band + dancheong-style teal/green eave brackets
+    [[-7.4, -7.4, 7.4, -7.4], [-7.4, 7.4, 7.4, 7.4], [-7.4, -7.4, -7.4, 7.4], [7.4, -7.4, 7.4, 7.4]].forEach(([x1, z1, x2, z2]) => { v7Beam(x1, 5.5, z1, x2, 5.5, z2, 0.42, 0.5, woodD); v7Beam(x1, 5.95, z1, x2, 5.95, z2, 0.3, 0.26, new THREE.MeshStandardMaterial({ color: 0x2f7f7a, roughness: 0.6 })); });
+    // sweeping layered giwa-tiled roof: wide eave skirt -> hip -> ridge cap
+    const roof = (rb, rt, hh, y, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, hh, 4), mat); m.rotation.y = Math.PI / 4; m.position.y = y; m.castShadow = true; g.add(m); return m; };
+    roof(14.9, 10.6, 1.15, 6.45, tileMat);            // lowest eave skirt (처마, 21 m wide)
+    roof(10.9, 6.0, 1.25, 7.6, tileMat);              // hip layer
+    roof(6.3, 1.5, 1.2, 8.8, tileMat);                 // upper hip
+    const eaveTrim = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.22, 21.4), tileDark); eaveTrim.position.y = 5.95; g.add(eaveTrim);
+    const eaveEdge = new THREE.Mesh(new THREE.BoxGeometry(21.9, 0.14, 21.9), new THREE.MeshStandardMaterial({ color: 0x8a949c, roughness: 0.7 })); eaveEdge.position.y = 5.85; g.add(eaveEdge);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 0.5), tileDark); ridge.position.y = 9.55; g.add(ridge);
+    [-2.3, 2.3].forEach(rx => { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 0.6), tileDark); fin.position.set(rx, 9.9, 0); g.add(fin); });
+  })();
+
+  // ---- v8 quick park props: recycling bins along main plazas · extra benches · rainwater discharge valve (우수 방류 밸브) ----
+  (function buildV8Props() {
+    // recycling bins (재활용 분리수거함): 3-compartment steel bin
+    V8.bins.forEach(([bx, bz]) => {
+      const g = new THREE.Group(); g.position.set(bx, 0.35, bz); world.add(g);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 0.8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.25 })); box.position.y = 0.62; box.castShadow = true; g.add(box);
+      [0xcbd5e1, 0x38bdf8, 0x22c55e].forEach((col, i) => { const lid = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })); lid.position.set(-0.76 + i * 0.76, 0.95, 0.42); g.add(lid); const hole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.06), new THREE.MeshBasicMaterial({ color: 0x0f172a })); hole.position.set(-0.76 + i * 0.76, 0.82, 0.46); g.add(hole); });
+    });
+    // more park benches near the water purification garden promenade & stream basin
+    [[171.0, 92.5, 1.05], [152.0, 84.0, 1.05], [126.0, 70.5, 0.0], [116.5, 68.0, 0.6]].forEach(([bx, bz, ry]) => v7Bench(bx, bz, ry));
+    // historic rainwater discharge valve (우수 방류 밸브) with flowing water on the riverfront
+    const vg = new THREE.Group(); vg.position.set(V8.valve.x, 0.35, V8.valve.z); world.add(vg);
+    const stone = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 1.6), new THREE.MeshStandardMaterial({ color: 0x7d848b, roughness: 0.92 })); stone.position.y = 0.62; stone.castShadow = true; vg.add(stone);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.2, 2.0), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.85 })); cap.position.y = 1.32; vg.add(cap);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 6, 14), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 })); wheel.position.set(0, 1.75, 0); wheel.rotation.x = Math.PI / 2; vg.add(wheel);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 6), new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.5, roughness: 0.4 })); stem.position.set(0, 1.55, 0); vg.add(stem);
+    const flow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 1.6), new THREE.MeshStandardMaterial({ color: 0x7cc7e0, roughness: 0.15, transparent: true, opacity: 0.8 })); flow.position.set(0, 0.32, 1.5); vg.add(flow);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.06), new THREE.MeshStandardMaterial({ color: 0x1f2937 })); plate.position.set(0, 0.95, -0.84); vg.add(plate);
+  })();
+
+  // ==========================================================================================
+  // v8 환경계류 하류 코블스톤 분지 (photos 19439–19447): stepped weir spillway · granite cobble basin ·
+  //     clustered river boulders · hemispherical cobble dome mounds · X-braced wooden bridge ·
+  //     low flat plank bridge · sandy terraces with 평상형 나무벤치
+  // ==========================================================================================
+  (function buildEnvStreamBasinV8() {
+    const B = V8.basin;
+    const pts = B.pts;
+    // 1) cobblestone-paved shallow basin (fan-shaped apron around the channel centreline)
+    const cobbleTex = v7Canvas(512, 512, (c, w, h) => {
+      c.fillStyle = '#b3b1aa'; c.fillRect(0, 0, w, h);
+      for (let r = 0; r < 22; r++) { for (let k = -1; k < 20; k++) { const x = k * 26 + ((r % 2) * 13), y = r * 23; const g2 = 165 + ((r * 7 + k * 13) % 26); c.fillStyle = 'rgb(' + g2 + ',' + (g2 - 2) + ',' + (g2 - 10) + ')'; c.strokeStyle = '#8e8c85'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x + 1.5, y + 1.5, 22, 19, 6); c.fill(); c.stroke(); } }
+    });
+    cobbleTex.wrapS = cobbleTex.wrapT = THREE.RepeatWrapping; cobbleTex.repeat.set(1, 1);
+    // basin apron strip: centreline + half-width B.w along the polyline
+    const leftEdge = [], rightEdge = [];
+    for (let i = 0; i < pts.length; i++) {
+      let dx, dz;
+      if (i === 0) { dx = pts[1][0] - pts[0][0]; dz = pts[1][1] - pts[0][1]; }
+      else if (i === pts.length - 1) { dx = pts[i][0] - pts[i - 1][0]; dz = pts[i][1] - pts[i - 1][1]; }
+      else { dx = pts[i + 1][0] - pts[i - 1][0]; dz = pts[i + 1][1] - pts[i - 1][1]; }
+      const L = Math.hypot(dx, dz) || 1; const ux = dx / L, uz = dz / L; const rx = -uz, rz = ux;
+      const wHere = B.w * (i === 0 ? 0.75 : (i === pts.length - 1 ? 0.6 : 1.0));
+      leftEdge.push([pts[i][0] - rx * wHere / 2, 0.46, pts[i][1] - rz * wHere / 2]);
+      rightEdge.push([pts[i][0] + rx * wHere / 2, 0.46, pts[i][1] + rz * wHere / 2]);
+    }
+    const apronMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.92, side: THREE.DoubleSide });
+    v8Strip(leftEdge, rightEdge, apronMat);
+    // 2) shallow shimmering water channel meandering along the centreline
+    const waterMatV8 = new THREE.MeshStandardMaterial({ color: 0x7db8cf, roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.72 });
+    const waterMatipes = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const wob = (i % 2 ? 1 : -1) * 1.6;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(B.chW, 0.05, L + 1.2), waterMatV8);
+      seg.position.set((a[0] + b[0]) / 2 + wob * 0.4, 0.47, (a[1] + b[1]) / 2); seg.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + (i % 2 ? 0.18 : -0.18); world.add(seg);
+    }
+    // 3) clustered natural river boulders
+    B.boulders.forEach(([bx, bz, r]) => {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), new THREE.MeshStandardMaterial({ color: 0x9c978c, roughness: 0.95 }));
+      rock.position.set(bx, 0.46 + r * 0.55, bz); rock.scale.set(1.25, 0.82, 1.0); rock.rotation.y = bx * 0.7; rock.castShadow = true; rock.receiveShadow = true; world.add(rock);
+      const rock2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.62, 0), new THREE.MeshStandardMaterial({ color: 0xa7a196, roughness: 0.95 }));
+      rock2.position.set(bx + r * 0.9, 0.46 + r * 0.32, bz + r * 0.5); rock2.scale.set(1.2, 0.8, 1.0); rock2.rotation.y = bz; rock2.castShadow = true; world.add(rock2);
+    });
+    // 4) smooth granite-cobble hemispherical dome mounds
+    B.domes.forEach(([dx, dz, r, h]) => {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ map: cobbleTex.clone(), roughness: 0.92 }));
+      dome.material.map.repeat.set(5, 3); dome.material.map.needsUpdate = true;
+      dome.scale.set(r, h, r); dome.position.set(dx, 0.45, dz); dome.receiveShadow = true; dome.castShadow = true; world.add(dome);
+    });
+    // 5) main weathered wooden bridge with X-braced wooden cross railings (19443/19445)
+    (function mainWoodBridge() {
+      const [bx, bz, ang, len] = B.bridgeMain, w = 2.7, deckY = 0.95;
+      const g = new THREE.Group(); g.position.set(bx, 0, bz); g.rotation.y = -ang; world.add(g);
+      const plankTex = v7Canvas(256, 256, (c, w2, h2) => { c.fillStyle = '#9a8a76'; c.fillRect(0, 0, w2, h2); for (let k = 0; k < 16; k++) { c.fillStyle = (k % 2) ? '#8f7f6b' : '#a3937e'; c.fillRect(0, k * 16 + 1, w2, 13); c.fillStyle = 'rgba(60,50,40,0.45)'; c.fillRect(0, k * 16, w2, 2); } });
+      plankTex.wrapS = plankTex.wrapT = THREE.RepeatWrapping; plankTex.repeat.set(1, Math.round(len / 2.4));
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, len), new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.88 })); deck.position.y = deckY; deck.castShadow = true; deck.receiveShadow = true; g.add(deck);
+      // abutment steps
+      [-1, 1].forEach(sd => { const ab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x8e8778, roughness: 0.9 })); ab.position.set(0, 0.7, sd * (len / 2 + 0.35)); g.add(ab); });
+      // X-braced wooden cross railings
+      const wdW = new THREE.MeshStandardMaterial({ color: 0x93836f, roughness: 0.86 });
+      [-1, 1].forEach(sd => {
+        const x = sd * (w / 2 - 0.1);
+        for (let k = 0; k <= 7; k++) { const z = -len / 2 + k * len / 7; const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.25, 0.2), wdW); post.position.set(x, deckY + 0.72, z); post.castShadow = true; g.add(post); }
+        for (let k = 0; k < 7; k++) {
+          const z0 = -len / 2 + k * len / 7, z1 = -len / 2 + (k + 1) * len / 7, zc = (z0 + z1) / 2, dz = z1 - z0;
+          const top = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, dz), wdW); top.position.set(x, deckY + 1.3, zc); g.add(top);
+          const mid = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, dz), wdW); mid.position.set(x, deckY + 0.16, zc); g.add(mid);
+          const d = Math.hypot(dz, 0.95);
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, d), wdW); b1.position.set(x, deckY + 0.72, zc); b1.rotation.x = Math.atan2(0.95, dz); g.add(b1);
+          const b2 = b1.clone(); b2.rotation.x = -b1.rotation.x; g.add(b2);
+        }
+      });
+    })();
+    // 6) low flat secondary plank bridge over the downstream cobblestone channel (19447)
+    (function lowPlankBridge() {
+      const [bx, bz, ang, len] = B.bridgeLow;
+      const g = new THREE.Group(); g.position.set(bx, 0, bz); g.rotation.y = -ang; world.add(g);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 1.5), new THREE.MeshStandardMaterial({ color: 0xb4a58e, roughness: 0.88 })); plank.position.y = 0.72; plank.castShadow = true; plank.receiveShadow = true; g.add(plank);
+      [-0.9, 0.9].forEach(ox => { const sup = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 1.3), new THREE.MeshStandardMaterial({ color: 0x6b5b48, roughness: 0.9 })); sup.position.set(ox, 0.5, 0); g.add(sup); });
+      for (let k = 0; k < 8; k++) { const gr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 1.5), new THREE.MeshBasicMaterial({ color: 0x7a6a55 })); gr.position.set(-len / 2 + (k + 0.5) * len / 8, 0.8, 0); g.add(gr); }
+    })();
+    // 7) warm sandy terraces beside the stream
+    B.sandy.forEach(([sx, sz, sw, sd, srot]) => {
+      const g = new THREE.Group(); g.position.set(sx, 0, sz); g.rotation.y = srot; world.add(g);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.07, 24), new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.97 }));
+      pad.scale.set(sw, 1, sd); pad.position.y = 0.42; pad.receiveShadow = true; g.add(pad);
+    });
+    // 8) wide flat rectangular wooden platform benches (평상형 나무벤치)
+    B.benches.forEach(([bx, bz, ry]) => {
+      const g = new THREE.Group(); g.position.set(bx, 0, bz); g.rotation.y = -ry; world.add(g);
+      const woodP = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.85 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 1.9), woodP); top.position.y = 0.62; top.castShadow = true; top.receiveShadow = true; g.add(top);
+      [-1.25, 1.25].forEach(ox => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 1.6), new THREE.MeshStandardMaterial({ color: 0x5f4a33, roughness: 0.85 })); leg.position.set(ox, 0.36, 0); g.add(leg); });
+      for (let k = 0; k < 5; k++) { const gr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, 1.9), new THREE.MeshBasicMaterial({ color: 0x6b5438 })); gr.position.set(-1.2 + k * 0.6, 0.705, 0); g.add(gr); }
+    });
+    // 9) animated shimmering water tint flowing from the tanks into the stream
+    const flowMat = new THREE.MeshBasicMaterial({ color: 0xa8dcef, transparent: true, opacity: 0.5 });
+    for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), flowMat); const seg = Math.min(pts.length - 2, Math.floor(k * (pts.length - 1) / 5)); const a = pts[seg], b = pts[seg + 1], ff = (k * 0.37) % 1; f.position.set(a[0] + (b[0] - a[0]) * ff, 0.52, a[1] + (b[1] - a[1]) * ff); f.rotation.x = -Math.PI / 2; f.userData.flow = k; world.add(f); windReeds.push(f); }
+  })();
+
+  // ==========================================================================================
+  // v8 MAIN PEDESTRIAN GATE & BUS STOP on the Yanghwa Bridge edge (photos 19409/19411/19413/19417):
+  //     black steel park gate · dark concrete 「선유도공원 / Seonyudo Park」 wall · stainless bollards ·
+  //     simple bus-stop pole + wooden bench · brick walkway with wide low side steps flanked by metasequoia
+  // ==========================================================================================
+  (function buildGatePlazaV8() {
+    const GX = V8.gatePlaza.x, GZ = V8.gatePlaza.z;   // point where the park footway meets the bridge west sidewalk
+    // brick walkway descending from the sidewalk into the park (along the OSM footway toward [188.6,115.5])
+    const dirx = 188.6 - 234.1, dirz = 115.5 - 145.6, dl = Math.hypot(dirx, dirz), ux = dirx / dl, uz = dirz / dl;
+    const walkLen = 26;
+    for (let k = 0; k < 14; k++) {
+      const f0 = k / 14, f1 = (k + 1) / 14;
+      const y0 = DECK_TOP_Y - (DECK_TOP_Y - 0.42) * (f0 * f0 * (3 - 2 * f0) * 0.35 + f0 * 0.65), y1 = DECK_TOP_Y - (DECK_TOP_Y - 0.42) * (f1 * f1 * (3 - 2 * f1) * 0.35 + f1 * 0.65);
+      const x0 = GX + ux * walkLen * f0, z0 = GZ + uz * walkLen * f0, x1 = GX + ux * walkLen * f1, z1 = GZ + uz * walkLen * f1;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.3, Math.hypot(x1 - x0, y1 - y0, z1 - z0) + 0.3), new THREE.MeshStandardMaterial({ color: 0xb07a55, roughness: 0.88 }));
+      step.position.set((x0 + x1) / 2, (y0 + y1) / 2 - 0.15, (z0 + z1) / 2); step.lookAt(x1, y1 - 0.15, z1); step.receiveShadow = true; step.castShadow = true; world.add(step);
+    }
+    // wide low side steps flanking the brick walkway (19413/19417)
+    for (let k = 0; k < 9; k++) {
+      const f = 0.16 + k * 0.085, px = GX + ux * walkLen * f, pz = GZ + uz * walkLen * f, py = DECK_TOP_Y - (DECK_TOP_Y - 0.42) * (f * 0.9);
+      [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.26, 1.55), new THREE.MeshStandardMaterial({ color: 0xcdbfa6, roughness: 0.9 })); st.position.set(px - uz * sd * 4.4, py - 0.35, pz + ux * sd * 4.4); st.rotation.y = Math.atan2(ux, uz); st.receiveShadow = true; world.add(st); });
+    }
+    // dark concrete wall sign 「선유도공원 / Seonyudo Park」 right beside the bridge edge
+    const wallTex = v7Canvas(768, 256, (c, w, h) => { c.fillStyle = '#3b4046'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5e7eb'; c.font = 'bold 104px sans-serif'; c.fillText('선유도공원', 28, 128); c.font = 'bold 46px sans-serif'; c.fillStyle = '#cbd5e1'; c.fillText('Seonyudo Park', 34, 200); });
+    const sw1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.9, 0.4), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 }));
+    sw1.position.set(GX - uz * 6.2 + ux * 1.5, 0.42 + 1.0, GZ + ux * 6.2 + uz * 1.5); sw1.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; sw1.castShadow = true; world.add(sw1);
+    // black steel main park gate across the walkway + stainless bollards
+    const gateMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.45 });
+    const gg = new THREE.Group(); gg.position.set(GX + ux * 3.2, DECK_TOP_Y - 0.55, GZ + uz * 3.2); gg.rotation.y = Math.atan2(ux, uz); world.add(gg);
+    [-2.4, 2.4].forEach(ox => { const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.6, 0.28), gateMat); post.position.set(ox, 1.3, 0); gg.add(post); });
+    for (let k = 0; k < 12; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.2, 0.07), gateMat); bar.position.set(-2.1 + k * 0.38, 1.25, 0); gg.add(bar); }
+    [0.35, 1.5, 2.35].forEach(hy => { const rail = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 0.1), gateMat); rail.position.set(0, hy, 0); gg.add(rail); });
+    for (let k = -1; k <= 1; k++) { const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.95, 8), new THREE.MeshStandardMaterial({ color: 0xd4d9de, metalness: 0.6, roughness: 0.35 })); bo.position.set(GX + ux * 1.0 - uz * k * 1.3, 0.42 + 0.47, GZ + uz * 1.0 + ux * k * 1.3); world.add(bo); }
+    // simple bus-stop pole + wooden bench along the bridge sidewalk (19409)
+    const busPole = new THREE.Group(); busPole.position.set(GX - uz * 3.4 + ux * 2.2, DECK_TOP_Y, GZ + ux * 3.4 + uz * 2.2); world.add(busPole);
+    const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 })); bp.position.y = 2.1; busPole.add(bp);
+    const bsTex = v7Canvas(256, 128, (c, w, h) => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('선유도공원', w / 2, 54); c.font = '26px sans-serif'; c.fillText('버스정류소', w / 2, 96); });
+    const bsBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: bsTex, roughness: 0.5 })); bsBoard.position.set(0, 3.7, 0); busPole.add(bsBoard);
+    const bench = new THREE.Group(); bench.position.set(GX - uz * 2.0 + ux * 5.5, 0.42, GZ + ux * 2.0 + uz * 5.5); bench.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; world.add(bench);
+    const bseat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.55), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.8 })); bseat.position.y = 0.5; bseat.castShadow = true; bench.add(bseat);
+    const bback = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.8 })); bback.position.set(0, 0.85, -0.26); bench.add(bback);
+    [-0.9, 0.9].forEach(ox => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x374151 })); leg.position.set(ox, 0.25, 0); bench.add(leg); });
+    // tall metasequoia trees flanking the walkway (19413)
+    for (let k = 0; k < 6; k++) {
+      const f = 0.2 + k * 0.15, sd = (k % 2 ? 1 : -1), px = GX + ux * walkLen * f - uz * sd * 6.4, pz = GZ + uz * walkLen * f + ux * sd * 6.4, py = 0.35;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 11, 6), new THREE.MeshStandardMaterial({ color: 0x5c4033 })); tr.position.set(px, py + 5.5, pz); tr.castShadow = true; world.add(tr);
+      const cn = new THREE.Mesh(new THREE.ConeGeometry(2.0, 11.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f704d, roughness: 0.85 })); cn.position.set(px, py + 13.5, pz); cn.castShadow = true; world.add(cn);
+    }
   })();
 
   // Observatory + Walkable 3D Stairs
@@ -1137,7 +1822,7 @@
   const STAIR = { x: -196, zStart: -68, zEnd: -88, halfW: 8.0 };   // v7: widened wooden terraced staircase (photo 19381)
   for (const [ox,oz] of [[-11,-9],[11,-9],[-11,9],[11,9]]) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(2.2,OBS.topY,2.2), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-    p.position.set(OBS.x+ox, OBS.topY/2+0.35, OBS.z+oz); p.castShadow=true; scene.add(p);
+    p.position.set(OBS.x+ox, OBS.topY/2+0.35, OBS.z+oz); p.castShadow=true; world.add(p);
   }
   // ---- v7 선유도전망대 deck: alternating checkerboard wood-plank CanvasTexture platform (photo 19367~19377) ----
   const obsDeckTex = v7Canvas(512,512,(c,w,h)=>{
@@ -1152,7 +1837,7 @@
   });
   obsDeckTex.wrapS=obsDeckTex.wrapT=THREE.RepeatWrapping; obsDeckTex.repeat.set(3.5,3.0);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(OBS.w,1.0,OBS.d), new THREE.MeshStandardMaterial({ map: obsDeckTex, roughness:0.82 }));
-  deck.position.set(OBS.x, OBS.topY, OBS.z); deck.castShadow=true; deck.receiveShadow=true; scene.add(deck);
+  deck.position.set(OBS.x, OBS.topY, OBS.z); deck.castShadow=true; deck.receiveShadow=true; world.add(deck);
   const DECK_TOP=OBS.topY+0.5;
   // dark-brown horizontal slat railings around the deck (gaps at the wide stairs, the barrier-free ramp & the landing walkway)
   const slatWood=new THREE.MeshStandardMaterial({ color:0x5a3b28, roughness:0.78 });
@@ -1169,7 +1854,7 @@
     segs.forEach(([x1,z1,x2,z2])=>{
       const dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.3) return;
       const nP=Math.max(1,Math.round(L/2.3));
-      for(let k=0;k<=nP;k++){ const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), slatWood); post.position.set(x1+dx*f, DECK_TOP+0.56, z1+dz*f); post.castShadow=true; scene.add(post); }
+      for(let k=0;k<=nP;k++){ const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), slatWood); post.position.set(x1+dx*f, DECK_TOP+0.56, z1+dz*f); post.castShadow=true; world.add(post); }
       v7Beam(x1,DECK_TOP+1.1,z1,x2,DECK_TOP+1.1,z2,0.2,0.14,slatWood);
       for(const sy of [0.22,0.42,0.62,0.82]) v7Beam(x1,DECK_TOP+sy,z1,x2,DECK_TOP+sy,z2,0.07,0.14,slatWood);
     });
@@ -1178,7 +1863,7 @@
   const pergolaWood=new THREE.MeshStandardMaterial({ color:0x4a3020, roughness:0.8 });
   const benchWood=new THREE.MeshStandardMaterial({ color:0x6b4a33, roughness:0.82 });
   V7.obs.pergolas.forEach(([px,pz],pi)=>{
-    const grp=new THREE.Group(); grp.position.set(px,DECK_TOP,pz); scene.add(grp);
+    const grp=new THREE.Group(); grp.position.set(px,DECK_TOP,pz); world.add(grp);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.3,3.3,8), pergolaWood); post.position.y=1.65; post.castShadow=true; grp.add(post);
     const roofY=3.5;
     const lTube=(x1,y1,z1,x2,y2,z2,r)=>{ const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2); const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.25,a.distanceTo(b),6), pergolaWood); m.position.copy(a).lerp(b,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize()); m.castShadow=true; grp.add(m); };
@@ -1208,7 +1893,7 @@
     const armR=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.08,0.08), lampSilver); armR.position.set(0.72,5.52,0); armR.rotation.z=-0.16; g.add(armR);
     [[-1.45,5.62],[1.45,5.62]].forEach(([hx,hy])=>{ const head=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.16,0.36), new THREE.MeshStandardMaterial({color:0x9aa4ae, roughness:0.4, metalness:0.5})); head.position.set(hx,hy,0); head.rotation.z=hx<0?-0.16:0.16; g.add(head);
       const glow=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.05,0.3), new THREE.MeshBasicMaterial({color:0xfff3c4})); glow.position.set(hx,hy-0.1,0); g.add(glow); });
-    g.rotation.y = li<2 ? 0.5 : -0.5; scene.add(g);
+    g.rotation.y = li<2 ? 0.5 : -0.5; world.add(g);
   });
   // panoramic riverfront info board mounted against the north railing facing the Han River & skyline (photo 19377)
   (function buildPanoramaBoard(){
@@ -1226,13 +1911,13 @@
     const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.35), new THREE.MeshBasicMaterial({map:panoTex})); panel.position.set(0,1.52,-0.12); panel.rotation.y=Math.PI; g.add(panel);
     const panel2=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.35), new THREE.MeshBasicMaterial({map:panoTex})); panel2.position.set(0,1.52,0.12); g.add(panel2);
     [[-1.7,0.32],[-1.7,-0.32],[1.7,0.32],[1.7,-0.32]].forEach(([lx,lz])=>{ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.9,0.22), new THREE.MeshStandardMaterial({color:0x2e7d32})); leg.position.set(lx,0.45,lz); g.add(leg); });
-    scene.add(g);
+    world.add(g);
   })();
   // wide wooden terraced staircase (photo 19381) descending straight down to the warm tan/sand park plaza
   for (let i=0;i<14;i++) {
     const t=(i+0.5)/14, sy=0.35+t*(OBS.topY-0.35), sz=STAIR.zStart+t*(STAIR.zEnd-STAIR.zStart);
     const st = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfW*2,sy,2.0), new THREE.MeshStandardMaterial({ color: 0xbfae92, roughness:0.86 }));
-    st.position.set(STAIR.x, sy/2, sz); st.castShadow=true; st.receiveShadow=true; scene.add(st);
+    st.position.set(STAIR.x, sy/2, sz); st.castShadow=true; st.receiveShadow=true; world.add(st);
   }
   // gentle curved barrier-free pedestrian ramp (경사로) with silver loop railings branching off the east side toward the circular basins
   (function buildObsRamp(){
@@ -1249,9 +1934,9 @@
         const ax=prev[0]+px*side, az=prev[1]+pz*side, bx=p[0]+px*side, bz=p[1]+pz*side;
         v7Tube(ax, y1+1.05, az, bx, y2+1.05, bz, 0.055, railM2, 6);
         v7Tube(ax, y1+0.62, az, bx, y2+0.62, bz, 0.04, railM2, 5);
-        if(i%2===1){ const loop=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.045,6,14), railM2); loop.position.set((ax+bx)/2,(y1+y2)/2+0.68,(az+bz)/2); loop.rotation.y=-Math.atan2(dz,dx); scene.add(loop); }
+        if(i%2===1){ const loop=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.045,6,14), railM2); loop.position.set((ax+bx)/2,(y1+y2)/2+0.68,(az+bz)/2); loop.rotation.y=-Math.atan2(dz,dx); world.add(loop); }
       });
-      if(i>0 && i<N){ [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.06,0.08), railM2); post.position.set(p[0]+px*side*1.75, y2+0.53, p[1]+pz*side*1.75); scene.add(post); }); }
+      if(i>0 && i<N){ [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.06,0.08), railM2); post.position.set(p[0]+px*side*1.75, y2+0.53, p[1]+pz*side*1.75); world.add(post); }); }
       prev=p;
     }
   })();
@@ -1266,11 +1951,14 @@
       if (inPolyPt(x,z,V7.pier.apron)) return V7.pier.apronY;
       return V7.pier.bargeY;
     }
+    const slY = v8SlipYAt(x,z); if (slY !== null) return slY;
+    const lpY = v8LoopYAt(x,z); if (lpY !== null) return lpY;
+    if (inParking(x,z)) return 0.58;
     return 0.35;
   }
 
   for (const b of (MAP.buildings||[])) {
-    const nm = b.name||''; if (nm.includes('카페테리아')||nm.includes('이야기관')||nm.includes('선유정')||nm.includes('전망대')) continue;
+    const nm = b.name||''; if (nm.includes('카페테리아')||nm.includes('이야기관')||nm.includes('선유정')||nm.includes('전망대')||nm.includes('방문자 안내소')) continue;   // v8: custom realistic buildings below
     const h = Math.max(7, (b.h||7)*1.5);
     addExtrude(b.pts, h, 0.35, new THREE.MeshStandardMaterial({ map: windowTex, roughness: 0.45 }));
     addExtrude(b.pts, 0.8, 0.35+h, new THREE.MeshStandardMaterial({ color: 0xff5e8e, roughness: 0.3 }));
@@ -1280,7 +1968,7 @@
     for (let i=0;i<pts.length-1;i++) {
       const [x1,z1]=pts[i], [x2,z2]=pts[i+1], len=Math.hypot(x2-x1,z2-z1); if(len<0.2) continue;
       const m = new THREE.Mesh(new THREE.BoxGeometry(len,0.35,w), mat);
-      m.position.set((x1+x2)/2, y, (z1+z2)/2); m.rotation.y = -Math.atan2(z2-z1,x2-x1); m.receiveShadow=true; scene.add(m);
+      m.position.set((x1+x2)/2, y, (z1+z2)/2); m.rotation.y = -Math.atan2(z2-z1,x2-x1); m.receiveShadow=true; world.add(m);
     }
   }
   const fMat = new THREE.MeshStandardMaterial({ color: 0xd8be90, roughness: 0.95 }), cMat = new THREE.MeshStandardMaterial({ color: 0xcaa87a, roughness: 0.95 }); // v7: warm ochre/tan 황토·마사토 path
@@ -1302,7 +1990,7 @@
       // Asphalt roadway slab
       const slab = new THREE.Mesh(new THREE.BoxGeometry(len + 0.6, 0.85, roadW), bRoadMat);
       slab.position.set(mx, deckY - 0.2, mz); slab.rotation.y = yaw;
-      slab.castShadow = true; slab.receiveShadow = true; scene.add(slab);
+      slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
 
       if (isMainCar) {
         // Guardrail (가드라인) & outer pedestrian sidewalk (인도) on BOTH outer sides of Yanghwa Bridge!
@@ -1311,22 +1999,22 @@
           const gOff = side * (roadW / 2 + 0.35);
           const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 1.35, 0.55), guardMat);
           rail.position.set(mx + nx * gOff, deckY + 0.72, mz + nz * gOff);
-          rail.rotation.y = yaw; rail.castShadow = true; scene.add(rail);
+          rail.rotation.y = yaw; rail.castShadow = true; world.add(rail);
 
           // Dedicated pedestrian sidewalk outside the guardrail
           const swOff = side * (roadW / 2 + 2.3);
           const sw = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 0.9, 3.2), bPedMat);
           sw.position.set(mx + nx * swOff, deckY - 0.05, mz + nz * swOff);
-          sw.rotation.y = yaw; sw.receiveShadow = true; scene.add(sw);
+          sw.rotation.y = yaw; sw.receiveShadow = true; world.add(sw);
 
           // Outer parapet railing with subtle 2037 teal accent ONLY on the far outside edge
           const oOff = side * (roadW / 2 + 3.9);
           const outer = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 1.4, 0.4), guardMat);
           outer.position.set(mx + nx * oOff, deckY + 0.85, mz + nz * oOff);
-          outer.rotation.y = yaw; scene.add(outer);
+          outer.rotation.y = yaw; world.add(outer);
           const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 0.22, 0.22), ledMat);
           led.position.set(mx + nx * oOff, deckY + 1.62, mz + nz * oOff);
-          led.rotation.y = yaw; scene.add(led);
+          led.rotation.y = yaw; world.add(led);
         });
 
         // Concrete bridge piers supporting Yanghwa Bridge high above Seonyudo & Han River
@@ -1334,62 +2022,163 @@
           const pierH = deckY + 3.0;
           const pier = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.5, pierH, 10), pierMat);
           pier.position.set(mx, (deckY - 0.6) - pierH / 2, mz);
-          pier.castShadow = true; pier.receiveShadow = true; scene.add(pier);
+          pier.castShadow = true; pier.receiveShadow = true; world.add(pier);
         }
       }
     }
   }
 
-  // Clean elevated Yanghwa Bridge: join continuous carriageways [20+5] (east/northbound) & [17+21] (west/southbound)
-  function addContinuousCarriageway(pts) {
+  // ==========================================================================================
+  // v8: EIGHT-LANE YANGHWA BRIDGE — 4 lanes (14 m) per carriageway, blue bus lane, black-yellow
+  //     striped jersey median, tall twin-arm streetlamps, outer guardrails with ramp-merge gaps.
+  // ==========================================================================================
+  const ROAD_W = YANGHWA_ROAD_W;
+  const cumLen = (pts) => { const c = [0]; for (let i = 0; i < pts.length - 1; i++) c.push(c[i] + Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1])); return c; };
+  const cumEastDeck = cumLen(eastDeck), cumWestDeck = cumLen(westDeck);
+  function addContinuousCarriageway(pts, cum, opts) {
+    const refC = cum[opts.refIdx] || 0;
     for (let i = 0; i < pts.length - 1; i++) {
       const [x1,z1] = pts[i], [x2,z2] = pts[i+1];
       const len = Math.hypot(x2-x1, z2-z1); if (len < 0.2) continue;
       const mx = (x1+x2)/2, mz = (z1+z2)/2;
       const yaw = -Math.atan2(z2-z1, x2-x1);
-      const nx = -(z2-z1)/len, nz = (x2-x1)/len;
-      const roadW = 11.8;
-
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(len + 0.8, 0.9, roadW), bRoadMat);
+      const ux = (x2-x1)/len, uz = (z2-z1)/len;
+      const nx = -uz, nz = ux;      // right-hand side normal (outer side)
+      // per-segment tiled 4-lane road texture
+      const segTex = roadTex.clone(); segTex.wrapS = THREE.RepeatWrapping; segTex.wrapT = THREE.ClampToEdgeWrapping;
+      segTex.repeat.set(Math.max(1, Math.round(len / 16)), 1); segTex.needsUpdate = true;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(len + 0.8, 0.9, ROAD_W), new THREE.MeshStandardMaterial({ map: segTex, roughness: 0.85 }));
       slab.position.set(mx, BRIDGE_Y - 0.25, mz); slab.rotation.y = yaw;
-      slab.castShadow = true; slab.receiveShadow = true; scene.add(slab);
+      slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
 
-      // Clean concrete guardrails (가드라인) on BOTH edges of the carriageway
-      [-1, 1].forEach(side => {
-        const gOff = side * (roadW / 2 + 0.32);
+      // Outer guardrail (right-hand side) — skipped across the ramp-merge gap (clean opening, no slicing)
+      const sm = ((cum[i] + cum[i+1]) / 2) - refC;
+      const inGap = opts.gapRail && sm > opts.gapRail[0] && sm < opts.gapRail[1];
+      if (!inGap) {
+        const gOff = ROAD_W / 2 + 0.3;
         const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 1.35, 0.55), guardMat);
         rail.position.set(mx + nx * gOff, BRIDGE_Y + 0.72, mz + nz * gOff);
-        rail.rotation.y = yaw; rail.castShadow = true; scene.add(rail);
-      });
+        rail.rotation.y = yaw; rail.castShadow = true; world.add(rail);
+        const outer = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 1.0, 0.4), guardMat);
+        outer.position.set(mx + nx * (gOff + 3.35), BRIDGE_Y + 0.75, mz + nz * (gOff + 3.35));
+        outer.rotation.y = yaw; world.add(outer);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 0.2, 0.2), ledMat);
+        led.position.set(mx + nx * (gOff + 3.35), BRIDGE_Y + 1.4, mz + nz * (gOff + 3.35));
+        led.rotation.y = yaw; world.add(led);
+      }
 
-      // Concrete bridge piers reaching down to river/park floor
+      // Concrete bridge piers reaching down to river / park floor
       if (i % 2 === 0) {
         const pierH = BRIDGE_Y + 3.0;
         const pier = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, pierH, 10), pierMat);
         pier.position.set(mx, (BRIDGE_Y - 0.7) - pierH / 2, mz);
-        pier.castShadow = true; pier.receiveShadow = true; scene.add(pier);
+        pier.castShadow = true; pier.receiveShadow = true; world.add(pier);
       }
     }
   }
-  const eastDeck = [...MAP.bridges[20].pts, ...MAP.bridges[5].pts.slice(1)];
-  const westDeck = [...MAP.bridges[17].pts, ...MAP.bridges[21].pts.slice(1)];
-  addContinuousCarriageway(eastDeck);
-  addContinuousCarriageway(westDeck);
+  addContinuousCarriageway(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapRail: V8.gaps.eastRail });
+  addContinuousCarriageway(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapRail: V8.gaps.westRail });
 
-  // REAL OSM Pedestrian Sidewalks (bridges[15] east & bridges[16] west) strictly OUTSIDE the guardrails!
-  YANGHWA_FOOTWAYS.forEach(idx => {
-    const fw = MAP.bridges[idx]; if (!fw) return;
-    for (let i = 0; i < fw.pts.length - 1; i++) {
-      const [x1,z1] = fw.pts[i], [x2,z2] = fw.pts[i+1];
-      const len = Math.hypot(x2-x1, z2-z1); if (len < 0.2) continue;
-      const mx = (x1+x2)/2, mz = (z1+z2)/2;
-      const yaw = -Math.atan2(z2-z1, x2-x1);
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(len + 0.6, 0.75, 3.6), bPedMat);
-      sw.position.set(mx, BRIDGE_Y - 0.1, mz); sw.rotation.y = yaw; sw.receiveShadow = true; scene.add(sw);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.6, 0.25, 0.25), ledMat);
-      led.position.set(mx, BRIDGE_Y + 1.4, mz); led.rotation.y = yaw; scene.add(led);
+  // outer pedestrian sidewalks (offset polylines outside the outer guardrail), split cleanly at the ramp crossings
+  function v8Sidewalk(pts, cum, opts) {
+    const line = offsetPolyline(pts, YANGHWA_SIDEWALK_OFF + 0.95), lineOut = offsetPolyline(pts, YANGHWA_SIDEWALK_OFF + 2.65);
+    const refC = cum[opts.refIdx] || 0;
+    const cut = [opts.gapWalk[0], opts.gapWalk[1]];
+    const pieces = [];
+    let cur = null;
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = line[i], b = line[i+1], s0 = cum[i] - refC, s1 = cum[i+1] - refC;
+      const cuts = [0, 1];
+      cut.forEach(g => { const t = (g - s0) / (s1 - s0); if (t > 0.001 && t < 0.999) cuts.push(t); });
+      cuts.sort((p, q) => p - q);
+      for (let k = 0; k < cuts.length - 1; k++) {
+        const f0 = cuts[k], f1 = cuts[k+1], sm = s0 + (s1 - s0) * (f0 + f1) / 2;
+        const p0 = [a[0] + (b[0]-a[0]) * f0, a[1] + (b[1]-a[1]) * f0], p1 = [a[0] + (b[0]-a[0]) * f1, a[1] + (b[1]-a[1]) * f1];
+        const inGap = sm > cut[0] && sm < cut[1];
+        if (inGap) { if (cur && cur.length > 1) pieces.push(cur); cur = null; }
+        else { if (!cur) cur = [p0]; cur.push(p1); }
+      }
     }
+    if (cur && cur.length > 1) pieces.push(cur);
+    pieces.forEach(piece => {
+      for (let i = 0; i < piece.length - 1; i++) {
+        const [x1,z1] = piece[i], [x2,z2] = piece[i+1], len = Math.hypot(x2-x1, z2-z1); if (len < 0.2) continue;
+        const mx = (x1+x2)/2, mz = (z1+z2)/2, yaw = -Math.atan2(z2-z1, x2-x1);
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(len + 0.5, 0.75, 3.2), bPedMat);
+        sw.position.set(mx, BRIDGE_Y - 0.1, mz); sw.rotation.y = yaw; sw.receiveShadow = true; world.add(sw);
+      }
+    });
+    // outer parapet rail with teal LED accent (also cut at the gap)
+    const segs = [];
+    let segStart = 0;
+    for (let i = 0; i < lineOut.length - 1; i++) {
+      const a = lineOut[i], b = lineOut[i+1], s0 = cum[i] - refC, s1 = cum[i+1] - refC;
+      const cuts = [0, 1];
+      cut.forEach(g => { const t = (g - s0) / (s1 - s0); if (t > 0.001 && t < 0.999) cuts.push(t); });
+      cuts.sort((p, q) => p - q);
+      for (let k = 0; k < cuts.length - 1; k++) {
+        const f0 = cuts[k], f1 = cuts[k+1], sm = s0 + (s1 - s0) * (f0 + f1) / 2;
+        if (sm > cut[0] && sm < cut[1]) continue;
+        const p0 = [a[0] + (b[0]-a[0]) * f0, a[1] + (b[1]-a[1]) * f0], p1 = [a[0] + (b[0]-a[0]) * f1, a[1] + (b[1]-a[1]) * f1];
+        const len = Math.hypot(p1[0]-p0[0], p1[1]-p0[1]); if (len < 0.2) continue;
+        const mx = (p0[0]+p1[0])/2, mz = (p0[1]+p1[1])/2, yaw = -Math.atan2(p1[1]-p0[1], p1[0]-p0[0]);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 1.15, 0.22), guardMat); rail.position.set(mx, BRIDGE_Y + 0.65, mz); rail.rotation.y = yaw; world.add(rail);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 0.2, 0.2), ledMat); led.position.set(mx, BRIDGE_Y + 1.3, mz); led.rotation.y = yaw; world.add(led);
+      }
+    }
+  }
+  v8Sidewalk(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapWalk: V8.gaps.eastWalk });
+  v8Sidewalk(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapWalk: V8.gaps.westWalk });
+
+  // ---- black-and-yellow striped jersey median barrier between the two directions ----
+  const medianLine = offsetPolyline(westDeck, -(ROAD_W / 2 + 0.7));
+  const jerseyTex = v7Canvas(128, 64, (c, w, h) => {
+    c.fillStyle = '#facc15'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#111827';
+    for (let k = -h; k < w + h; k += 32) { c.beginPath(); c.moveTo(k, h); c.lineTo(k + 16, h); c.lineTo(k + 16 + h, 0); c.lineTo(k + h, 0); c.closePath(); c.fill(); }
   });
+  jerseyTex.wrapS = jerseyTex.wrapT = THREE.RepeatWrapping;
+  (function buildJerseyMedian() {
+    const dens = [];
+    for (let i = 0; i < medianLine.length - 1; i++) {
+      const a = medianLine[i], b = medianLine[i+1], L = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.max(1, Math.round(L / 9));
+      for (let k = 0; k < n; k++) dens.push([a[0] + (b[0]-a[0]) * k / n, a[1] + (b[1]-a[1]) * k / n]);
+    }
+    dens.push(medianLine[medianLine.length - 1]);
+    for (let i = 0; i < dens.length - 1; i++) {
+      const [x1,z1] = dens[i], [x2,z2] = dens[i+1], len = Math.hypot(x2-x1, z2-z1); if (len < 0.5) continue;
+      const mx = (x1+x2)/2, mz = (z1+z2)/2, yaw = -Math.atan2(z2-z1, x2-x1);
+      const t = jerseyTex.clone(); t.repeat.set(Math.max(1, Math.round(len / 2.4)), 1); t.needsUpdate = true;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.95, YANGHWA_MEDIAN_W), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+      bar.position.set(mx, DECK_TOP_Y + 0.475, mz); bar.rotation.y = yaw; bar.castShadow = true; bar.receiveShadow = true; world.add(bar);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.22, YANGHWA_MEDIAN_W + 0.35), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 }));
+      base.position.set(mx, DECK_TOP_Y + 0.1, mz); base.rotation.y = yaw; world.add(base);
+    }
+  })();
+  // ---- tall twin-arm silver highway streetlamps along the median ----
+  (function buildTwinArmLamps() {
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.38, metalness: 0.6 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.4, metalness: 0.5 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+    let acc = 0, next = 0;
+    for (let i = 0; i < medianLine.length - 1; i++) {
+      const a = medianLine[i], b = medianLine[i+1], L = Math.hypot(b[0]-a[0], b[1]-a[1]);
+      while (next <= acc + L) {
+        const f = (next - acc) / L, x = a[0] + (b[0]-a[0]) * f, z = a[1] + (b[1]-a[1]) * f;
+        const yaw = -Math.atan2(b[1]-a[1], b[0]-a[0]);
+        const g = new THREE.Group(); g.position.set(x, DECK_TOP_Y, z); g.rotation.y = yaw + Math.PI / 2; world.add(g);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 11.5, 8), poleMat); pole.position.y = 5.75; pole.castShadow = true; g.add(pole);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.2, 0.2), poleMat); arm.position.y = 11.3; g.add(arm);
+        [-3.0, 3.0].forEach(ox => {
+          const head = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 0.5), headMat); head.position.set(ox, 11.2, 0); g.add(head);
+          const glow = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.4), glowMat); glow.position.set(ox, 11.08, 0); g.add(glow);
+        });
+        next += V8.lampGap;
+      }
+      acc += L;
+    }
+  })();
+
 
   // Seonyugyo pedestrian bridge — v7: spans [3,4,19] are rebuilt elevated in buildSeonyugyoV7(); keep only short park connectors + the interior path tail from the deck to bridges[3] end
   [10,11,12].forEach(i => {
@@ -1411,6 +2200,12 @@
     let pl=0, tr=0;
     while(pl<cnt && tr<cnt*5){ tr++; const x=mnX+rnd()*(mxX-mnX), z=mnY+rnd()*(mxY-mnY);
       if(!pointInPoly(x,z,pts)||inParking(x,z)) continue;
+      // v8: keep new buildings / tank garden / stream basin clear of random woods trees
+      if(pointInPoly(x,z,V8.purify.poly)||pointInPoly(x+5,z,V8.purify.poly)||pointInPoly(x,z+5,V8.purify.poly)||pointInPoly(x-5,z,V8.purify.poly)||pointInPoly(x,z-5,V8.purify.poly)) continue;
+      if(V8.greenhouses.some(gh=>Math.hypot(x-gh[0],z-gh[1])<13)) continue;
+      if(V8.basin.pts.some(pp=>Math.hypot(x-pp[0],z-pp[1])<10)) continue;
+      if(Math.hypot(x-V8.gatePlaza.x,z-V8.gatePlaza.z)<15) continue;
+      if(Math.abs(x-158.6)<20 && Math.abs(z-115.2)<15) continue;
       if(Math.abs(x-GREEN_COL.x)<26 && Math.abs(z-GREEN_COL.z)<20) continue;
       if(ENTERABLE.some(b=>Math.abs(x-b.x)<b.w/2+4 && Math.abs(z-b.z)<b.d/2+4)) continue;
       if(Math.abs(x-OBS.x)<OBS.w/2+6 && Math.abs(z-OBS.z)<OBS.d/2+8) continue;
@@ -1419,7 +2214,7 @@
       const ci=Math.floor(rnd()*3), sz=5+rnd()*2;
       const l1=new THREE.Mesh(new THREE.DodecahedronGeometry(sz*0.72,0),treeMats[ci]); l1.position.y=6.2; l1.castShadow=true; g.add(l1);
       const l2=new THREE.Mesh(new THREE.DodecahedronGeometry(sz*0.5,0),treeMats[ci]); l2.position.set(0.8,8.6,0.5); l2.castShadow=true; g.add(l2);
-      g.userData.ph=rnd()*6.28; scene.add(g); treeGroups.push(g); pl++;
+      g.userData.ph=rnd()*6.28; world.add(g); treeGroups.push(g); pl++;
     }
   }
 
@@ -1439,6 +2234,7 @@
     const c=new THREE.Mesh(new THREE.BoxGeometry(4.6,2.1,5.4),new THREE.MeshStandardMaterial({color:0x93c5fd,roughness:0.2,metalness:0.5})); c.position.set(0,4,-0.3); c.castShadow=true; g.add(c);
     const r=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.45,5),new THREE.MeshStandardMaterial({color:col})); r.position.set(0,5.2,-0.3); g.add(r);
     if(taxi){ const sg=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,1),new THREE.MeshBasicMaterial({color:0xfef3c7})); sg.position.set(0,5.7,-0.3); g.add(sg); }
+    g.scale.setScalar(1.25);
     return g;
   }
 
@@ -1457,6 +2253,7 @@
     roof.position.y=7.3; g.add(roof);
     const dest=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.1,0.3),new THREE.MeshBasicMaterial({color:0xfef08a}));
     dest.position.set(0,6.2,9.12); g.add(dest);
+    g.scale.setScalar(1.35);
     return g;
   }
 
@@ -1466,7 +2263,7 @@
     { kind:'sports', color:0xff3366, x:151, z:146, ang:Math.PI/2, maxSpd:74, taxi:false },
     { kind:'suv', color:0xf8fafc, x:163, z:146, ang:Math.PI/2, maxSpd:58, taxi:false },
     { kind:'sedan', color:0x00c4d4, x:175, z:146, ang:Math.PI/2, maxSpd:60, taxi:false }
-  ].map(v=>{ const mesh=makeCar(v.color,v.taxi); mesh.position.set(v.x,0.6,v.z); mesh.rotation.y=-v.ang+Math.PI; scene.add(mesh); return {...v,mesh}; });
+  ].map(v=>{ const mesh=makeCar(v.color,v.taxi); mesh.position.set(v.x*WS,0.6*WS,v.z*WS); mesh.rotation.y=-v.ang+Math.PI; scene.add(mesh); return {...v,mesh}; });
 
   // Live moving Cars & Seoul Buses (602, 604, 5712, 6712) strictly on Yanghwa Bridge lanes (bridges[20] & bridges[21])!
   function samplePoly(pts, t) {
@@ -1485,23 +2282,24 @@
     const ang = Math.atan2(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1]);
     return { x, z, ang };
   }
-  const laneNorth = eastDeck;
-  const laneSouth = westDeck;
+  // v8: traffic drives in the 4 lanes of each carriageway; buses use the inner blue bus lane (offset −5.25)
+  const LANES_N = [-5.25, -1.75, 1.75, 5.25].map(o => offsetPolyline(eastDeck, o));
+  const LANES_S = [-5.25, -1.75, 1.75, 5.25].map(o => offsetPolyline(westDeck, o));
   const traffic = [];
   const trafficSpecs = [
-    { lane: laneNorth, t: 0.08, spd: 0.048, type: 'bus', col: 0x2563eb, route: '602' },
-    { lane: laneNorth, t: 0.42, spd: 0.072, type: 'car', col: 0xf8fafc, taxi: false },
-    { lane: laneNorth, t: 0.68, spd: 0.068, type: 'car', col: 0xff8c42, taxi: true },
-    { lane: laneNorth, t: 0.86, spd: 0.046, type: 'bus', col: 0x16a34a, route: '5712' },
-    { lane: laneSouth, t: 0.14, spd: 0.050, type: 'bus', col: 0x2563eb, route: '604' },
-    { lane: laneSouth, t: 0.36, spd: 0.075, type: 'car', col: 0xff3366, taxi: false },
-    { lane: laneSouth, t: 0.61, spd: 0.070, type: 'car', col: 0x00c4d4, taxi: false },
-    { lane: laneSouth, t: 0.82, spd: 0.047, type: 'bus', col: 0x16a34a, route: '6712' }
+    { lane: LANES_N[0], t: 0.08, spd: 0.048, type: 'bus', col: 0x2563eb, route: '602' },
+    { lane: LANES_N[1], t: 0.42, spd: 0.072, type: 'car', col: 0xf8fafc, taxi: false },
+    { lane: LANES_N[2], t: 0.68, spd: 0.068, type: 'car', col: 0xff8c42, taxi: true },
+    { lane: LANES_N[0], t: 0.86, spd: 0.046, type: 'bus', col: 0x16a34a, route: '5712' },
+    { lane: LANES_S[0], t: 0.14, spd: 0.050, type: 'bus', col: 0x2563eb, route: '604' },
+    { lane: LANES_S[1], t: 0.36, spd: 0.075, type: 'car', col: 0xff3366, taxi: false },
+    { lane: LANES_S[3], t: 0.61, spd: 0.070, type: 'car', col: 0x00c4d4, taxi: false },
+    { lane: LANES_S[0], t: 0.82, spd: 0.047, type: 'bus', col: 0x16a34a, route: '6712' }
   ];
   for (const sp of trafficSpecs) {
     const mesh = sp.type === 'bus' ? makeBus(sp.col, sp.route) : makeCar(sp.col, sp.taxi);
     const pt = samplePoly(sp.lane, sp.t);
-    mesh.position.set(pt.x, BRIDGE_Y + 0.28, pt.z); mesh.rotation.y = pt.ang; scene.add(mesh);
+    mesh.position.set(pt.x*WS, (BRIDGE_Y + 0.28)*WS, pt.z*WS); mesh.rotation.y = pt.ang; scene.add(mesh);
     traffic.push({ ...sp, mesh, stopWait: 0 });
   }
 
@@ -1511,7 +2309,7 @@
     let x=-180+Math.random()*300, z=-90+Math.random()*160;
     if(!isPlayableForNpc(x,z)){ x=-30+(Math.random()-0.5)*70; z=(Math.random()-0.5)*40; }
     const mesh=makePerson([0xff7b54,0xffd56b,0x00e5d4,0xff5e8e,0x7dd87d][i%5]);
-    mesh.position.set(x,getFloorHeight(x,z),z); scene.add(mesh);
+    mesh.position.set(x*WS,getFloorHeight(x,z)*WS,z*WS); scene.add(mesh);
     npcs.push({x,z,a:Math.random()*6.28,sp:5+Math.random()*3.5,mesh});
   }
   const uams = [];
@@ -1519,47 +2317,47 @@
     const g=new THREE.Group();
     g.add(new THREE.Mesh(new THREE.BoxGeometry(11,2.6,5),new THREE.MeshStandardMaterial({color:0xe0f2fe,emissive:0x0284c7,emissiveIntensity:0.3})));
     g.add(new THREE.Mesh(new THREE.BoxGeometry(12,0.6,6.2),new THREE.MeshBasicMaterial({color:0x00e5d4})));
-    g.position.set(-280+i*180,48+i*6,-80+(i%2)*140); scene.add(g);
+    g.position.set((-280+i*180)*WS,(48+i*6)*WS,(-80+(i%2)*140)*WS); scene.add(g);
     uams.push({g,vx:i%2?-32:34,vz:i%2?-6:8});
   }
 
   // v7: WEST -> EAST island tour order (projected onto the island axis)
   const LANDMARKS = [
-    { name:'자생습초지 (서쪽 갈대습초지)', x:-318, z:-158 },
-    { name:'선유교 아치 보행교', x:-311, z:47 },
-    { name:'선유도전망대 (테라스 데크 2층)', x:-196, z:-100 },
-    { name:'선유마당 (잔디광장)', x:-97, z:-61 },
-    { name:'카페테리아나루 (내부 입장)', x:-49, z:-109 },
-    { name:'네 개의 원형공간 (원형극장)', x:-118, z:10 },
-    { name:'환경교실 옆 화장실 (원형공간)', x:-102, z:38 },
-    { name:'수질정화원 (계단식 수조)', x:-50, z:-13 },
-    { name:'시간의 정원 (침전지)', x:-54, z:22 },
-    { name:'녹색기둥의 정원 (담쟁이 기둥)', x:18, z:-26 },
-    { name:'바람의언덕 (남쪽 한강 언덕)', x:-36, z:58 },
-    { name:'유리 온실 2동', x:-2, z:34 },
+    { name:'자생습초지 (서쪽 갈대습초지)', x:-318.0, z:-158.0 },
+    { name:'선유교 아치 보행교', x:-311.0, z:47.0 },
+    { name:'선유도전망대 (테라스 데크 2층)', x:-196.0, z:-100.0 },
+    { name:'선유마당 (잔디광장)', x:-97.0, z:-61.0 },
+    { name:'카페테리아나루 (내부 입장)', x:-49.0, z:-109.0 },
+    { name:'네 개의 원형공간 (원형극장)', x:-118.0, z:10.0 },
+    { name:'환경교실 옆 화장실 (원형공간)', x:-102.0, z:38.0 },
+    { name:'시간의 정원 (침전지)', x:-54.0, z:22.0 },
+    { name:'녹색기둥의 정원 (담쟁이 기둥)', x:18.0, z:-26.0 },
+    { name:'바람의언덕 (남쪽 한강 언덕)', x:-36.0, z:58.0 },
     { name:'한강유람선 선유도선착장', x:103.3, z:-86.0 },
-    { name:'선유정 정자 (내부 입장)', x:94, z:-14 },
-    { name:'이야기관 (벽돌 파사드 · 내부 입장)', x:84, z:41 },
-    { name:'잔디마당 (중앙 잔디광장)', x:97, z:74 },
-    { name:'환경계류 (징검다리 개울)', x:128, z:36 },
-    { name:'선유도 주차장 (관리자·장애인 전용)', x:162, z:152 },
+    { name:'선유정 정자 (내부 입장)', x:94.0, z:-14.0 },
+    { name:'이야기관 (벽돌 파사드 · 내부 입장)', x:84.0, z:41.0 },
+    { name:'잔디마당 (중앙 잔디광장)', x:97.0, z:74.0 },
+    { name:'환경계류 (징검다리 개울)', x:128.0, z:36.0 },
+    { name:'유리 온실 2동', x:161.3, z:57.0 },
+    { name:'수질정화원 (계단식 수조)', x:187.2, z:76.6 },
+    { name:'선유도 주차장 (관리자·장애인 전용)', x:162.0, z:152.0 },
     { name:'양화대교 서편 선유카페·정류장(19848)', x:75.6, z:376.4 },
-    { name:'조류관찰대 (동쪽 끝 한강뷰)', x:276, z:86 },
-    { name:'양화대교 동편 양화카페·정류장(19846)', x:108.3, z:407.1 }
+    { name:'조류관찰대 (동쪽 끝 한강뷰)', x:276.0, z:86.0 },
+    { name:'양화대교 동편 양화카페·정류장(19846)', x:108.3, z:407.1 },
   ];
   let missionIdx=0;
   const beacon=new THREE.Mesh(new THREE.RingGeometry(7,11,32),new THREE.MeshBasicMaterial({color:0xffbe5c,transparent:true,opacity:0.82,side:THREE.DoubleSide}));
-  beacon.rotation.x=-Math.PI/2; beacon.position.set(LANDMARKS[0].x,getFloorHeight(LANDMARKS[0].x,LANDMARKS[0].z)+1.1,LANDMARKS[0].z); scene.add(beacon);
+  beacon.rotation.x=-Math.PI/2; beacon.position.set(LANDMARKS[0].x*WS,(getFloorHeight(LANDMARKS[0].x,LANDMARKS[0].z)+1.1)*WS,LANDMARKS[0].z*WS); scene.add(beacon);
 
   const pCount=260, pPos=new Float32Array(pCount*3);
-  for(let i=0;i<pCount;i++){ pPos[i*3]=(Math.random()-0.5)*700; pPos[i*3+1]=Math.random()*90; pPos[i*3+2]=(Math.random()-0.5)*460; }
+  for(let i=0;i<pCount;i++){ pPos[i*3]=(Math.random()-0.5)*700*WS; pPos[i*3+1]=Math.random()*90*WS; pPos[i*3+2]=(Math.random()-0.5)*460*WS; }
   const pGeo=new THREE.BufferGeometry(); pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
-  const pMat=new THREE.PointsMaterial({color:0xffd4e6,size:2.2,transparent:true,opacity:0.85});
+  const pMat=new THREE.PointsMaterial({color:0xffd4e6,size:3.4,transparent:true,opacity:0.85});
   scene.add(new THREE.Points(pGeo,pMat));
 
   function applySeason(){
     const s=SEASONS[cfg.season];
-    scene.background=new THREE.Color(s.sky); scene.fog=new THREE.Fog(s.fog,250,880);
+    scene.background=new THREE.Color(s.sky); scene.fog=new THREE.Fog(s.fog,250*WS,880*WS);
     waterMat.color.setHex(s.water); grassMat.color.setHex(s.grass); pMat.color.setHex(s.pColor);
     for(let i=0;i<3;i++) treeMats[i].color.setHex(s.trees[i]);
   }
@@ -1680,7 +2478,7 @@
     v7Dot(V7.jandi.cx,V7.jandi.cz,'#8fe37e',4); v7Dot(V7.pier.barge.cx,V7.pier.barge.cz,'#ffffff',5); v7Dot(V7.pylon.x,V7.pylon.z,'#e5e7eb',2.5);
     mctx.strokeStyle='#38bdf8'; mctx.lineWidth=2.5; mctx.beginPath(); V7.stream.pts.forEach((p,k)=>k?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1]))); mctx.stroke();
     BRIDGE_CAFES.forEach(cf=>{mctx.fillStyle='#ffbe5c';mctx.beginPath();mctx.arc(mx(cf.x),my(cf.z),4.5,0,Math.PI*2);mctx.fill();});
-    traffic.forEach(tr=>{mctx.fillStyle=tr.type==='bus'?'#38bdf8':'#f8fafc';mctx.beginPath();mctx.arc(mx(tr.mesh.position.x),my(tr.mesh.position.z),tr.type==='bus'?3.2:2.0,0,Math.PI*2);mctx.fill();});
+    traffic.forEach(tr=>{mctx.fillStyle=tr.type==='bus'?'#38bdf8':'#f8fafc';mctx.beginPath();mctx.arc(mx(tr.mesh.position.x/WS),my(tr.mesh.position.z/WS),tr.type==='bus'?3.2:2.0,0,Math.PI*2);mctx.fill();});
     const ms=LANDMARKS[missionIdx]; mctx.strokeStyle='#ffbe5c'; mctx.lineWidth=3;
     mctx.beginPath(); mctx.moveTo(mx(player.x),my(player.z)); mctx.lineTo(mx(ms.x),my(ms.z)); mctx.stroke();
     mctx.fillStyle='#ffbe5c'; mctx.beginPath(); mctx.arc(mx(ms.x),my(ms.z),7,0,Math.PI*2); mctx.fill();
@@ -1697,15 +2495,15 @@
     for(const t of treeGroups) t.rotation.z=Math.sin(time*(1.2+cfg.wind*0.25)+t.userData.ph)*0.015*cfg.wind;
     for(const r of windReeds) r.rotation.z=Math.sin(time*(1.05+cfg.wind*0.3)+r.userData.ph)*0.03*cfg.wind;
     const pa=pGeo.attributes.position.array;
-    for(let i=0;i<pCount;i++){pa[i*3]+=cfg.wind*8*dt;pa[i*3+1]-=(cfg.season==='winter'?12:9)*dt;if(pa[i*3]>350)pa[i*3]=-350;if(pa[i*3+1]<0)pa[i*3+1]=88;}
+    for(let i=0;i<pCount;i++){pa[i*3]+=cfg.wind*8*dt*WS;pa[i*3+1]-=(cfg.season==='winter'?12:9)*dt*WS;if(pa[i*3]>350*WS)pa[i*3]=-350*WS;if(pa[i*3+1]<0)pa[i*3+1]=88*WS;}
     pGeo.attributes.position.needsUpdate=true;
-    for(const u of uams){u.g.position.x+=u.vx*dt;u.g.position.z+=u.vz*dt;if(u.g.position.x>460)u.g.position.x=-460;if(u.g.position.x<-460)u.g.position.x=460;if(u.g.position.z>280)u.g.position.z=-240;if(u.g.position.z<-240)u.g.position.z=280;}
+    for(const u of uams){u.g.position.x+=u.vx*dt*WS;u.g.position.z+=u.vz*dt*WS;if(u.g.position.x>460*WS)u.g.position.x=-460*WS;if(u.g.position.x<-460*WS)u.g.position.x=460*WS;if(u.g.position.z>280*WS)u.g.position.z=-240*WS;if(u.g.position.z<-240*WS)u.g.position.z=280*WS;}
     for(const tr of traffic){
       if(tr.stopWait>0){ tr.stopWait-=dt; continue; }
       const prevT = tr.t;
       tr.t = (tr.t + tr.spd * dt) % 1;
       const pt = samplePoly(tr.lane, tr.t);
-      tr.mesh.position.set(pt.x, BRIDGE_Y + 0.28, pt.z);
+      tr.mesh.position.set(pt.x*WS, (BRIDGE_Y + 0.28)*WS, pt.z*WS);
       tr.mesh.rotation.y = pt.ang;
       // Buses briefly pause at Yanghwa Bridge Observation Cafe bus stops!
       if(tr.type==='bus'){
@@ -1713,7 +2511,7 @@
         if(nearStop && Math.abs(tr.t - prevT) > 0 && Math.random() < 0.04) tr.stopWait = 2.4;
       }
     }
-    beacon.scale.setScalar(1+Math.sin(time*4)*0.14);
+    beacon.scale.setScalar(WS*(1+Math.sin(time*4)*0.14));
 
     if(mode==='play'){
       let fwd=0, strafe=0;
@@ -1745,19 +2543,18 @@
 
       let nx=player.x+player.vx*dt, nz=player.z+player.vz*dt, hit=false;
       if(!canMove(nx,nz)){hit=true;if(canMove(nx,player.z))nz=player.z;else if(canMove(player.x,nz))nx=player.x;else{nx=player.x;nz=player.z;}}
-      player.x=nx; player.z=nz; let rampY = null;
-      {
-        const ax=r17[1][0], az=r17[1][1], bx=r17[0][0], bz=r17[0][1];
-        const dx=bx-ax, dz=bz-az, l2=dx*dx+dz*dz;
-        const t = Math.max(0, Math.min(1, ((player.x-ax)*dx+(player.z-az)*dz)/l2));
-        const d = Math.hypot(player.x-(ax+t*dx), player.z-(az+t*dz));
-        if (d < 7.5) rampY = 0.45 + (BRIDGE_Y - 0.2 - 0.45) * smoothstep(t);
-      }
-      player.y = rampY !== null ? rampY + (player.inVeh ? 0.25 : 0.05) : (player.inVeh ? (onCarBridge(player.x,player.z) ? BRIDGE_Y + 0.25 : 0.55) : (onBridgeSidewalk(player.x,player.z) ? BRIDGE_Y + 0.25 : getFloorHeight(player.x,player.z))); player.speed=Math.hypot(player.vx,player.vz);
+      player.x=nx; player.z=nz;
+      // v8: natural slip-lane / loop-ramp heights (cubic Bézier surface) > deck > sidewalk > park floor
+      const slipY = v8SlipYAt(player.x, player.z), loopY = v8LoopYAt(player.x, player.z);
+      if (slipY !== null) player.y = slipY + (player.inVeh ? 0.06 : 0);
+      else if (loopY !== null) player.y = loopY + (player.inVeh ? 0.06 : 0);
+      else if (player.inVeh) player.y = onCarBridge(player.x, player.z) ? DECK_TOP_Y + 0.05 : (inParking(player.x, player.z) ? 0.60 : 0.58);
+      else player.y = onBridgeSidewalk(player.x, player.z) ? DECK_TOP_Y + 0.05 : getFloorHeight(player.x, player.z);
+      player.speed=Math.hypot(player.vx,player.vz);
       if(hit&&edgeWarn<=0){edgeWarn=2.6;showToast(player.inVeh?'🚗 차량은 양화대교·관리자 진출입로·주차장 전용이에요!':'🚶 보행자는 양화대교 차로가 아닌 보도·선유교만 이용하세요!',1.6);}
-      if(player.inVeh){player.inVeh.x=player.x;player.inVeh.z=player.z;player.inVeh.ang=player.yaw;player.inVeh.mesh.position.set(player.x,player.y,player.z);player.inVeh.mesh.rotation.y=-player.yaw+Math.PI;speedo.textContent=`${Math.round(player.speed*1.9)} km/h`;}
-      else{const bob=player.speed>2?Math.abs(Math.sin(time*12))*0.55:0;playerMesh.position.set(player.x,player.y+bob,player.z);playerMesh.rotation.y=-player.yaw+Math.PI;}
-      for(const n of npcs){const x2=n.x+Math.cos(n.a)*n.sp*dt,z2=n.z+Math.sin(n.a)*n.sp*dt;if(isPlayableForNpc(x2,z2)&&!hitsWall(x2,z2)){n.x=x2;n.z=z2;}else n.a+=2.0;n.mesh.position.set(n.x,getFloorHeight(n.x,n.z),n.z);n.mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));}
+      if(player.inVeh){player.inVeh.x=player.x;player.inVeh.z=player.z;player.inVeh.ang=player.yaw;player.inVeh.mesh.position.set(player.x*WS,player.y*WS,player.z*WS);player.inVeh.mesh.rotation.y=-player.yaw+Math.PI;speedo.textContent=`${Math.round(player.speed*1.9)} km/h`;}
+      else{const bob=player.speed>2?Math.abs(Math.sin(time*12))*0.55:0;playerMesh.position.set(player.x*WS,(player.y+bob)*WS,player.z*WS);playerMesh.rotation.y=-player.yaw+Math.PI;}
+      for(const n of npcs){const x2=n.x+Math.cos(n.a)*n.sp*dt,z2=n.z+Math.sin(n.a)*n.sp*dt;if(isPlayableForNpc(x2,z2)&&!hitsWall(x2,z2)){n.x=x2;n.z=z2;}else n.a+=2.0;n.mesh.position.set(n.x*WS,getFloorHeight(n.x,n.z)*WS,n.z*WS);n.mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));}
 
       // Nearest landmark indicator
       let near = LANDMARKS[0], nd = 1e9;
@@ -1765,7 +2562,7 @@
       landmarkPill.textContent = nd < 55 ? `📍 현재 주변: ${near.name}` : '화면 드래그로 360° 시점 회전';
 
       const ms=LANDMARKS[missionIdx];
-      if(Math.hypot(player.x-ms.x,player.z-ms.z)<16){const r=150000+missionIdx*40000;cash+=r;try{localStorage.setItem('sy_web_cash',String(cash));}catch{}missionIdx=(missionIdx+1)%LANDMARKS.length;const nm=LANDMARKS[missionIdx];beacon.position.set(nm.x,getFloorHeight(nm.x,nm.z)+1.1,nm.z);showToast(`🎉 ${ms.name} 도착! +₩${r.toLocaleString()}`,2.2);}
+      if(Math.hypot(player.x-ms.x,player.z-ms.z)<16){const r=150000+missionIdx*40000;cash+=r;try{localStorage.setItem('sy_web_cash',String(cash));}catch{}missionIdx=(missionIdx+1)%LANDMARKS.length;const nm=LANDMARKS[missionIdx];beacon.position.set(nm.x*WS,(getFloorHeight(nm.x,nm.z)+1.1)*WS,nm.z*WS);showToast(`🎉 ${ms.name} 도착! +₩${r.toLocaleString()}`,2.2);}
       cashText.textContent=`₩${cash.toLocaleString()}`;
       envLine.textContent=`2037 · ${CAM_NAMES[camMode]} · ${SEASONS[cfg.season].icon} ${SEASONS[cfg.season].name} · 바람 ${cfg.wind}단`;
       missionBanner.textContent=`📍 목표: ${LANDMARKS[missionIdx].name}`;
@@ -1774,20 +2571,21 @@
 
     // GTA 3-Mode Camera
     const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    const px = player.x * WS, py = player.y * WS, pz = player.z * WS;   // v8: world-space (scaled) player position
     if(mode==='title'){
-      const a=time*0.16; camera.position.set(-10+Math.sin(a)*195,92,10+Math.cos(a)*195); camera.lookAt(-30,6,-20);
+      const a=time*0.16; camera.position.set((-10+Math.sin(a)*195)*WS, 92*WS, (10+Math.cos(a)*195)*WS); camera.lookAt(-30*WS, 6*WS, -20*WS);
     } else if(camMode===0){
-      // 3rd-person orbit chase behind player facing look direction!
+      // 3rd-person orbit chase behind player facing look direction (mesh stays 1.0× so camera distance is unchanged)
       const dist=44, elev=18 - player.pitch * 26;
-      camera.position.set(player.x - fx*dist, player.y + elev, player.z - fz*dist);
-      camera.lookAt(player.x + fx*12, player.y + 4.5 + player.pitch*8, player.z + fz*12);
+      camera.position.set(px - fx*dist, py + elev, pz - fz*dist);
+      camera.lookAt(px + fx*12, py + 4.5 + player.pitch*8, pz + fz*12);
     } else if(camMode===1){
       // True GTA 1st-person: exact eye height & full yaw/pitch look!
-      const ey=player.y+(player.inVeh?5.6:6.2);
-      camera.position.set(player.x, ey, player.z);
-      camera.lookAt(player.x + fx*45*Math.cos(player.pitch), ey + Math.sin(player.pitch)*45, player.z + fz*45*Math.cos(player.pitch));
+      const ey=py+(player.inVeh?6.8:6.2);
+      camera.position.set(px, ey, pz);
+      camera.lookAt(px + fx*45*Math.cos(player.pitch), ey + Math.sin(player.pitch)*45, pz + fz*45*Math.cos(player.pitch));
     } else {
-      camera.position.set(player.x, player.y+155, player.z+22); camera.lookAt(player.x, player.y, player.z);
+      camera.position.set(px, py+155*WS, pz+22*WS); camera.lookAt(px, py, pz);
     }
     renderer.render(scene,camera);
   }

@@ -96,7 +96,7 @@ var THREE = {
   Vector3:V3, Euler:Eul, Quaternion:Quat, Object3D:Obj3D, Group:Group, Mesh:Mesh, Points:Points,
   BoxGeometry:BoxGeometry, CylinderGeometry:CylinderGeometry, ConeGeometry:ConeGeometry, SphereGeometry:SphereGeometry,
   DodecahedronGeometry:DodecahedronGeometry, TorusGeometry:TorusGeometry, PlaneGeometry:PlaneGeometry, TubeGeometry:TubeGeometry,
-  ExtrudeGeometry:ExtrudeGeometry, CircleGeometry:CircleGeometry, RingGeometry:RingGeometry, BufferGeometry:BufferGeometry, BufferAttribute:BufferAttribute,
+  Float32BufferAttribute:BufferAttribute, ExtrudeGeometry:ExtrudeGeometry, CircleGeometry:CircleGeometry, RingGeometry:RingGeometry, BufferGeometry:BufferGeometry, BufferAttribute:BufferAttribute,
   Shape:Shape, MeshStandardMaterial:Mat, MeshBasicMaterial:Mat, MeshPhongMaterial:Mat, MeshLambertMaterial:Mat, PointsMaterial:Mat,
   CanvasTexture:function(c){ Tex.call(this); this.image=c; }, Texture:Tex,
   Color:Col, Fog:function(c,n,f){ this.color=new Col(c); this.near=n; this.far=f; },
@@ -114,6 +114,8 @@ THREE.HemisphereLight.prototype = Object.create(Obj3D.prototype);
 THREE.DirectionalLight.prototype = Object.create(Obj3D.prototype);
 THREE.PointLight.prototype = Object.create(Obj3D.prototype);
 THREE.AmbientLight.prototype = Object.create(Obj3D.prototype);
+THREE.CanvasTexture.prototype = Object.create(Tex.prototype);
+THREE.CanvasTexture.prototype.constructor = THREE.CanvasTexture;
 
 // ---- DOM stubs ----
 function makeCtx(){
