@@ -88,18 +88,18 @@ Geo.prototype.clone=function(){ return new Geo(); };
 Geo.prototype.dispose=function(){};
 Geo.prototype.computeBoundingSphere=function(){ return this; };
 Geo.prototype.computeBoundingBox=function(){ return this; };
-function BoxGeometry(){ Geo.call(this); } BoxGeometry.prototype=Object.create(Geo.prototype);
-function CylinderGeometry(){ Geo.call(this); } CylinderGeometry.prototype=Object.create(Geo.prototype);
-function ConeGeometry(){ Geo.call(this); } ConeGeometry.prototype=Object.create(Geo.prototype);
-function SphereGeometry(){ Geo.call(this); } SphereGeometry.prototype=Object.create(Geo.prototype);
-function DodecahedronGeometry(){ Geo.call(this); } DodecahedronGeometry.prototype=Object.create(Geo.prototype);
-function TorusGeometry(){ Geo.call(this); } TorusGeometry.prototype=Object.create(Geo.prototype);
-function PlaneGeometry(){ Geo.call(this); } PlaneGeometry.prototype=Object.create(Geo.prototype);
-function TubeGeometry(){ Geo.call(this); } TubeGeometry.prototype=Object.create(Geo.prototype);
-function ExtrudeGeometry(){ Geo.call(this); } ExtrudeGeometry.prototype=Object.create(Geo.prototype);
-function CircleGeometry(){ Geo.call(this); } CircleGeometry.prototype=Object.create(Geo.prototype);
-function RingGeometry(){ Geo.call(this); } RingGeometry.prototype=Object.create(Geo.prototype);
-function BufferGeometry(){ Geo.call(this); } BufferGeometry.prototype=Object.create(Geo.prototype);
+function BoxGeometry(w,h,d){ Geo.call(this); this.type='BoxGeometry'; this.parameters={width:w||0,height:h||0,depth:d||0}; } BoxGeometry.prototype=Object.create(Geo.prototype);
+function CylinderGeometry(rt,rb,h,rs,hs,open){ Geo.call(this); this.type='CylinderGeometry'; this.parameters={radiusTop:rt===undefined?1:rt,radiusBottom:rb===undefined?1:rb,height:h===undefined?1:h,radialSegments:rs||8,heightSegments:hs||1,openEnded:!!open}; } CylinderGeometry.prototype=Object.create(Geo.prototype);
+function ConeGeometry(r,h,rs,hs,open){ Geo.call(this); this.type='ConeGeometry'; this.parameters={radius:r===undefined?1:r,height:h===undefined?1:h,radialSegments:rs||8,heightSegments:hs||1,openEnded:!!open}; } ConeGeometry.prototype=Object.create(Geo.prototype);
+function SphereGeometry(r,ws,hs){ Geo.call(this); this.type='SphereGeometry'; this.parameters={radius:r===undefined?1:r,widthSegments:ws||8,heightSegments:hs||6}; } SphereGeometry.prototype=Object.create(Geo.prototype);
+function DodecahedronGeometry(r,d){ Geo.call(this); this.type='DodecahedronGeometry'; this.parameters={radius:r===undefined?1:r,detail:d||0}; } DodecahedronGeometry.prototype=Object.create(Geo.prototype);
+function TorusGeometry(r,t,rs,ts){ Geo.call(this); this.type='TorusGeometry'; this.parameters={radius:r||1,tube:t||0.4,radialSegments:rs||8,tubularSegments:ts||6}; } TorusGeometry.prototype=Object.create(Geo.prototype);
+function PlaneGeometry(w,h){ Geo.call(this); this.type='PlaneGeometry'; this.parameters={width:w||1,height:h||1}; } PlaneGeometry.prototype=Object.create(Geo.prototype);
+function TubeGeometry(){ Geo.call(this); this.type='TubeGeometry'; } TubeGeometry.prototype=Object.create(Geo.prototype);
+function ExtrudeGeometry(){ Geo.call(this); this.type='ExtrudeGeometry'; } ExtrudeGeometry.prototype=Object.create(Geo.prototype);
+function CircleGeometry(r,seg){ Geo.call(this); this.type='CircleGeometry'; this.parameters={radius:r===undefined?1:r,segments:seg||8}; } CircleGeometry.prototype=Object.create(Geo.prototype);
+function RingGeometry(ri,ro,ts){ Geo.call(this); this.type='RingGeometry'; this.parameters={innerRadius:ri||0.5,outerRadius:ro||1,thetaSegments:ts||8}; } RingGeometry.prototype=Object.create(Geo.prototype);
+function BufferGeometry(){ Geo.call(this); this.type='BufferGeometry'; } BufferGeometry.prototype=Object.create(Geo.prototype);
 function BufferAttribute(arr,itemSize){ this.array=arr; this.itemSize=itemSize; this.count=(arr&&arr.length)?arr.length/itemSize:0; this.needsUpdate=false; }
 function Points(geo,mat){ Obj3D.call(this); this.geometry=geo; this.material=mat; this.isPoints=true; }
 Points.prototype=Object.create(Obj3D.prototype);
@@ -109,7 +109,7 @@ Shape.prototype.lineTo=function(x,y){ this.pts.push([x,y]); return this; };
 Shape.prototype.bezierCurveTo=function(){ return this; };
 Shape.prototype.closePath=function(){ return this; };
 
-function Mat(o){ o=o||{}; for(var k in o) this[k]=o[k]; this.color={ setHex:function(){}, set:function(){}, r:1,g:1,b:1 }; this.map=(o&&o.map)||null; this.opacity=(o&&o.opacity!==undefined)?o.opacity:1; this.transparent=!!(o&&o.transparent); this.side=(o&&o.side)||0; this.needsUpdate=false; }
+function Mat(o){ o=o||{}; for(var k in o) this[k]=o[k]; this.color=new Col(o.color!==undefined?o.color:0xffffff); this.map=(o&&o.map)||null; this.opacity=(o&&o.opacity!==undefined)?o.opacity:1; this.transparent=!!(o&&o.transparent); this.side=(o&&o.side)||0; this.needsUpdate=false; }
 Mat.prototype.dispose=function(){};
 
 function Tex(){ this.wrapS=0; this.wrapT=0; this.repeat={set:function(){}}; this.anisotropy=1; this.needsUpdate=true; this.image={}; }
@@ -117,7 +117,7 @@ Tex.prototype.clone=function(){ return new Tex(); };
 Tex.prototype.dispose=function(){};
 
 function Curve3(){}
-function Col(hex){ this.hex=hex||0; }
+function Col(hex){ this.hex=hex||0; this.r=1; this.g=1; this.b=1; }
 Col.prototype.setHex=function(h){ this.hex=h; return this; };
 Col.prototype.set=function(h){ this.hex=h; return this; };
 Col.prototype.getHex=function(){ return this.hex; };

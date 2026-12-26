@@ -1356,7 +1356,7 @@
     wList.push([0, ridgeY, 0, 0, W + 0.5, 0.22, 0.22]);
     const wIM = new THREE.InstancedMesh(_unitBox, white, wList.length);
     wList.forEach((t, i) => { _iq.setFromAxisAngle(_fx, t[3]); _ip.set(t[0], t[1], t[2]); _is.set(t[4], t[5], t[6]); _im4.compose(_ip, _iq, _is); wIM.setMatrixAt(i, _im4); });
-    wIM.instanceMatrix.needsUpdate = true; if (wIM.computeBoundingSphere) wIM.computeBoundingSphere(); g.add(wIM);
+    wIM.name = 'v9gh-mullions'; wIM.instanceMatrix.needsUpdate = true; if (wIM.computeBoundingSphere) wIM.computeBoundingSphere(); g.add(wIM);
     // interior planting beds
     [[-3.6, 0], [0, 0], [3.6, 0]].forEach(([bx, bz]) => { const bed = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 6.4), new THREE.MeshStandardMaterial({ color: 0x3f7a46, roughness: 0.9 })); bed.position.set(bx, 0.95, bz); g.add(bed); });
     // front door with small blue \"온실\" sign
@@ -1372,7 +1372,7 @@
       _iq.set(0, 0, 0, 1); _ip.set(bx, 0.25, bz); _is.set(1, 1, 1); _im4.compose(_ip, _iq, _is); bowlIM.setMatrixAt(k, _im4);
       folCone(gx + bx * cr + bz * sr, 0.35 + 0.95 + 0.2, gz - bx * sr + bz * cr, 0.42, 1.15, 0, 0, 'bowl', 0, 0x6f9d4a, k * 0.9, 0.4);
     }
-    bowlIM.castShadow = true; bowlIM.instanceMatrix.needsUpdate = true; if (bowlIM.computeBoundingSphere) bowlIM.computeBoundingSphere(); g.add(bowlIM);
+    bowlIM.name = 'v9gh-bowls'; bowlIM.castShadow = true; bowlIM.instanceMatrix.needsUpdate = true; if (bowlIM.computeBoundingSphere) bowlIM.computeBoundingSphere(); g.add(bowlIM);
     return g;
   }
   V8.greenhouses.forEach(([gx, gz]) => buildGreenhouseV8(gx, gz, 0.997));
@@ -2614,6 +2614,7 @@
         _ip.set(wx(ox, 0), DECK_TOP_Y + 11.08, wz(ox, 0)); _im4.compose(_ip, _iq, _is); glowIM.setMatrixAt(i * 2 + k, _im4);
       });
     });
+    poleIM.name = 'v9lamp-poles'; armIM.name = 'v9lamp-arms'; headIM.name = 'v9lamp-heads'; glowIM.name = 'v9lamp-glows';
     poleIM.castShadow = true; poleIM.receiveShadow = true;
     [poleIM, armIM, headIM, glowIM].forEach((im) => { im.instanceMatrix.needsUpdate = true; if (im.computeBoundingSphere) im.computeBoundingSphere(); world.add(im); });
   })();
