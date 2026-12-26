@@ -647,6 +647,8 @@
     }
     _applyFoliageSeason();
     _writeFoliageMatrices(0);
+    // bounding spheres must be computed AFTER the instance matrices are written (otherwise culling drops the batch)
+    [_folConeIM, _folLilyIM, _folDodecaIM, _folTrunkIM].forEach((im) => { if (im && im.computeBoundingSphere) im.computeBoundingSphere(); });
   }
   let _folDensityCount = 0, _folS = 1;
   function _applyFoliageSeason() {
