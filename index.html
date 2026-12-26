@@ -1137,8 +1137,9 @@
     }
     addSlatRail(landLine, landYs, 2.0); addSlatRail(landLine, landYs, -2.0);
     for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t), top=lyAt(t)-0.36, hh=top-0.35; if(hh<0.6) continue; const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.55,hh,10), colMat); c.position.set(p[0], 0.35+hh/2, p[1]); c.castShadow=true; world.add(c); }
-    // 6) arch springing abutments at both banks
-    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,3.2), colMat); ab.position.set(x, 0.2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); world.add(ab); });
+    // 6) arch springing abutments at both banks — extend from below water to the arch-span deck underside (no floating gap)
+    const abTop=S.deckY-0.4, abH=abTop+2.6;
+    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,abH,3.2), colMat); ab.position.set(x, abTop-abH/2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); world.add(ab); });
   })();
 
   // 5) v8 수질정화원 (Water Purification Garden, photos 19427–19439) — REAL OSM garden polygon (MAP.gardens[0]):
@@ -1984,6 +1985,7 @@
     const slY = v8SlipYAt(x,z); if (slY !== null) return slY;
     const lpY = v8LoopYAt(x,z); if (lpY !== null) return lpY;
     if (inParking(x,z)) return 0.58;
+    if (distToLine(x, z, [MAP.roads[17].pts[1], MAP.roads[17].pts[2]]) <= 4.1) return 0.625;   // v8 parking connector tail (addSlopedRoad top 0.40+0.225)
     return 0.35;
   }
 
