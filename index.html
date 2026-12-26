@@ -602,6 +602,7 @@
   const v9GlowMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });   // warm LED glow (re-tinted per season in applySeason)
   const v9EdgeLightMat = new THREE.MeshBasicMaterial({ color: 0xffc777 });   // restrained 2037 riverfront edge lighting
   const v9WaterMats = [];   // basin / stream / pond water surfaces re-tinted by season
+  const v9IvyMats = [];     // ivy core material on the green-column pillars (re-tinted with the seasonal ivy palette)
   function _hexOr(pal, pi, fallback) { const h = _folPalHex(pal, pi); return h === null ? fallback : h; }
   function _folPalHex(pal, pi) {
     if (!pal) return null;
@@ -1280,7 +1281,7 @@
     const base = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 34), new THREE.MeshStandardMaterial({ map: mossTex, roughness: 0.9 }));
     base.position.set(GREEN_COL.x, 0.52, GREEN_COL.z); base.receiveShadow = true; world.add(base);
     const colMat = new THREE.MeshStandardMaterial({ color: 0x7c8b80, roughness: 0.92 });
-    const ivyMat = new THREE.MeshStandardMaterial({ color: 0x3c8f4c, roughness: 0.88 });
+    const ivyMat = new THREE.MeshStandardMaterial({ color: 0x3c8f4c, roughness: 0.88 }); v9IvyMats.push(ivyMat);
     // soft radial contact-shadow (AO skirt) CanvasTexture + one InstancedMesh for all 35 pillars
     const aoTex = v7Canvas(128, 128, (c, w, h) => {
       const g = c.createRadialGradient(w / 2, h / 2, w * 0.12, w / 2, h / 2, w * 0.5);
@@ -2820,6 +2821,7 @@
     // water: colour + roughness + metalness + basin / shimmer tint
     waterMat.color.setHex(s.water.color); waterMat.roughness=s.water.roughness; waterMat.metalness=s.water.metalness; waterMat.needsUpdate=true;
     v9WaterMats.forEach(m=>{ m.color.setHex(s.water.basin); });
+    v9IvyMats.forEach(m=>{ m.color.setHex(s.foliage.palettes.ivy[1]); });
     grassMat.color.setHex(s.grass); pMat.color.setHex(s.pColor);
     for(let i=0;i<3;i++) treeMats[i].color.setHex(s.trees[i]);
     // sun elevation / azimuth & colour (island centre = origin)
