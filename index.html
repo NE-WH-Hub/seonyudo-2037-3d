@@ -185,7 +185,7 @@
 
 <div id="titleOverlay" class="overlay">
   <div class="card">
-    <h1 class="logo">2037 <span>선유도</span> 3D v2</h1>
+    <h1 class="logo">2037 <span>선유도</span> 3D v7</h1>
     <div class="subtitle">실제 선유도 랜드마크 학습판 · GTA식 1인칭 시점</div>
     <div class="info-box">
       <b>웹 학습으로 추가된 실제 선유도공원 시설</b><br>
@@ -193,7 +193,7 @@
       · <b>네 개의 원형공간</b>: 원형극장·환경놀이마당·환경교실 원형 수조 4동<br>
       · <b>유리 온실 2동</b> · <b>무지개 아치 선유교</b> · <b>수질정화원 계단식 수조</b><br>
       · <b>GTA식 1인칭·3인칭 카메라</b>: <b>화면 빈 곳 드래그</b>로 360° 시점(yaw·pitch) 회전! 이동 시 <b>캐릭터가 보는 방향으로 바로 화면 회전 &amp; 전진</b><br>
-      · 차량은 <b>양화대교 · 관리자 진출입로 · 선유도 주차장 전용</b><br>· 양화대교 위 <b>전망카페(서·동편)·버스정류장</b> & 실시간 <b>버스·차량 통행</b>
+      · 차량은 <b>양화대교 · 관리자 진출입로 · 선유도 주차장 전용</b><br>· 양화대교 위 <b>전망카페(서·동편)·버스정류장</b> & 실시간 <b>버스·차량 통행</b><br>· <b>v7 서→동 마스터플랜</b>: 자생습초지 · 선유마당 · 바람의언덕 · 환경계류 · 잔디마당 · 한강유람선 선유도선착장 · 선유교 파라볼릭 아치 · 선유도전망대 체크무늬 데크
     </div>
     <button id="startBtn" class="btn-main" type="button">WebGL 3D 입장하기</button>
     <div class="btn-row"><button id="cfgBtnTitle" class="btn-sub" type="button">⚙ 4계절 · 바람 · 설정</button></div>
@@ -245,6 +245,34 @@
     { name: '카페 진정성 서편 (선유카페 · 선유로 313)', short: '서편 선유카페', x: 75.6, z: 376.4, w: 14, d: 18, h: 7, stopX: 68, stopZ: 364, stopId: '19848' },
     { name: '카페 진정성 동편 (양화카페 · 선유로 314)', short: '동편 양화카페', x: 108.3, z: 407.1, w: 14, d: 18, h: 7, stopX: 101, stopZ: 396, stopId: '19846' }
   ];
+
+  // ==== v7: FULL WEST-TO-EAST SEONYUDO ISLAND MASTER PLAN — verified geometry (strict JSON literal) ====
+  // OSM metres (+x East, +z South). Every inland zone / apron / pylon point verified inside seonyudo_outline;
+  // the floating Han River Cruise barge + gangway sit cleanly off the north shore near 선유정.
+  const V7 = {"wetland":{"cx":-318,"cz":-158,"a":34,"b":21,"rot":0.576,"bushes":[[-306,-142],[-313,-168],[-331,-150],[-300,-161],[-294,-147],[-322,-137]],"reeds":[[-316.5,-164.4],[-307.5,-154.9],[-299.5,-149.7],[-313.5,-144.7],[-309.1,-153.5],[-322.2,-177.5],[-345.3,-168.9],[-344.1,-160.4],[-311.9,-145.1],[-341.8,-178.1],[-305.9,-158.9],[-325.0,-166.2],[-326.5,-168.9],[-295.0,-138.5],[-325.9,-168.8],[-328.7,-179.7],[-316.1,-161.2],[-338.6,-174.3],[-302.9,-162.0],[-320.5,-152.3],[-308.1,-156.8],[-316.8,-148.3],[-316.4,-140.2],[-307.1,-138.5],[-309.7,-142.4],[-310.7,-160.8],[-323.2,-142.0],[-339.3,-161.7],[-336.4,-154.7],[-304.5,-150.8],[-317.2,-175.9],[-311.6,-155.3],[-334.4,-158.5],[-337.3,-165.5],[-332.7,-149.8],[-331.3,-144.3],[-304.7,-140.2],[-301.9,-165.0],[-300.9,-146.9],[-326.9,-174.6],[-300.0,-140.7],[-316.9,-166.2],[-307.5,-143.0],[-302.8,-138.4],[-336.5,-161.4],[-300.7,-141.4],[-339.3,-151.2],[-323.7,-140.5],[-306.1,-149.8],[-291.4,-148.4],[-311.1,-147.1],[-313.1,-167.3],[-318.8,-172.1],[-295.7,-137.6],[-301.3,-148.7],[-306.4,-139.0],[-331.7,-161.7],[-341.6,-175.0],[-338.1,-151.7],[-318.9,-144.6],[-293.0,-144.5],[-327.5,-156.6],[-310.0,-171.7],[-306.1,-152.5],[-334.5,-154.0],[-298.9,-161.0],[-304.0,-171.9],[-294.6,-143.9],[-321.6,-154.3],[-302.1,-155.8],[-302.0,-145.7],[-296.8,-140.1],[-343.9,-162.9],[-321.8,-173.4],[-329.1,-152.9],[-300.3,-154.4],[-319.6,-150.6],[-328.7,-165.2],[-330.6,-176.3],[-334.7,-148.9],[-340.2,-167.8],[-293.8,-153.4],[-336.8,-179.3],[-335.8,-177.0]],"boardwalk":[[-345,-176],[-333,-184],[-320,-187],[-307,-185],[-297,-176]],"ponds":[[-9,3,7.5,4.2],[6,-6,5.6,3.4],[-2,10,4.6,2.8]]},"madang":{"cx":-97,"cz":-61,"a":8.5,"b":6.5,"rot":0.576},"stream":{"pts":[[130,4],[125,16],[131,28],[126,40],[130,52],[125,64],[121,73]],"w":4.6,"bridges":[[127.7,36.0],[121.6,71.6]],"stones":[[128.6,14.5],[127.3,21.5],[126.0,46.0],[128.8,57.5]],"reeds":[[127.5,12],[132,22],[124,32],[132,46],[124,50],[128,60],[122,66],[131,54]]},"jandi":{"cx":97,"cz":74,"a":11,"b":6,"rot":0.5},"hill":{"main":{"cx":-36,"cz":58,"a":26,"b":8,"rot":0.576,"h":2.4},"west":{"cx":-66,"cz":45,"a":8,"b":5,"rot":0.576,"h":1.6},"tufts":[[-39.5,58.7],[-47.2,58.6],[-24.4,61.6],[-34.1,64.1],[-47.6,48.8],[-49.9,49.1],[-22.6,68.1],[-22.7,59.8],[-32.8,63.1],[-32.8,60.2],[-18.3,71.9],[-50.1,49.2],[-42.6,59.6],[-42.4,59.7],[-25.5,66.6],[-24.0,66.2],[-33.4,52.4],[-21.5,66.1],[-30.9,67.3],[-27.4,56.9],[-16.5,68.8],[-43.2,52.1],[-23.1,63.3],[-17.4,70.0],[-26.7,66.0],[-39.7,61.5],[-46.7,52.2],[-32.0,58.2],[-41.7,62.8],[-31.9,59.7],[-37.4,50.2],[-28.7,69.1],[-26.4,64.7],[-39.5,53.8],[-18.6,70.3],[-27.1,57.3],[-35.9,51.8],[-23.6,62.7],[-52.3,49.8],[-45.8,47.0]],"wt":[[-71.9,43.2],[-70.5,42.5],[-67.5,45.1],[-69.5,40.9],[-70.0,43.2],[-60.3,48.4]]},"pier":{"apron":[[82.85,-76.9],[91.65,-72.5],[105.55,-65.4],[107.05,-64.7],[117.65,-59.2],[112.2,-48.5],[101.6,-54.0],[100.1,-54.7],[86.2,-61.8],[77.4,-66.2]],"gangway":{"sx":95.5,"sz":-70.5,"ex":101.8,"ez":-83.0,"w":3.2},"barge":{"cx":103.3,"cz":-86.0,"hl":15,"hw":3.4,"rot":0.468},"kiosk":{"x":92.5,"z":-70.2},"fence":[[[82.85,-76.9],[91.65,-72.5],[94.0,-71.3]],[[97.0,-69.8],[105.55,-65.4],[107.05,-64.7],[117.65,-59.2]]],"apronY":0.5,"gangY1":0.5,"gangY2":-0.65,"bargeY":-0.65,"willows":[[76.0,-61.8],[79.4,-59.8],[83.4,-57.3],[87.4,-54.9],[91.4,-52.4],[95.5,-50.0],[99.5,-47.6],[103.5,-45.1],[106.8,-43.0]]},"seonyugyo":{"south":[-380.3,140.6],"north":[-241.77,-47.22],"far":[-446.0,233.6],"obsEdge":[-198.5,-111.5],"landPts":[[-241.77,-47.22],[-233.6,-58.3],[-210.6,-93.1]],"deckY":6.9,"obsY":10.0,"archBase":0.4,"archRise":5.6,"vStrut":0.22},"pylon":{"x":-330,"z":-172,"h":48,"redLevels":[2,5,6],"white":"0xe5e7eb","red":"0xd03a2f"},"obs":{"ramp":{"p0":[-182.5,-94.5],"p1":[-160,-98],"p2":[-132,-44],"y0":10.0,"y1":0.35},"pergolas":[[-205,-104],[-196,-104],[-187,-104]],"lamps":[[-208,-97],[-184,-97],[-197.5,-93.5],[-206,-109.6]],"board":[-190,-111.2]},"story":{"plaza":[[68,52],[88,52],[88,62],[68,62]],"brickSign":[-6.5,1.3]},"lamps":[[-160.7,-30.4],[-120.1,1.2],[-98.7,8.8],[-73.1,11.8],[-51.9,24.1],[-18.5,27.0],[58.0,76.0],[88.7,53.3],[117.3,71.3],[142.3,86.7],[-155.9,-104.4],[-65.3,-91.8],[-34.5,-78.1],[8.3,-50.2],[50.7,-23.2],[112.1,15.0],[126.5,37.7],[165.3,32.2]]};
+  // --- v7 pure-math helpers (no THREE objects; shared by movement & floor-height predicates) ---
+  const inPolyPt = (x,z,pts) => { let ins=false; for(let i=0,j=pts.length-1;i<pts.length;j=i++){ const xi=pts[i][0], zi=pts[i][1], xj=pts[j][0], zj=pts[j][1]; if(((zi>z)!==(zj>z)) && (x < (xj-xi)*(z-zi)/(zj-zi+1e-9)+xi)) ins=!ins; } return ins; };
+  const inLocalRect = (x,z,cx,cz,hl,hw,ang) => { const dx=x-cx, dz=z-cz, c=Math.cos(ang), s=Math.sin(ang); return Math.abs(dx*c+dz*s)<=hl && Math.abs(-dx*s+dz*c)<=hw; };
+  const nearSegT = (x,z,a,b) => { const dx=b[0]-a[0], dz=b[1]-a[1], l2=dx*dx+dz*dz; const t=Math.max(0,Math.min(1, l2 ? ((x-a[0])*dx+(z-a[1])*dz)/l2 : 0)); return { t, d: Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)) }; };
+  const nearPolyT = (x,z,pts) => { let tot=0, best=1e9, bt=0; for(let i=0;i<pts.length-1;i++) tot+=Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); let acc=0; for(let i=0;i<pts.length-1;i++){ const L=Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); const m=nearSegT(x,z,pts[i],pts[i+1]); if(m.d<best){ best=m.d; bt=tot? (acc+m.t*L)/tot : 0; } acc+=L; } return { t:bt, d:best }; };
+  const onFerryGangway = (x,z) => { const g=V7.pier.gangway; return nearSegT(x,z,[g.sx,g.sz],[g.ex,g.ez]).d <= g.w/2; };
+  const onFerryBarge = (x,z) => { const b=V7.pier.barge; return inLocalRect(x,z,b.cx,b.cz,b.hl,b.hw,b.rot); };
+  // Walkable Han River Cruise Pier deck = concrete riverside apron + green floating gangway + floating cruise barge
+  const inFerryDeck = (x,z) => inPolyPt(x,z,V7.pier.apron) || onFerryGangway(x,z) || onFerryBarge(x,z);
+  // Seonyugyo elevated deck height: Yanghwa approach ramp -> bank abutment -> parabolic arch span -> timber landing walkway -> 선유도전망대 deck (10.0)
+  const seonyuDeckY = (x,z) => {
+    const S=V7.seonyugyo; let m;
+    m=nearSegT(x,z,S.south,S.north); if(m.d<=3.4) return S.deckY;                                     // terracotta arch span
+    m=nearPolyT(x,z,S.landPts); if(m.d<=3.0) return S.deckY+(S.obsY-S.deckY)*m.t;                     // island timber landing walkway -> observatory deck west edge
+    m=nearSegT(x,z,S.far,S.south); if(m.d<=3.0) return 0.5+(S.deckY-0.5)*Math.min(1,m.t/0.75);       // Yanghwa-side timber approach ramp
+    return null;
+  };
+  // Observatorio barrier-free curved ramp (경사로 -> 원형공간) height along the quadratic Bézier centre-line
+  const obsRampY = (x,z) => {
+    const R=V7.obs.ramp, N=24; let best=1e9, bt=0, prev=[R.p0[0],R.p0[1]];
+    for(let i=1;i<=N;i++){ const t=i/N,u=1-t, px=u*u*R.p0[0]+2*u*t*R.p1[0]+t*t*R.p2[0], pz=u*u*R.p0[1]+2*u*t*R.p1[1]+t*t*R.p2[1]; const m=nearSegT(x,z,prev,[px,pz]); if(m.d<best){best=m.d; bt=(i-1+m.t)/N;} prev=[px,pz]; }
+    return best<=2.9 ? R.y0+(R.y1-R.y0)*bt : null;
+  };
 
   const SEASONS = {
     spring: { name: '봄', icon: '🌸', sky: 0xd98fa6, fog: 0xe6b5c4, water: 0x2d6491, grass: 0x74b565, trees: [0xff8fb8, 0xffc2d6, 0x4e9950], pColor: 0xffd4e6, slick: 1.0 },
@@ -314,7 +342,7 @@
     if (nearCafe) return true;
     return YANGHWA_FOOTWAYS.some(i => MAP.bridges[i] && distToLine(x, z, MAP.bridges[i].pts) <= 4.5);
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || inParking(x,z));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || inParking(x,z) || inFerryDeck(x,z));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
@@ -635,16 +663,106 @@
     pl.position.set(gx, 2.0, gz); scene.add(pl);
   }
 
-  // 4) 아치형 선유교 무지개다리 구조물 (iconic France-Korea pedestrian arch!)
-  (function buildSeonyugyoArch() {
-    const archCurve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-196, 2.0, 22),
-      new THREE.Vector3(-196, 28, 86),
-      new THREE.Vector3(-196, 2.0, 150)
-    );
-    const archMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x00a896, emissiveIntensity: 0.22, roughness: 0.3 });
-    const arch = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 1.35, 8, false), archMat);
-    arch.castShadow = true; scene.add(arch);
+  // ==========================================================================================
+  // v7 shared procedural mesh helpers (used by Seonyugyo v7, Observatory deck v7 & the new zones)
+  // ==========================================================================================
+  const v7Beam = (x1,y1,z1,x2,y2,z2,w,h,mat,shadow=true) => {
+    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
+    if (len<0.05) return null;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,len), mat);
+    m.position.copy(a).lerp(b,0.5); m.lookAt(b); m.castShadow=shadow; m.receiveShadow=true; scene.add(m); return m;
+  };
+  const v7Tube = (x1,y1,z1,x2,y2,z2,r,mat,seg=7) => {
+    const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2), len=a.distanceTo(b);
+    if (len<0.05) return null;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg), mat);
+    m.position.copy(a).lerp(b,0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize());
+    m.castShadow=true; scene.add(m); return m;
+  };
+  const v7Ell = (e,t) => ({ x: e.cx + e.a*Math.cos(t)*Math.cos(e.rot) - e.b*Math.sin(t)*Math.sin(e.rot), z: e.cz + e.a*Math.cos(t)*Math.sin(e.rot) + e.b*Math.sin(t)*Math.cos(e.rot) });
+  const v7EllPoly = (e,n=36) => Array.from({length:n},(_,k)=>{ const p=v7Ell(e,2*Math.PI*k/n); return [p.x,p.z]; });
+  const v7Canvas = (w,h,draw) => { const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.needsUpdate=true; return t; };
+  const windReeds = [];
+
+  // ---- 4) 선유교 (Seonyugyo) v7: REAL sleek low parabolic concrete arch footbridge on the OSM bridges[3]+[4]+[19] alignment ----
+  //  south[-380.3,140.6]=Yanghwa bank abutment · north[-241.77,-47.22]=Seonyudo bank abutment (outline crossing, 233m span)
+  //  far[-446,233.6]=Yanghwa approach end · obsEdge[-198.5,-111.5]=선유도전망대 deck south edge (photo 19361/19359/19363/19365)
+  (function buildSeonyugyoV7(){
+    const S=V7.seonyugyo;
+    const [sx,sz]=S.south, [nx,nz]=S.north, [fx,fz]=S.far, [ox,oz]=S.obsEdge;
+    const span=Math.hypot(nx-sx, nz-sz);
+    const concreteArch=new THREE.MeshStandardMaterial({ color:0xdfe3e8, roughness:0.55, metalness:0.08 });
+    const terracotta=new THREE.MeshStandardMaterial({ color:0xc9715c, roughness:0.88 });      // warm coral-orange non-slip deck
+    const timberDeck=new THREE.MeshStandardMaterial({ color:0xcfc3ad, roughness:0.82 });      // natural light-wood plank walkway
+    const silver=new THREE.MeshStandardMaterial({ color:0xd7dde3, roughness:0.32, metalness:0.65 });
+    const darkWood=new THREE.MeshStandardMaterial({ color:0x5a3b28, roughness:0.75 });        // dark-brown horizontal slat railings
+    const whiteSteel=new THREE.MeshStandardMaterial({ color:0xf1f5f9, roughness:0.35, metalness:0.45 });
+    const colMat=new THREE.MeshStandardMaterial({ color:0xb9c0c8, roughness:0.8 });
+    // 1) sleek low light-gray/white parabolic concrete arch (south bank -> north bank abutment)
+    const ARCN=24;
+    const archPt=t=>({ x:sx+(nx-sx)*t, z:sz+(nz-sz)*t, y:S.archBase + S.archRise*4*t*(1-t) });
+    for(let i=0;i<ARCN;i++){ const a=archPt(i/ARCN), b=archPt((i+1)/ARCN); v7Beam(a.x,a.y,a.z,b.x,b.y,b.z,1.9,1.5,concreteArch); }
+    // 2) arch-span deck: warm terracotta/coral-orange non-slip surface + silver cable railings
+    v7Beam(sx,S.deckY-0.2,sz,nx,S.deckY-0.2,nz,5.2,0.4,terracotta);
+    const perp=[-(nz-sz)/span,(nx-sx)/span];
+    const addCableRail = (pts, ys, off) => {
+      for(let i=0;i<pts.length-1;i++){
+        const [x1,z1]=pts[i], [x2,z2]=pts[i+1], dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.2) continue;
+        const px=-dz/L*off, pz=dx/L*off, y1=ys[i], y2=ys[i+1];
+        const nSeg=Math.max(1,Math.round(L/7.5));
+        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.18,0.1), silver); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.59, z1+dz*f+pz); p.castShadow=true; scene.add(p); }
+        v7Tube(x1+px,y1+1.18,z1+pz, x2+px,y2+1.18,z2+pz, 0.065, silver, 6);
+        for(const cy of [0.35,0.56,0.77,0.98]) v7Tube(x1+px,y1+cy,z1+pz, x2+px,y2+cy,z2+pz, 0.024, silver, 4);
+      }
+    };
+    const addSlatRail = (pts, ys, off) => {
+      for(let i=0;i<pts.length-1;i++){
+        const [x1,z1]=pts[i], [x2,z2]=pts[i+1], dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.2) continue;
+        const px=-dz/L*off, pz=dx/L*off, y1=ys[i], y2=ys[i+1];
+        const nSeg=Math.max(1,Math.round(L/2.6));
+        for(let k=(i?1:0);k<=nSeg;k++){ const f=k/nSeg; const p=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), darkWood); p.position.set(x1+dx*f+px, y1+(y2-y1)*f+0.56, z1+dz*f+pz); p.castShadow=true; scene.add(p); }
+        v7Beam(x1+px,y1+1.1,z1+pz, x2+px,y2+1.1,z2+pz, 0.2,0.14,darkWood);
+        for(const sy of [0.22,0.42,0.62,0.82]) v7Beam(x1+px,y1+sy,z1+pz, x2+px,y2+sy,z2+pz, 0.07,0.14,darkWood);
+      }
+    };
+    const spanLine=[[sx,sz],[nx,nz]];
+    addCableRail(spanLine, [S.deckY,S.deckY], 2.45); addCableRail(spanLine, [S.deckY,S.deckY], -2.45);
+    // 3) Yanghwa bank approach (far -> south abutment): natural light-wood plank walkway + dark-brown slat railings, rising 0.5 -> deckY
+    const appLine=[0,0.25,0.5,0.75,1].map(t=>[fx+(sx-fx)*t, fz+(sz-fz)*t]);
+    const appY=t=>0.5+(S.deckY-0.5)*Math.min(1,t/0.75);
+    for(let i=0;i<4;i++){ const a=i/4,b=(i+1)/4; v7Beam(fx+(sx-fx)*a, appY(a)-0.18, fz+(sz-fz)*a, fx+(sx-fx)*b, appY(b)-0.18, fz+(sz-fz)*b, 4.6, 0.36, timberDeck); }
+    const appYs=appLine.map((_,i)=>appY(i/(appLine.length-1)));
+    addSlatRail(appLine, appYs, 2.2); addSlatRail(appLine, appYs, -2.2);
+    // 4) white tubular steel V/Y-strut support truss + cylindrical stair/column support on the south Yanghwa approach (photo 19359)
+    const vt={x:sx+(fx-sx)*S.vStrut, z:sz+(fz-sz)*S.vStrut}; vt.y=appY(1-S.vStrut);
+    const colH=vt.y-0.35;
+    const vcol=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,colH,14), whiteSteel); vcol.position.set(vt.x, 0.35+colH/2, vt.z); vcol.castShadow=true; scene.add(vcol);
+    const vplat=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,0.22,14), whiteSteel); vplat.position.set(vt.x, vt.y-1.25, vt.z); vplat.castShadow=true; scene.add(vplat);
+    for(let k=0;k<7;k++){ const rung=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.07,0.07), silver); rung.position.set(vt.x-1.18, 0.8+k*0.6, vt.z); scene.add(rung); }
+    const bdx=fx-sx, bdz=fz-sz, bL=Math.hypot(bdx,bdz), ux=bdx/bL, uz=bdz/bL;
+    const appAt=tt=>appY(Math.max(0,Math.min(1,tt)));
+    v7Tube(vt.x, vt.y-0.7, vt.z, vt.x+ux*8.5, appAt(1-S.vStrut-8.5/bL)-0.35, vt.z+uz*8.5, 0.3, whiteSteel, 9);
+    v7Tube(vt.x, vt.y-0.7, vt.z, vt.x-ux*8.5, appAt(1-S.vStrut+8.5/bL)-0.35, vt.z-uz*8.5, 0.3, whiteSteel, 9);
+    v7Tube(vt.x+ux*9.5, 0.4, vt.z+uz*9.5, vt.x-ux*6.5, vt.y-0.65, vt.z-uz*6.5, 0.3, whiteSteel, 9);
+    v7Tube(vt.x-ux*9.5, 0.4, vt.z-uz*9.5, vt.x+ux*6.5, vt.y-0.65, vt.z+uz*6.5, 0.3, whiteSteel, 9);
+    [[vt.x+ux*9.5, vt.z+uz*9.5],[vt.x-ux*9.5, vt.z-uz*9.5]].forEach(([qx,qz])=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,1.6), colMat); f.position.set(qx,0.45,qz); scene.add(f); });
+    // 5) north Seonyudo landing: natural light-wood plank walkway + dark-brown slat railings + slender concrete columns up to the elevated 선유도전망대 deck
+    const lp=S.landPts, lpCum=[0];
+    for(let i=0;i<lp.length-1;i++) lpCum.push(lpCum[i]+Math.hypot(lp[i+1][0]-lp[i][0], lp[i+1][1]-lp[i][1]));
+    const lpTot=lpCum[lpCum.length-1];
+    const lpAt=t=>{ const d=Math.max(0,Math.min(1,t))*lpTot; for(let i=0;i<lp.length-1;i++){ if(d<=lpCum[i+1]||i===lp.length-2){ const f=(d-lpCum[i])/(lpCum[i+1]-lpCum[i]||1); return [lp[i][0]+(lp[i+1][0]-lp[i][0])*f, lp[i][1]+(lp[i+1][1]-lp[i][1])*f]; } } return lp[lp.length-1]; };
+    const landLine=lp;
+    const lyAt=t=>S.deckY+(S.obsY-S.deckY)*t;
+    const landYs=lp.map((_,i)=>lyAt(lpCum[i]/lpTot));
+    for(let i=0;i<landLine.length-1;i++){
+      const [ax,az]=landLine[i], [bx,bz]=landLine[i+1];
+      v7Beam(ax, landYs[i]-0.18, az, bx, landYs[i+1]-0.18, bz, 4.4, 0.36, timberDeck);
+    }
+    addSlatRail(landLine, landYs, 2.0); addSlatRail(landLine, landYs, -2.0);
+    for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t), top=lyAt(t)-0.36, hh=top-0.35; if(hh<0.6) continue; const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.55,hh,10), colMat); c.position.set(p[0], 0.35+hh/2, p[1]); c.castShadow=true; scene.add(c); }
+    // 6) arch springing abutments at both banks
+    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,3.2), colMat); ab.position.set(x, 0.2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); scene.add(ab); });
   })();
 
   // 5) 수질정화원 (Stepped Water Purification Basin)
@@ -653,6 +771,259 @@
       const basin = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7 + i * 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x4ca6be, roughness: 0.2, metalness: 0.15 }));
       basin.position.set(-50, 0.5 + i * 0.15, -24 + i * 11); basin.receiveShadow = true; scene.add(basin);
     }
+  })();
+
+  // ==========================================================================================
+  // v7: FIVE MISSING REAL ZONES + HAN RIVER CRUISE SEONYUDO PIER + LATTICE PYLON
+  //  ① 자생습초지(서쪽끝) ② 선유마당 ③ 바람의언덕 ④ 환경계류 ⑤ 잔디마당 ⑥ 한강유람선 선유도선착장 ⑦ 백색 격자 철탑
+  // ==========================================================================================
+  const v7Sign = (x,z,title,sub) => {
+    const g=new THREE.Group(); g.position.set(x,0.35,z);
+    const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,3.2,0.22), new THREE.MeshStandardMaterial({color:0x5b4636,roughness:0.85}));
+    post.position.y=1.6; post.castShadow=true; g.add(post);
+    const tex=v7Canvas(512,160,(c,w,h)=>{ c.fillStyle='#4a3524'; c.fillRect(0,0,w,h); c.strokeStyle='#d9c7a8'; c.lineWidth=8; c.strokeRect(8,8,w-16,h-16);
+      c.fillStyle='#fff7e8'; c.font='bold 58px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(title, w/2, 58);
+      if(sub){ c.fillStyle='#f4d98c'; c.font='30px sans-serif'; c.fillText(sub, w/2, 118); } });
+    const board=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.15,0.12), new THREE.MeshStandardMaterial({map:tex, roughness:0.7}));
+    board.position.y=3.15; board.castShadow=true; g.add(board);
+    scene.add(g); return g;
+  };
+  // generic ring of edge stones along an ellipse
+  const v7EdgeStones=(e,n,r)=>Array.from({length:n},(_,k)=>{ const t=2*Math.PI*k/n, p=v7Ell(e,t); const st=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0), new THREE.MeshStandardMaterial({color:0xcac3b4, roughness:0.9})); st.position.set(p.x,0.5,p.z); st.scale.set(1.5,0.5,1.0); st.rotation.y=t+e.rot; st.castShadow=true; scene.add(st); });
+  const v7Bench=(x,z,rotY)=>{ const g=new THREE.Group(); g.position.set(x,0.35,z); g.rotation.y=rotY;
+    const wood=new THREE.MeshStandardMaterial({color:0x9a6b3f, roughness:0.8}), leg=new THREE.MeshStandardMaterial({color:0x3f3f46, roughness:0.6});
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.12,0.55), wood); seat.position.y=0.48; seat.castShadow=true; g.add(seat);
+    const bk=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.48,0.1), wood); bk.position.set(0,0.8,-0.26); bk.rotation.x=-0.18; g.add(bk);
+    [-0.8,0.8].forEach(lx=>{ const l=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.48,0.5), leg); l.position.set(lx,0.24,0); g.add(l); });
+    scene.add(g); return g; };
+  // ---- ① 자생습초지 (Wild Wetland Meadow) — far western tip of Seonyudo ----
+  (function buildWildWetland(){
+    const Z=V7.wetland;
+    addExtrude(v7EllPoly(Z,36), 0.14, 0.36, new THREE.MeshStandardMaterial({color:0x93a55c, roughness:0.95}));
+    const pondMat=new THREE.MeshStandardMaterial({color:0x4fa8c9, roughness:0.15, metalness:0.25, transparent:true, opacity:0.88});
+    Z.ponds.forEach(([dx,dz,a,b])=>{ addExtrude(v7EllPoly({cx:Z.cx+dx, cz:Z.cz+dz, a, b, rot:Z.rot+0.2},22), 0.05, 0.50, pondMat); });
+    const woodMat=new THREE.MeshStandardMaterial({color:0x9c7749, roughness:0.85});
+    const bw=Z.boardwalk;
+    for(let i=0;i<bw.length-1;i++) v7Beam(bw[i][0],0.62,bw[i][1],bw[i+1][0],0.62,bw[i+1][1],2.6,0.2,woodMat);
+    bw.forEach(([x,z])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.1,6), new THREE.MeshStandardMaterial({color:0x5b4636})); p.position.set(x,0.55,z); scene.add(p); });
+    const reedMats=[0xd7b55a,0x7ea45b,0xc79f45].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
+    Z.reeds.forEach(([px,pz],i)=>{
+      const g=new THREE.Group(); g.position.set(px,0.5,pz); g.userData.ph=i*1.37;
+      const hh=2.4+((i*7)%5)*0.32;
+      for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.26+((i+k)%3)*0.05, hh*(0.75+((i+k)%4)*0.12), 5), reedMats[(i+k)%3]); bl.position.set(((i+k*3)%5-2)*0.34, hh*0.36, ((i*2+k)%5-2)*0.3); bl.rotation.z=(((i+k)%5)-2)*0.08; bl.rotation.x=(((i*3+k)%5)-2)*0.08; bl.castShadow=true; g.add(bl); }
+      scene.add(g); windReeds.push(g);
+    });
+    // weeping willow bushes (사진 19395/19397: 전망대에서 서쪽으로 보이는 자생습초지 수양버들 군락)
+    const bushTrunk=new THREE.MeshStandardMaterial({ color:0x5f4a35, roughness:0.9 });
+    const bushLeaf=[0x8fbd62, 0x7fae57, 0xa4cd74].map(c=>new THREE.MeshStandardMaterial({ color:c, roughness:0.86 }));
+    (Z.bushes||[]).forEach(([bx2,bz2],i)=>{
+      const g=new THREE.Group(); g.position.set(bx2,0.45,bz2); g.userData.ph=i*2.1;
+      const hh=3.6+(i%3)*0.6;
+      const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.28,hh*0.5,6), bushTrunk); tk.position.y=hh*0.25; g.add(tk);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(1.5+(i%2)*0.35,8,6), bushLeaf[i%3]); cap.scale.set(1.25,0.8,1.25); cap.position.y=hh*0.72; cap.castShadow=true; g.add(cap);
+      for(let k=0;k<5;k++){ const a=k*1.2566+i, rr=1.15+(k%2)*0.35; const dr=new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.4+(k%3)*0.5, 5), bushLeaf[(i+k)%3]); dr.position.set(Math.cos(a)*rr, hh*0.55-(k%2)*0.3, Math.sin(a)*rr); dr.rotation.x=Math.cos(a)*0.18; dr.rotation.z=-Math.sin(a)*0.18; g.add(dr); }
+      scene.add(g); windReeds.push(g);
+    });
+    v7Sign(-296,-141,'자생습초지','Wild Wetland Meadow');
+  })();
+  // ---- ② 선유마당 (Seonyu Plaza / Lawn) — north-west lawn plaza east of 선유도전망대 & north of 원형소극장 ----
+  (function buildSeonyuMadang(){
+    const Z=V7.madang;
+    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, new THREE.MeshStandardMaterial({color:0x86c26b, roughness:0.92}));
+    v7EdgeStones(Z,26,0.42);
+    [[-6.2,-3.4,2.4],[-1.5,-5.2,2.6],[4.5,-4.1,2.1],[5.9,1.6,2.5]].forEach(([dx,dz,ry])=>{ const p=v7Ell(Z,0); v7Bench(Z.cx+dx*Math.cos(Z.rot)-dz*Math.sin(Z.rot), Z.cz+dx*Math.sin(Z.rot)+dz*Math.cos(Z.rot), -ry); });
+    v7Sign(Z.cx-7.6, Z.cz+3.4, '선유마당', 'Seonyu Plaza · Lawn');
+  })();
+  // ---- ③ 바람의언덕 (Wind Hill) — gently sloped raised grassy hill along the southern riverfront south of 환경교실 & 시간의정원 ----
+  (function buildWindHill(){
+    const H=V7.hill;
+    [H.main,H.west].forEach((lobe,li)=>{
+      const mound=new THREE.Mesh(new THREE.SphereGeometry(1,28,14), new THREE.MeshStandardMaterial({color: li?0x7fb667:0x79b462, roughness:0.92}));
+      mound.scale.set(lobe.a, lobe.h, lobe.b); mound.rotation.y=-lobe.rot; mound.position.set(lobe.cx, 0.35, lobe.cz); mound.receiveShadow=true; mound.castShadow=true; scene.add(mound);
+    });
+    const tuftMats=[0xd8cf9a,0x9ab86a,0xc2b077].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
+    [...H.tufts, ...H.wt].forEach(([px,pz],i)=>{
+      const g=new THREE.Group(); g.position.set(px, 0.35+ (i<40 ? H.main.h*0.72 : H.west.h*0.72), pz); g.userData.ph=i*1.91;
+      const hh=1.1+((i*5)%4)*0.22;
+      for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.14+((i+k)%2)*0.04, hh*(0.8+((i+k)%3)*0.15), 5), tuftMats[(i+k)%3]); bl.position.set(((i+k*2)%5-2)*0.22, hh*0.4, ((i+k)%5-2)*0.2); bl.rotation.z=(((i+k)%5)-2)*0.1; bl.castShadow=true; g.add(bl); }
+      scene.add(g); windReeds.push(g);
+    });
+    v7Sign(H.main.cx+18, H.main.cz+1.5, '바람의언덕', 'Wind Hill · 한강 남측 언덕');
+  })();
+  // ---- ④ 환경계류 (Environmental Stream) — meandering shallow blue stream, pebble banks & stepping stones between 이야기관 and 온실/잔디마당 ----
+  (function buildEnvStream(){
+    const Z=V7.stream, P=Z.pts, W=Z.w;
+    const water=new THREE.MeshStandardMaterial({color:0x4aa3c9, roughness:0.12, metalness:0.25, transparent:true, opacity:0.92});
+    const pebble=new THREE.MeshStandardMaterial({color:0xb9b4a6, roughness:0.9});
+    for(let i=0;i<P.length-1;i++){
+      const [x1,z1]=P[i], [x2,z2]=P[i+1], dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz), px=-dz/L, pz=dx/L;
+      v7Beam(x1,0.4,z1,x2,0.4,z2,W,0.08,water,false);
+      // pebble banks (two light strips) + pebbles
+      [-1,1].forEach(s=>{ v7Beam(x1+px*s*(W/2+0.55),0.44,z1+pz*s*(W/2+0.55), x2+px*s*(W/2+0.55),0.44,z2+pz*s*(W/2+0.55), 0.8,0.1,pebble,false); });
+      for(let k=0;k<5;k++){ const f=(k+0.5)/5, s=(k%2)?1:-1; const pb=new THREE.Mesh(new THREE.DodecahedronGeometry(0.3+((i+k)%3)*0.1,0), pebble); pb.position.set(x1+dx*f+px*s*(W/2+0.5), 0.46, z1+dz*f+pz*s*(W/2+0.5)); pb.scale.y=0.5; scene.add(pb); }
+    }
+    // stepping stones (징검다리) across the stream
+    const stoneMat=new THREE.MeshStandardMaterial({color:0x8f8a80, roughness:0.9});
+    Z.stones.forEach(([sx,sz],si)=>{ for(let k=-1;k<=1;k++){ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.6,0.14,10), stoneMat); st.position.set(sx+k*1.35, 0.52, sz); st.castShadow=true; scene.add(st); } });
+    // two small wooden footbridges where park footpaths cross the stream (p4 & p0)
+    Z.bridges.forEach(([bx,bz])=>{ const fb=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.16,7.4), new THREE.MeshStandardMaterial({color:0xa07a4b, roughness:0.82})); fb.position.set(bx,0.66,bz); fb.rotation.y=0.55; fb.castShadow=true; scene.add(fb);
+      [-1,1].forEach(s=>{ const rl=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5,7.4), new THREE.MeshStandardMaterial({color:0x6b4a33})); rl.position.set(bx+s*1.14*Math.cos(0.55), 0.95, bz-s*1.14*Math.sin(0.55)); rl.rotation.y=0.55; scene.add(rl); }); });
+    // reeds along the stream
+    const reedMat=new THREE.MeshStandardMaterial({color:0x7ea45b, roughness:0.85});
+    Z.reeds.forEach(([px,pz],i)=>{ const g=new THREE.Group(); g.position.set(px,0.45,pz); g.userData.ph=i*2.3; for(let k=0;k<3;k++){ const bl=new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.6+((i+k)%3)*0.3, 5), reedMat); bl.position.set(((i+k)%3-1)*0.25, 0.8, ((i*2+k)%3-1)*0.25); bl.castShadow=true; g.add(bl); } scene.add(g); windReeds.push(g); });
+    // stone spring head at the north end
+    const head=new THREE.Mesh(new THREE.DodecahedronGeometry(1.25,0), stoneMat); head.position.set(P[0][0],0.55,P[0][1]); head.scale.set(1.3,0.55,1.0); scene.add(head);
+    v7Sign(134.5, 30, '환경계류', 'Environmental Stream');
+  })();
+  // ---- ⑤ 잔디마당 (Central Lawn) — markers/benches directly south of 이야기관 & 환경계류 ----
+  (function buildJandiMadang(){
+    const Z=V7.jandi;
+    addExtrude(v7EllPoly(Z,32), 0.1, 0.36, new THREE.MeshStandardMaterial({color:0x8fcb74, roughness:0.92}));
+    v7EdgeStones(Z,20,0.4);
+    const p0=v7Ell(Z,0);
+    [[-6.6,0.6,1.3],[-1.2,-3.7,0.2],[4.6,-2.6,-0.6],[6.4,1.4,-1.1]].forEach(([dx,dz,ry])=>{
+      const x=Z.cx+dx*Math.cos(Z.rot)-dz*Math.sin(Z.rot), z=Z.cz+dx*Math.sin(Z.rot)+dz*Math.cos(Z.rot);
+      v7Bench(x, z, -ry);
+    });
+    // two slender white lawn-marker bollards
+    [[Z.cx-7.2,Z.cz-2.5],[Z.cx+7.3,Z.cz+2.4]].forEach(([bx,bz])=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,1.05,8), new THREE.MeshStandardMaterial({color:0xf1f5f9, roughness:0.5})); p.position.set(bx,0.9,bz); p.castShadow=true; scene.add(p); });
+    v7Sign(Z.cx+8.4, Z.cz-2.0, '잔디마당', 'Central Lawn');
+  })();
+  // ---- ⑦ 백색 격자 철탑 (tall slender white steel lattice pylon silhouette near the western tip / 자생습초지) ----
+  (function buildLatticePylon(){
+    const P=V7.pylon, g=new THREE.Group(); g.position.set(P.x,0.35,P.z); scene.add(g);
+    const steel=new THREE.MeshStandardMaterial({color:0xe5e7eb, roughness:0.45, metalness:0.4});
+    const steelRed=new THREE.MeshStandardMaterial({color:0xd03a2f, roughness:0.5, metalness:0.35});
+    const redLv=P.redLevels||[2,5,6];
+    const H0=0, H1=P.h, half0=3.4, half1=0.55, L=7;
+    const halfAt=y=>half0+(half1-half0)*(y-H0)/(H1-H0);
+    const lt=(ax,ay,az,bx,by,bz,r,mat)=>{ const a=new THREE.Vector3(ax,ay,az), b=new THREE.Vector3(bx,by,bz); const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,a.distanceTo(b),5), mat||steel); m.position.copy(a).lerp(b,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize()); g.add(m); };
+    for(let i=0;i<L;i++){
+      const y0=H0+(H1-H0)*i/L, y1=H0+(H1-H0)*(i+1)/L, w0=halfAt(y0), w1=halfAt(y1);
+      const bm=redLv.indexOf(i)>=0 ? steelRed : steel;
+      const c0=[[-1,-1],[1,-1],[1,1],[-1,1]], c1=c0.map(c=>c);
+      for(let k=0;k<4;k++){
+        lt(c0[k][0]*w0, y0, c0[k][1]*w0, c1[k][0]*w1, y1, c1[k][1]*w1, i<4?0.14:0.09, bm);
+        lt(c0[k][0]*w1, y1, c0[k][1]*w1, c0[(k+1)%4][0]*w1, y1, c0[(k+1)%4][1]*w1, 0.07, bm);
+        lt(c0[k][0]*w0, y0, c0[k][1]*w0, c0[(k+1)%4][0]*w1, y1, c0[(k+1)%4][1]*w1, 0.055, bm);
+      }
+    }
+    // cross-arms (3 levels, red-white transmission pylon silhouette) + top spike
+    [0.62,0.78,0.92].forEach((f,fi)=>{ const y=H1*f, w=halfAt(y); const arm=new THREE.Mesh(new THREE.BoxGeometry(w*10,0.16,0.16), fi===2?steelRed:steel); arm.position.set(0,y,0); g.add(arm); });
+    const tip=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.1,3.2,5), steelRed); tip.position.set(0,H1+1.6,0); g.add(tip);
+  })();
+  // ---- ⑥ 한강유람선 선유도선착장 (Han River Cruise Seonyudo Pier) — 10 real 360° photos (19339~19357) ----
+  (function buildHanRiverCruisePier(){
+    const P=V7.pier, t=[Math.cos(P.barge.rot),Math.sin(P.barge.rot)], n=[Math.sin(P.barge.rot),-Math.cos(P.barge.rot)];
+    // 1) warm tan/beige concrete riverside apron with cracks & expansion joints
+    const apronTex=v7Canvas(512,512,(c,w,h)=>{
+      c.fillStyle='#cbb894'; c.fillRect(0,0,w,h);
+      for(let k=0;k<180;k++){ c.fillStyle='rgba('+(150+((k*37)%40))+','+(132+((k*23)%30))+','+(100+((k*17)%26))+',0.32)'; c.beginPath(); c.arc((k*97)%w,(k*53)%h,6+((k*7)%22),0,6.3); c.fill(); }
+      c.strokeStyle='rgba(90,78,60,0.5)'; c.lineWidth=2.2;
+      c.beginPath(); c.moveTo(0,180); c.bezierCurveTo(140,150,260,260,420,220); c.stroke();
+      c.beginPath(); c.moveTo(120,512); c.bezierCurveTo(180,360,300,330,512,300); c.stroke();
+      c.fillStyle='rgba(90,78,60,0.45)'; c.fillRect(0,0,w,4); c.fillRect(0,h/2,w,3);
+    });
+    addExtrude(P.apron, 0.30, 0.20, new THREE.MeshStandardMaterial({ map:apronTex, roughness:0.93 }));
+    // expansion joints
+    [[84.2,-74.4,105.0,-64.9],[80.6,-69.4,110.0,-51.6]].forEach(([x1,z1,x2,z2])=>v7Beam(x1,0.505,z1,x2,0.505,z2,0.12,0.02,new THREE.MeshBasicMaterial({color:0x8a7c62}),false));
+    // 2) white steel safety fence + distinctive orange-red top handrail (chain openings at the gangway ramp)
+    const fenceWhite=new THREE.MeshStandardMaterial({ color:0xf1f5f9, roughness:0.4, metalness:0.3 });
+    const fenceOrange=new THREE.MeshStandardMaterial({ color:0xe2542f, roughness:0.45, metalness:0.15 });
+    P.fence.forEach(poly=>{
+      for(let i=0;i<poly.length-1;i++){
+        const [x1,z1]=poly[i], [x2,z2]=poly[i+1], L=Math.hypot(x2-x1,z2-z1); if(L<0.3) continue;
+        const nP=Math.max(1,Math.round(L/2.4));
+        for(let k=0;k<=nP;k++){ if(i>0&&k===0) continue; const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.18,0.14), fenceWhite); post.position.set(x1+(x2-x1)*f, P.apronY+0.59, z1+(z2-z1)*f); post.castShadow=true; scene.add(post); }
+        [0.34,0.66].forEach(hy=>v7Beam(x1,P.apronY+hy,z1,x2,P.apronY+hy,z2,0.06,0.07,fenceWhite));
+        v7Beam(x1,P.apronY+0.82,z1,x2,P.apronY+0.82,z2,0.05,0.05,fenceWhite);
+        v7Beam(x1,P.apronY+1.18,z1,x2,P.apronY+1.18,z2,0.17,0.14,fenceOrange);
+      }
+    });
+    // yellow notice board on the west fence (photo 19345)
+    const noticeTex=v7Canvas(384,192,(c,w,h)=>{ c.fillStyle='#f4d03f'; c.fillRect(0,0,w,h); c.strokeStyle='#6b5a20'; c.lineWidth=8; c.strokeRect(6,6,w-12,h-12); c.fillStyle='#3b2f10'; c.textAlign='center'; c.font='bold 40px sans-serif'; c.fillText('선유도 선착장', w/2, 74); c.font='26px sans-serif'; c.fillText('이용 안내 · 안전수칙', w/2, 124); });
+    const notice=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.95,0.06), new THREE.MeshStandardMaterial({ map:noticeTex, roughness:0.6 }));
+    notice.position.set(86.9, P.apronY+0.78, -75.0); notice.rotation.y=-Math.atan2(4.4,8.8); notice.castShadow=true; scene.add(notice);
+    // sagging chains across the ramp opening (photo 19339 / 19357)
+    const chainMat=new THREE.MeshStandardMaterial({ color:0x9aa3ad, roughness:0.45, metalness:0.5 });
+    const sag=(a,b,drop,y)=>{ const pts=[]; for(let k=0;k<=8;k++){ const f=k/8; pts.push(new THREE.Vector3(a[0]+(b[0]-a[0])*f, y-drop*Math.sin(Math.PI*f), a[1]+(b[1]-a[1])*f)); } scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,0.05,5,false), chainMat)); };
+    sag([94.0,-71.3],[97.0,-69.8],0.42,P.apronY+0.88);
+    sag([94.0,-71.3],[97.0,-69.8],0.3,P.apronY+0.45);
+    // stainless gate leaf standing open at the ramp (photo 19339/19343)
+    (function gate(){ const grp=new THREE.Group(); grp.position.set(97.0,P.apronY,-69.8); grp.rotation.y=-1.72;
+      for(let k=0;k<5;k++){ const bar=new THREE.Mesh(new THREE.BoxGeometry(1.25,0.05,0.05), fenceWhite); bar.position.set(0,0.25+k*0.33,0); grp.add(bar); }
+      [-0.62,0.62].forEach(bx=>{ const bar=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.5,0.06), fenceWhite); bar.position.set(bx,0.78,0); grp.add(bar); });
+      const top=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.06,0.06), fenceWhite); top.position.set(0,1.5,0); grp.add(top);
+      scene.add(grp); })();
+    // red mooring bollard + chain post at the apron edge (photo 19343)
+    const bollard=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,1.15,8), new THREE.MeshStandardMaterial({color:0xb91c1c, roughness:0.55})); bollard.position.set(98.9,P.apronY+0.57,-68.9); bollard.castShadow=true; scene.add(bollard);
+    // 3) dark-brown rectangular water-taxi kiosk pillar with white icon panels right beside the gangway entrance (photo 19357)
+    (function kiosk(){
+      const grp=new THREE.Group(); grp.position.set(P.kiosk.x, P.apronY, P.kiosk.z); grp.rotation.y=-0.46; scene.add(grp);
+      const body=new THREE.Mesh(new THREE.BoxGeometry(0.95,2.75,0.72), new THREE.MeshStandardMaterial({ color:0x3b2f26, roughness:0.62 })); body.position.y=1.38; body.castShadow=true; grp.add(body);
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.1,0.82), new THREE.MeshStandardMaterial({color:0x2a221c})); cap.position.y=2.79; grp.add(cap);
+      const iconTex=v7Canvas(256,256,(c,w,h)=>{ c.fillStyle='#f8fafc'; c.fillRect(0,0,w,h); c.fillStyle='#1e293b'; c.beginPath(); c.moveTo(w*0.5,h*0.2); c.lineTo(w*0.78,h*0.72); c.lineTo(w*0.22,h*0.72); c.closePath(); c.fill(); c.fillStyle='#f8fafc'; c.beginPath(); c.moveTo(w*0.5,h*0.32); c.lineTo(w*0.68,h*0.66); c.lineTo(w*0.32,h*0.66); c.closePath(); c.fill(); c.fillStyle='#1e293b'; c.fillRect(w*0.2,h*0.78,w*0.6,6); });
+      const waveTex=v7Canvas(256,128,(c,w,h)=>{ c.fillStyle='#3b2f26'; c.fillRect(0,0,w,h); c.strokeStyle='#f1f5f9'; c.lineWidth=8; c.beginPath(); c.moveTo(10,h*0.45); for(let x=10;x<=w-10;x+=30) c.lineTo(x, h*0.45+Math.sin(x*0.14)*16); c.stroke(); c.beginPath(); c.moveTo(10,h*0.75); for(let x=10;x<=w-10;x+=30) c.lineTo(x, h*0.75+Math.sin(x*0.14)*16); c.stroke(); });
+      [[-0.2,2.2],[-0.2,1.62]].forEach(([dx,y])=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5), new THREE.MeshBasicMaterial({map:iconTex})); p.position.set(dx+0.02,y,0.365); grp.add(p); });
+      const wave=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.25), new THREE.MeshBasicMaterial({map:waveTex})); wave.position.set(-0.18,1.24,0.365); grp.add(wave);
+      const sticker=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.14), new THREE.MeshBasicMaterial({color:0xfacc15})); sticker.position.set(-0.34,0.92,0.365); grp.add(sticker);
+      const white=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.4), new THREE.MeshBasicMaterial({color:0xf1f5f9})); white.position.set(-0.18,0.52,0.365); grp.add(white);
+    })();
+    // 4) green steel floating gangway bridge (도교) with silver side railings + beige/cream curved canopy awning
+    const g=P.gangway, gdx=g.ex-g.sx, gdz=g.ez-g.sz, gL=Math.hypot(gdx,gdz), gpx=-gdz/gL, gpz=gdx/gL;
+    const silverMat=new THREE.MeshStandardMaterial({ color:0xd7dde3, roughness:0.32, metalness:0.65 });
+    const greenSteel=new THREE.MeshStandardMaterial({ color:0x2f8b55, roughness:0.55, metalness:0.2 });
+    v7Beam(g.sx, P.gangY1-0.16, g.sz, g.ex, P.gangY2-0.16, g.ez, g.w, 0.24, greenSteel);
+    v7Beam(g.sx, P.gangY1+0.0, g.sz, g.ex, P.gangY2+0.0, g.ez, g.w-0.3, 0.07, new THREE.MeshStandardMaterial({color:0x36a163, roughness:0.6}));
+    for(let k=0;k<=6;k++){ const f=k/6, x=g.sx+gdx*f, z=g.sz+gdz*f, y=P.gangY1+(P.gangY2-P.gangY1)*f;
+      [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.05,0.08), silverMat); post.position.set(x+gpx*side*(g.w/2-0.12), y+0.52, z+gpz*side*(g.w/2-0.12)); scene.add(post); }); }
+    [-1,1].forEach(side=>{ const off=(g.w/2-0.12)*side;
+      v7Tube(g.sx+gpx*off, P.gangY1+1.02, g.sz+gpz*off, g.ex+gpx*off, P.gangY2+1.02, g.ez+gpz*off, 0.055, silverMat, 6);
+      v7Tube(g.sx+gpx*off, P.gangY1+0.55, g.sz+gpz*off, g.ex+gpx*off, P.gangY2+0.55, g.ez+gpz*off, 0.04, silverMat, 5); });
+    (function canopy(){
+      const geo=new THREE.CylinderGeometry(1.95,1.95,7.4,14,1,true,0,Math.PI); geo.rotateX(Math.PI/2); geo.rotateZ(Math.PI/2);
+      const cm=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:0xe9dcc0, roughness:0.7, side:THREE.DoubleSide })); cm.scale.set(1,0.62,1);
+      const f=0.73, cx=g.sx+gdx*f, cz=g.sz+gdz*f, cyc=P.gangY1+(P.gangY2-P.gangY1)*f+2.08;
+      cm.position.set(cx,cyc,cz); cm.rotation.y=Math.atan2(gdx,gdz); cm.castShadow=true; scene.add(cm);
+      [-1,1].forEach(side=>{ [-2.9,2.9].forEach(along=>{ const px=cx+gdx/gL*along+gpx*side*(g.w/2-0.2), pz=cz+gdz/gL*along+gpz*side*(g.w/2-0.2), pyc=P.gangY1+(P.gangY2-P.gangY1)*(f+along/gL); v7Tube(px,pyc,pz, px,pyc+2.02,pz, 0.04, silverMat, 5); }); });
+    })();
+    // 5) floating cruise barge: white hull, thin red waterline stripe, green deck, tall white signboard pole, 3 blue 유/람/선 panels
+    (function barge(){
+      const B=P.barge, grp=new THREE.Group(); grp.position.set(B.cx,0,B.cz); grp.rotation.y=-B.rot; scene.add(grp);
+      const hullMat=new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.5, metalness:0.05 });
+      const lBeam=(x1,y1,z1,x2,y2,z2,w,hh,mat)=>{ const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2); const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,a.distanceTo(b)), mat); m.position.copy(a).lerp(b,0.5); m.lookAt(b); m.castShadow=true; grp.add(m); return m; };
+      const hull=new THREE.Mesh(new THREE.BoxGeometry(B.hl*2,1.65,B.hw*2), hullMat); hull.position.y=-1.675; hull.castShadow=true; grp.add(hull);
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(B.hl*2+0.12,0.18,B.hw*2+0.12), new THREE.MeshStandardMaterial({ color:0xc0392b, roughness:0.5 })); stripe.position.y=-1.86; grp.add(stripe);
+      const deckG=new THREE.Mesh(new THREE.BoxGeometry(B.hl*2-0.7,0.14,B.hw*2-0.6), new THREE.MeshStandardMaterial({ color:0x2f8f5b, roughness:0.6 })); deckG.position.y=-0.72; deckG.receiveShadow=true; grp.add(deckG);
+      for(let x=-B.hl+0.6;x<=B.hl-0.6;x+=2.4){ [-1,1].forEach(side=>{ if(side===1 && Math.abs(x)<2.6) return; const post=new THREE.Mesh(new THREE.BoxGeometry(0.09,1.05,0.09), fenceWhite); post.position.set(x,-0.12,B.hw*side*0.92); grp.add(post); }); }
+      lBeam(-B.hl+0.6,0.41,B.hw*0.92, B.hl-0.6,0.41,B.hw*0.92, 0.07,0.07,fenceWhite);
+      lBeam(-B.hl+0.6,0.41,-B.hw*0.92, -2.8,0.41,-B.hw*0.92, 0.07,0.07,fenceWhite);
+      lBeam(2.8,0.41,-B.hw*0.92, B.hl-0.6,0.41,-B.hw*0.92, 0.07,0.07,fenceWhite);
+      lBeam(-B.hl+0.6,0.74,B.hw*0.92, B.hl-0.6,0.74,B.hw*0.92, 0.05,0.05,fenceWhite);
+      lBeam(B.hl-0.6,0.41,-B.hw*0.92, B.hl-0.6,0.41,B.hw*0.92, 0.07,0.07,fenceWhite);
+      lBeam(-B.hl+0.6,0.41,-B.hw*0.92, -B.hl+0.6,0.41,B.hw*0.92, 0.07,0.07,fenceWhite);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,8,8), hullMat); pole.position.set(10.5,3.35,0); pole.castShadow=true; grp.add(pole);
+      const crTex=v7Canvas(512,192,(c,w,h)=>{ c.fillStyle='#ffffff'; c.fillRect(0,0,w,h); c.fillStyle='#1d4ed8'; c.font='bold 96px sans-serif'; c.fillText('CR', 22, 118); c.font='bold 40px sans-serif'; c.fillText('한강유람선', 200, 92); c.font='28px sans-serif'; c.fillStyle='#334155'; c.fillText('Hangang River Cruise', 200, 136); });
+      const topBoard=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.98,0.12), new THREE.MeshStandardMaterial({ map:crTex, roughness:0.6 })); topBoard.position.set(10.5,6.9,0); topBoard.castShadow=true; grp.add(topBoard);
+      ['유','람','선'].forEach((ch,k)=>{
+        const tx=v7Canvas(192,224,(c,w,h)=>{ c.fillStyle='#1e5fc4'; c.fillRect(0,0,w,h); c.strokeStyle='#ffffff'; c.lineWidth=8; c.strokeRect(8,8,w-16,h-16); c.fillStyle='#ffffff'; c.font='bold 132px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(ch,w/2,h/2+4); });
+        const pn=new THREE.Mesh(new THREE.BoxGeometry(1.34,1.52,0.09), new THREE.MeshStandardMaterial({ color:0x1e5fc4, roughness:0.5 }));
+        pn.position.set(5.6-k*1.5,0.12,B.hw*0.9); pn.castShadow=true; grp.add(pn);
+        const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.26,1.42), new THREE.MeshBasicMaterial({ map:tx })); pl.position.set(5.6-k*1.5,0.12,B.hw*0.9+0.055); grp.add(pl);
+        const pl2=new THREE.Mesh(new THREE.PlaneGeometry(1.26,1.42), new THREE.MeshBasicMaterial({ map:tx })); pl2.rotation.y=Math.PI; pl2.position.set(5.6-k*1.5,0.12,B.hw*0.9-0.055); grp.add(pl2);
+      });
+    })();
+    // 6) natural backdrop: green willow-lined embankment behind the pier (선유정 peeks above the trees inland; ivy 나루 sits off to the west)
+    const willowTrunk=new THREE.MeshStandardMaterial({ color:0x6b4f36, roughness:0.9 });
+    const willowLeaf=[0x86b45c, 0x9cc46a, 0x6fa04e].map(c=>new THREE.MeshStandardMaterial({ color:c, roughness:0.85 }));
+    P.willows.forEach(([wx,wz],i)=>{
+      const g=new THREE.Group(); g.position.set(wx,0.35,wz); g.userData.ph=i*1.7;
+      const hh=7.2+(i%3)*1.1;
+      const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.5,hh,6), willowTrunk); tk.position.y=hh/2; tk.castShadow=true; g.add(tk);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(2.5+(i%2)*0.4,8,6), willowLeaf[i%3]); cap.scale.set(1.15,0.85,1.15); cap.position.y=hh+0.6; cap.castShadow=true; g.add(cap);
+      for(let k=0;k<6;k++){ const a=k*Math.PI/3, rr=2.1+(k%2)*0.5; const dr=new THREE.Mesh(new THREE.ConeGeometry(0.7, 4.2+(k%3)*0.9, 5), willowLeaf[(i+k)%3]); dr.position.set(Math.cos(a)*rr, hh-1.4-(k%2)*0.5, Math.sin(a)*rr); dr.rotation.x=Math.cos(a)*0.16; dr.rotation.z=-Math.sin(a)*0.16; g.add(dr); }
+      scene.add(g); windReeds.push(g);
+    });
   })();
 
   // Enterable buildings (verified inside island!)
@@ -691,25 +1062,210 @@
     );
   }
 
+  // ---- v7 선유도 이야기관 (Story Hall): terracotta red-brick facade, slit windows, wood terrace + rooftop solar canopy, 선유도 이야기 sign, clay-brick plaza (photo 19393) ----
+  (function buildStoryHallV7(){
+    const SB=ENTERABLE[1];  // 이야기관 (84,41,w26,d20,h11)
+    const brickTex=v7Canvas(512,512,(c,w,h)=>{
+      c.fillStyle='#a8503a'; c.fillRect(0,0,w,h);
+      const rows=16, bh=h/rows;
+      for(let r=0;r<rows;r++){ const off=(r%2)*0.5;
+        for(let k=-1;k<17;k++){ c.fillStyle=((r*7+k*13)%5===0)?'#b85c42':(((r+k)%3===0)?'#9c4832':'#a8503a'); c.fillRect(k*32+off*32+2, r*bh+2, 28, bh-4); }
+      }
+    });
+    brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping; brickTex.repeat.set(5,3.5);
+    const brickMat=new THREE.MeshStandardMaterial({ map:brickTex, roughness:0.9 });
+    const g=new THREE.Group(); g.position.set(SB.x,0.35,SB.z); scene.add(g);
+    const wt=0.18, sw=(SB.w-9)/2;
+    const bBack=new THREE.Mesh(new THREE.BoxGeometry(SB.w+0.4,SB.h,wt), brickMat); bBack.position.set(0,SB.h/2,-SB.d/2-0.1); bBack.castShadow=true; g.add(bBack);
+    const bL=new THREE.Mesh(new THREE.BoxGeometry(wt,SB.h,SB.d+0.4), brickMat); bL.position.set(-SB.w/2-0.1,SB.h/2,0); bL.castShadow=true; g.add(bL);
+    const bR=new THREE.Mesh(new THREE.BoxGeometry(wt,SB.h,SB.d+0.4), brickMat); bR.position.set(SB.w/2+0.1,SB.h/2,0); bR.castShadow=true; g.add(bR);
+    const fL=new THREE.Mesh(new THREE.BoxGeometry(sw,SB.h,wt), brickMat); fL.position.set(-SB.w/2+sw/2,SB.h/2,SB.d/2+0.1); fL.castShadow=true; g.add(fL);
+    const fR=new THREE.Mesh(new THREE.BoxGeometry(sw,SB.h,wt), brickMat); fR.position.set(SB.w/2-sw/2,SB.h/2,SB.d/2+0.1); fR.castShadow=true; g.add(fR);
+    const fT=new THREE.Mesh(new THREE.BoxGeometry(9,SB.h-4.2,wt), brickMat); fT.position.set(0,4.2+(SB.h-4.2)/2,SB.d/2+0.1); g.add(fT);
+    // wide dark-framed open glass entrance
+    const frameMat=new THREE.MeshStandardMaterial({ color:0x2b2b2b, roughness:0.5, metalness:0.3 });
+    [-4.55,4.55].forEach(fx=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(0.22,4.2,0.3), frameMat); p.position.set(fx,2.1,SB.d/2+0.12); g.add(p); });
+    const lint=new THREE.Mesh(new THREE.BoxGeometry(9.3,0.24,0.34), frameMat); lint.position.set(0,4.2,SB.d/2+0.12); g.add(lint);
+    const gd1=new THREE.Mesh(new THREE.BoxGeometry(2.4,4.0,0.1), new THREE.MeshStandardMaterial({color:0x9ec7d8, transparent:true, opacity:0.35})); gd1.position.set(-2.0,2.05,SB.d/2+0.19); gd1.rotation.y=0.55; g.add(gd1);
+    // small horizontal slit windows on the right brick wall
+    const slitMat=new THREE.MeshStandardMaterial({ color:0x1c1917, roughness:0.4, metalness:0.2 });
+    [[3.2,4.2],[7.6,2.6]].forEach(([sx,ln])=>{ const sl=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.62,ln), slitMat); sl.position.set(SB.w/2+0.25,3.4,sx-2.6); g.add(sl); });
+    // '선유도 이야기 / Story of Seonyudo' sign panel beside the door (white lettering on brick)
+    const signTex=v7Canvas(384,192,(c,w,h)=>{ c.fillStyle='#a8503a'; c.fillRect(0,0,w,h); c.fillStyle='#f8f5ef'; c.font='bold 54px sans-serif'; c.fillText('선유도 이야기', 10, 84); c.font='26px sans-serif'; c.fillText('Story of Seonyudo', 12, 132); });
+    const sgn=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.55), new THREE.MeshBasicMaterial({ map:signTex })); sgn.position.set(-6.4,3.05,SB.d/2+0.22); g.add(sgn);
+    // upper dark-wood slat terrace band + rooftop angled solar-panel canopy
+    const slatMat=new THREE.MeshStandardMaterial({ color:0x40342b, roughness:0.85 });
+    const terr=new THREE.Mesh(new THREE.BoxGeometry(12,2.7,0.5), slatMat); terr.position.set(6.5,SB.h-1.6,SB.d/2-0.4); g.add(terr);
+    const sol=new THREE.Mesh(new THREE.BoxGeometry(11,0.16,4.0), new THREE.MeshStandardMaterial({ color:0x1d3f66, roughness:0.3, metalness:0.4 })); sol.position.set(6.5,SB.h+1.15,-1.2); sol.rotation.x=-0.26; sol.castShadow=true; g.add(sol);
+    for(let k=0;k<4;k++){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.5,0.14), frameMat); leg.position.set(1.6+k*3.3,SB.h+0.6,-1.2); g.add(leg); }
+    // warm clay-brick paved plaza directly in front of the entrance
+    const plazaTex=v7Canvas(512,512,(c,w,h)=>{ c.fillStyle='#c9705c'; c.fillRect(0,0,w,h); for(let r=0;r<24;r++){ for(let k=-1;k<17;k++){ c.fillStyle=((r+k)%2)?'#d07b63':'#bd6650'; c.fillRect(k*32+((r%2)*16)+1, r*21+1, 30, 19); } } });
+    plazaTex.wrapS=plazaTex.wrapT=THREE.RepeatWrapping; plazaTex.repeat.set(3,2);
+    addExtrude(V7.story.plaza, 0.1, 0.36, new THREE.MeshStandardMaterial({ map:plazaTex, roughness:0.9 }));
+  })();
+  // ivy-covered 카페테리아나루 (photo 19349 backdrop)
+  (function buildNaruIvy(){
+    const NB=ENTERABLE[0]; // 카페테리아나루 (-49,-109,w28,d22,h12)
+    const ivyTex=v7Canvas(256,256,(c,w,h)=>{ c.fillStyle='#2f5b33'; c.fillRect(0,0,w,h); for(let k=0;k<420;k++){ const gg=40+((k*29)%70); c.fillStyle='rgb('+(20+gg/2)+','+(70+gg)+','+(30+gg/3)+')'; c.beginPath(); c.arc((k*67)%w,(k*41)%h, 5+((k*13)%10), 0, 6.3); c.fill(); } });
+    ivyTex.wrapS=ivyTex.wrapT=THREE.RepeatWrapping; ivyTex.repeat.set(3,1.2);
+    const ivyMat2=new THREE.MeshStandardMaterial({ map:ivyTex, roughness:0.95 });
+    const g=new THREE.Group(); g.position.set(NB.x,0.35,NB.z); scene.add(g);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(NB.w+0.7,7.6,0.3), ivyMat2); back.position.set(0,4.0,-NB.d/2-0.15); g.add(back);
+    const lf=new THREE.Mesh(new THREE.BoxGeometry(0.3,7.2,NB.d+0.6), ivyMat2); lf.position.set(-NB.w/2-0.15,3.8,0); g.add(lf);
+    const rt=new THREE.Mesh(new THREE.BoxGeometry(0.3,6.4,NB.d+0.6), ivyMat2); rt.position.set(NB.w/2+0.15,3.4,0); g.add(rt);
+    const sw2=(NB.w-9)/2;
+    const fl=new THREE.Mesh(new THREE.BoxGeometry(sw2,7.4,0.3), ivyMat2); fl.position.set(-NB.w/2+sw2/2,3.9,NB.d/2+0.15); g.add(fl);
+    const fr=new THREE.Mesh(new THREE.BoxGeometry(sw2,7.4,0.3), ivyMat2); fr.position.set(NB.w/2-sw2/2,3.9,NB.d/2+0.15); g.add(fr);
+  })();
+  // v7 park walking-path streetlamps (slender rust-brown steel, single arm — photo 19387/19389)
+  (function buildParkLamps(){
+    const rust=new THREE.MeshStandardMaterial({ color:0x7a3f28, roughness:0.7, metalness:0.25 });
+    V7.lamps.forEach(([lx,lz],i)=>{
+      const g=new THREE.Group(); g.position.set(lx,0.35,lz);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.24,0.35,8), rust); base.position.y=0.17; g.add(base);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.11,5.1,7), rust); pole.position.y=2.7; pole.castShadow=true; g.add(pole);
+      const box=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.34,0.16), new THREE.MeshStandardMaterial({color:0xe2e8f0})); box.position.set(0.14,2.5,0); g.add(box);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.07,0.07), rust); arm.position.set(0.72,5.2,0); g.add(arm);
+      const head=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.16,0.34), new THREE.MeshStandardMaterial({color:0x5b6068, roughness:0.4, metalness:0.5})); head.position.set(1.36,5.15,0); g.add(head);
+      const lens=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.04,0.26), new THREE.MeshBasicMaterial({color:0xfff4cf})); lens.position.set(1.36,5.05,0); g.add(lens);
+      g.rotation.y=(i%4)*1.57+0.5; scene.add(g);
+    });
+  })();
+
   // Observatory + Walkable 3D Stairs
   const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };
-  const STAIR = { x: -196, zStart: -68, zEnd: -88, halfW: 6.0 };
+  const STAIR = { x: -196, zStart: -68, zEnd: -88, halfW: 8.0 };   // v7: widened wooden terraced staircase (photo 19381)
   for (const [ox,oz] of [[-11,-9],[11,-9],[-11,9],[11,9]]) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(2.2,OBS.topY,2.2), new THREE.MeshStandardMaterial({ color: 0x64748b }));
     p.position.set(OBS.x+ox, OBS.topY/2+0.35, OBS.z+oz); p.castShadow=true; scene.add(p);
   }
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(OBS.w,1.0,OBS.d), new THREE.MeshStandardMaterial({ map: floorTex }));
+  // ---- v7 선유도전망대 deck: alternating checkerboard wood-plank CanvasTexture platform (photo 19367~19377) ----
+  const obsDeckTex = v7Canvas(512,512,(c,w,h)=>{
+    const tones=[['#d6cdbb','#c9bfab'],['#ada493','#9e9585']];
+    const cols=4, rows=4, tw=w/cols, th=h/rows;
+    for(let r=0;r<rows;r++) for(let q=0;q<cols;q++){
+      const t=tones[(r+q)%2]; c.fillStyle=t[0]; c.fillRect(q*tw,r*th,tw,th);
+      c.strokeStyle=t[1]; c.lineWidth=3;
+      for(let k=0;k<tw;k+=14){ c.beginPath(); c.moveTo(q*tw+k+1, r*th); c.lineTo(q*tw+k+1, r*th+th); c.stroke(); }
+      c.strokeStyle='rgba(60,48,36,0.45)'; c.lineWidth=2; c.strokeRect(q*tw+1,r*th+1,tw-2,th-2);
+    }
+  });
+  obsDeckTex.wrapS=obsDeckTex.wrapT=THREE.RepeatWrapping; obsDeckTex.repeat.set(3.5,3.0);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(OBS.w,1.0,OBS.d), new THREE.MeshStandardMaterial({ map: obsDeckTex, roughness:0.82 }));
   deck.position.set(OBS.x, OBS.topY, OBS.z); deck.castShadow=true; deck.receiveShadow=true; scene.add(deck);
-  const railM = new THREE.MeshStandardMaterial({ color: 0x00e5d4, transparent: true, opacity: 0.45 });
-  const rb = new THREE.Mesh(new THREE.BoxGeometry(OBS.w,2.6,0.5), railM); rb.position.set(OBS.x,OBS.topY+1.6,OBS.z-OBS.d/2+0.3); scene.add(rb);
+  const DECK_TOP=OBS.topY+0.5;
+  // dark-brown horizontal slat railings around the deck (gaps at the wide stairs, the barrier-free ramp & the landing walkway)
+  const slatWood=new THREE.MeshStandardMaterial({ color:0x5a3b28, roughness:0.78 });
+  (function obsDeckRailings(){
+    const segs=[
+      [OBS.x-OBS.w/2, OBS.z-OBS.d/2, OBS.x+OBS.w/2, OBS.z-OBS.d/2],             // north rail (panorama board side, faces the Han River)
+      [OBS.x-OBS.w/2, OBS.z-OBS.d/2, OBS.x-OBS.w/2, -95.8],                     // west rail north of the landing-walkway mouth
+      [OBS.x-OBS.w/2, -90.4, OBS.x-OBS.w/2, OBS.z+OBS.d/2],                     // west rail south of the landing-walkway mouth
+      [OBS.x-OBS.w/2, OBS.z+OBS.d/2, OBS.x-STAIR.halfW-0.2, OBS.z+OBS.d/2],     // south rail west of wide stairs
+      [OBS.x+STAIR.halfW+0.2, OBS.z+OBS.d/2, OBS.x+OBS.w/2, OBS.z+OBS.d/2],     // south rail east of wide stairs
+      [OBS.x+OBS.w/2, OBS.z-OBS.d/2, OBS.x+OBS.w/2, -97.6],                     // east rail north of the ramp mouth
+      [OBS.x+OBS.w/2, -91.4, OBS.x+OBS.w/2, OBS.z+OBS.d/2]                      // east rail south of the ramp mouth
+    ];
+    segs.forEach(([x1,z1,x2,z2])=>{
+      const dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if(L<0.3) return;
+      const nP=Math.max(1,Math.round(L/2.3));
+      for(let k=0;k<=nP;k++){ const f=k/nP; const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.12,0.14), slatWood); post.position.set(x1+dx*f, DECK_TOP+0.56, z1+dz*f); post.castShadow=true; scene.add(post); }
+      v7Beam(x1,DECK_TOP+1.1,z1,x2,DECK_TOP+1.1,z2,0.2,0.14,slatWood);
+      for(const sy of [0.22,0.42,0.62,0.82]) v7Beam(x1,DECK_TOP+sy,z1,x2,DECK_TOP+sy,z2,0.07,0.14,slatWood);
+    });
+  })();
+  // 3 dark-brown umbrella/branch-frame shade pergolas over curved wooden benches + square dark-wood flower planters (pink/yellow/red)
+  const pergolaWood=new THREE.MeshStandardMaterial({ color:0x4a3020, roughness:0.8 });
+  const benchWood=new THREE.MeshStandardMaterial({ color:0x6b4a33, roughness:0.82 });
+  V7.obs.pergolas.forEach(([px,pz],pi)=>{
+    const grp=new THREE.Group(); grp.position.set(px,DECK_TOP,pz); scene.add(grp);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.3,3.3,8), pergolaWood); post.position.y=1.65; post.castShadow=true; grp.add(post);
+    const roofY=3.5;
+    const lTube=(x1,y1,z1,x2,y2,z2,r)=>{ const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2); const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.25,a.distanceTo(b),6), pergolaWood); m.position.copy(a).lerp(b,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize()); m.castShadow=true; grp.add(m); };
+    for(let k=0;k<6;k++){ const a=k*Math.PI/3; lTube(0,2.25,0, Math.cos(a)*3.05, roofY-0.12, Math.sin(a)*3.05, 0.1); }
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(6.6,0.26,6.6), pergolaWood); roof.position.y=roofY; roof.castShadow=true; grp.add(roof);
+    const roofTop=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.2,4.2), new THREE.MeshStandardMaterial({color:0x3a261a})); roofTop.position.y=roofY+0.23; grp.add(roofTop);
+    // curved bench (3-segment arc) hugging the post
+    for(let sgn=-1;sgn<=1;sgn++){ const bx=sgn*1.25, bz=1.95-Math.abs(sgn)*0.28;
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(1.32,0.14,0.95), benchWood); seat.position.set(bx,0.46,bz); seat.rotation.y=-sgn*0.35; seat.castShadow=true; grp.add(seat);
+      const bk=new THREE.Mesh(new THREE.BoxGeometry(1.32,0.55,0.12), benchWood); bk.position.set(bx,0.82,bz+0.42); bk.rotation.y=-sgn*0.35; grp.add(bk); }
+    // square dark-wood planter box with silver corner frame + pink/yellow/red flowers
+    const pl=new THREE.Group(); pl.position.set(2.45,0,-0.5); grp.add(pl);
+    const box=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.85,1.75), new THREE.MeshStandardMaterial({color:0x5b3b28,roughness:0.8})); box.position.y=0.45; box.castShadow=true; pl.add(box);
+    const frameMat=new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:0.5,roughness:0.35});
+    [[-0.91,-0.91],[0.91,-0.91],[0.91,0.91],[-0.91,0.91]].forEach(([fx2,fz2])=>{ const c=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.9,0.09), frameMat); c.position.set(fx2,0.45,fz2); pl.add(c); });
+    const soil=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.1,1.5), new THREE.MeshStandardMaterial({color:0x3f6b3a})); soil.position.y=0.9; pl.add(soil);
+    const fcols=[0xff5f9e,0xffd23f,0xe23b4a,0xff8fb8,0xfde047];
+    for(let k=0;k<12;k++){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.14+((k*7)%3)*0.03,6,5), new THREE.MeshStandardMaterial({color:fcols[(pi+k)%fcols.length], roughness:0.6})); f.position.set(((k%4)-1.5)*0.36, 1.08+((k%3)*0.07), (Math.floor(k/4)-1)*0.36); pl.add(f); }
+  });
+  // slender silver twin-head streetlamps on the deck
+  const lampSilver=new THREE.MeshStandardMaterial({ color:0xd4dadf, roughness:0.3, metalness:0.7 });
+  V7.obs.lamps.forEach(([lx,lz],li)=>{
+    const g=new THREE.Group(); g.position.set(lx,DECK_TOP,lz);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.42,0.5,10), lampSilver); base.position.y=0.25; g.add(base);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,5.2,8), lampSilver); pole.position.y=2.9; pole.castShadow=true; g.add(pole);
+    const armL=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.08,0.08), lampSilver); armL.position.set(-0.72,5.52,0); armL.rotation.z=0.16; g.add(armL);
+    const armR=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.08,0.08), lampSilver); armR.position.set(0.72,5.52,0); armR.rotation.z=-0.16; g.add(armR);
+    [[-1.45,5.62],[1.45,5.62]].forEach(([hx,hy])=>{ const head=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.16,0.36), new THREE.MeshStandardMaterial({color:0x9aa4ae, roughness:0.4, metalness:0.5})); head.position.set(hx,hy,0); head.rotation.z=hx<0?-0.16:0.16; g.add(head);
+      const glow=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.05,0.3), new THREE.MeshBasicMaterial({color:0xfff3c4})); glow.position.set(hx,hy-0.1,0); g.add(glow); });
+    g.rotation.y = li<2 ? 0.5 : -0.5; scene.add(g);
+  });
+  // panoramic riverfront info board mounted against the north railing facing the Han River & skyline (photo 19377)
+  (function buildPanoramaBoard(){
+    const [bx,bz]=V7.obs.board;
+    const panoTex=v7Canvas(1024,360,(c,w,h)=>{
+      const sky=c.createLinearGradient(0,0,0,h*0.62); sky.addColorStop(0,'#8ec5ea'); sky.addColorStop(1,'#dbe9f3'); c.fillStyle=sky; c.fillRect(0,0,w,h*0.62);
+      c.fillStyle='#6f88a0'; c.beginPath(); c.moveTo(0,h*0.48); for(let x=0;x<=w;x+=32) c.lineTo(x, h*0.48 - Math.sin(x*0.011)*20 - ((x>560&&x<780)?52:0)); c.lineTo(w,h*0.62); c.lineTo(0,h*0.62); c.fill();
+      c.fillStyle='#4f7fa0'; c.fillRect(0,h*0.62,w,h*0.2);
+      c.fillStyle='rgba(230,240,248,0.75)'; for(let k=0;k<44;k++) c.fillRect((k*53)%w, h*0.63+((k*13)%24), 26+((k*7)%30), 2);
+      c.fillStyle='#5e6b78'; [[120,60],[160,90],[300,44],[520,82],[680,50],[900,100]].forEach(([x,hh])=>c.fillRect(x,h*0.62-hh,28,hh));
+      c.fillStyle='#8a6d1e'; c.font='bold 30px sans-serif'; c.fillText('선유도 전망대 · 한강 파노라마  |  Han River Panorama View', 24, 42);
+    });
+    const g=new THREE.Group(); g.position.set(bx,DECK_TOP,bz);
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(4.0,1.85,0.2), new THREE.MeshStandardMaterial({color:0x263238, roughness:0.6})); frame.position.set(0,1.45,0); frame.castShadow=true; g.add(frame);
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.35), new THREE.MeshBasicMaterial({map:panoTex})); panel.position.set(0,1.52,-0.12); panel.rotation.y=Math.PI; g.add(panel);
+    const panel2=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.35), new THREE.MeshBasicMaterial({map:panoTex})); panel2.position.set(0,1.52,0.12); g.add(panel2);
+    [[-1.7,0.32],[-1.7,-0.32],[1.7,0.32],[1.7,-0.32]].forEach(([lx,lz])=>{ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.9,0.22), new THREE.MeshStandardMaterial({color:0x2e7d32})); leg.position.set(lx,0.45,lz); g.add(leg); });
+    scene.add(g);
+  })();
+  // wide wooden terraced staircase (photo 19381) descending straight down to the warm tan/sand park plaza
   for (let i=0;i<14;i++) {
     const t=(i+0.5)/14, sy=0.35+t*(OBS.topY-0.35), sz=STAIR.zStart+t*(STAIR.zEnd-STAIR.zStart);
-    const st = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfW*2,sy,2.0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    const st = new THREE.Mesh(new THREE.BoxGeometry(STAIR.halfW*2,sy,2.0), new THREE.MeshStandardMaterial({ color: 0xbfae92, roughness:0.86 }));
     st.position.set(STAIR.x, sy/2, sz); st.castShadow=true; st.receiveShadow=true; scene.add(st);
   }
+  // gentle curved barrier-free pedestrian ramp (경사로) with silver loop railings branching off the east side toward the circular basins
+  (function buildObsRamp(){
+    const R=V7.obs.ramp, N=14;
+    const bez=t=>{ const u=1-t; return [u*u*R.p0[0]+2*u*t*R.p1[0]+t*t*R.p2[0], u*u*R.p0[1]+2*u*t*R.p1[1]+t*t*R.p2[1]]; };
+    const rampMat=new THREE.MeshStandardMaterial({ color:0xcfc4ad, roughness:0.84 });
+    const railM2=new THREE.MeshStandardMaterial({ color:0xd7dde3, roughness:0.3, metalness:0.7 });
+    let prev=bez(0);
+    for(let i=1;i<=N;i++){
+      const t=i/N, p=bez(t), y1=R.y0+(R.y1-R.y0)*((i-1)/N), y2=R.y0+(R.y1-R.y0)*t;
+      v7Beam(prev[0], y1-0.2, prev[1], p[0], y2-0.2, p[1], 3.4, 0.4, rampMat);
+      const dx=p[0]-prev[0], dz=p[1]-prev[1], L=Math.hypot(dx,dz), px=-dz/L, pz=dx/L;
+      [-1.75, 1.75].forEach(side=>{
+        const ax=prev[0]+px*side, az=prev[1]+pz*side, bx=p[0]+px*side, bz=p[1]+pz*side;
+        v7Tube(ax, y1+1.05, az, bx, y2+1.05, bz, 0.055, railM2, 6);
+        v7Tube(ax, y1+0.62, az, bx, y2+0.62, bz, 0.04, railM2, 5);
+        if(i%2===1){ const loop=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.045,6,14), railM2); loop.position.set((ax+bx)/2,(y1+y2)/2+0.68,(az+bz)/2); loop.rotation.y=-Math.atan2(dz,dx); scene.add(loop); }
+      });
+      if(i>0 && i<N){ [-1,1].forEach(side=>{ const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.06,0.08), railM2); post.position.set(p[0]+px*side*1.75, y2+0.53, p[1]+pz*side*1.75); scene.add(post); }); }
+      prev=p;
+    }
+  })();
   function getFloorHeight(x,z) {
-    if (x>=OBS.x-OBS.w/2 && x<=OBS.x+OBS.w/2 && z>=OBS.z-OBS.d/2 && z<=OBS.z+OBS.d/2) return OBS.topY+0.5;
+    if (x>=OBS.x-OBS.w/2 && x<=OBS.x+OBS.w/2 && z>=OBS.z-OBS.d/2 && z<=OBS.z+OBS.d/2) return DECK_TOP;
     if (Math.abs(x-STAIR.x)<=STAIR.halfW && z<=STAIR.zStart && z>=STAIR.zEnd) return 0.35 + ((STAIR.zStart-z)/(STAIR.zStart-STAIR.zEnd))*OBS.topY;
+    const ry=obsRampY(x,z); if (ry!==null) return ry+0.08;
+    const sy=seonyuDeckY(x,z); if (sy!==null) return sy;
+    if (inFerryDeck(x,z)) {
+      const g=V7.pier.gangway, m=nearSegT(x,z,[g.sx,g.sz],[g.ex,g.ez]);
+      if (m.d<=g.w/2) return V7.pier.gangY1 + (V7.pier.gangY2-V7.pier.gangY1)*m.t;
+      if (inPolyPt(x,z,V7.pier.apron)) return V7.pier.apronY;
+      return V7.pier.bargeY;
+    }
     return 0.35;
   }
 
@@ -727,7 +1283,7 @@
       m.position.set((x1+x2)/2, y, (z1+z2)/2); m.rotation.y = -Math.atan2(z2-z1,x2-x1); m.receiveShadow=true; scene.add(m);
     }
   }
-  const fMat = new THREE.MeshStandardMaterial({ color: 0xeee8dc }), cMat = new THREE.MeshStandardMaterial({ color: 0xc96262 });
+  const fMat = new THREE.MeshStandardMaterial({ color: 0xd8be90, roughness: 0.95 }), cMat = new THREE.MeshStandardMaterial({ color: 0xcaa87a, roughness: 0.95 }); // v7: warm ochre/tan 황토·마사토 path
   for (const p of (MAP.paths||[])) addRibbon(p.pts, p.hw==='cycleway'?3.2:2.3, 0.42, p.hw==='cycleway'?cMat:fMat);
   const bRoadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
   const bPedMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 });
@@ -835,12 +1391,13 @@
     }
   });
 
-  // Seonyugyo pedestrian bridge
-  PLAY_BRIDGE_PED.forEach(i => {
+  // Seonyugyo pedestrian bridge — v7: spans [3,4,19] are rebuilt elevated in buildSeonyugyoV7(); keep only short park connectors + the interior path tail from the deck to bridges[3] end
+  [10,11,12].forEach(i => {
     const br = MAP.bridges[i]; if (!br) return;
     addRibbon(br.pts, 4.8, 1.0, bPedMat);
     addRibbon(br.pts, 0.35, 1.5, ledMat);
   });
+  addRibbon([[V7.seonyugyo.obsEdge[0],V7.seonyugyo.obsEdge[1]], MAP.bridges[3].pts[0]], 4.2, 0.42, fMat);
 
   // Layered trees inside OSM woods
   const treeMats = [0xff8fb8,0xffc2d6,0x4e9950].map(c=>new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
@@ -966,26 +1523,33 @@
     uams.push({g,vx:i%2?-32:34,vz:i%2?-6:8});
   }
 
+  // v7: WEST -> EAST island tour order (projected onto the island axis)
   const LANDMARKS = [
-    { name:'선유도전망대 (계단 2층)', x:-196, z:-100 },
-    { name:'선유교 아치 보행교', x:-196, z:86 },
-    { name:'네 개의 원형공간 (원형극장)', x:-118, z:10 },
-    { name:'수질정화원 (계단식 수조)', x:-50, z:-13 },
+    { name:'자생습초지 (서쪽 갈대습초지)', x:-318, z:-158 },
+    { name:'선유교 아치 보행교', x:-311, z:47 },
+    { name:'선유도전망대 (테라스 데크 2층)', x:-196, z:-100 },
+    { name:'선유마당 (잔디광장)', x:-97, z:-61 },
     { name:'카페테리아나루 (내부 입장)', x:-49, z:-109 },
+    { name:'네 개의 원형공간 (원형극장)', x:-118, z:10 },
+    { name:'환경교실 옆 화장실 (원형공간)', x:-102, z:38 },
+    { name:'수질정화원 (계단식 수조)', x:-50, z:-13 },
+    { name:'시간의 정원 (침전지)', x:-54, z:22 },
     { name:'녹색기둥의 정원 (담쟁이 기둥)', x:18, z:-26 },
+    { name:'바람의언덕 (남쪽 한강 언덕)', x:-36, z:58 },
     { name:'유리 온실 2동', x:-2, z:34 },
-    { name:'이야기관 (내부 입장)', x:84, z:41 },
+    { name:'한강유람선 선유도선착장', x:103.3, z:-86.0 },
     { name:'선유정 정자 (내부 입장)', x:94, z:-14 },
+    { name:'이야기관 (벽돌 파사드 · 내부 입장)', x:84, z:41 },
+    { name:'잔디마당 (중앙 잔디광장)', x:97, z:74 },
+    { name:'환경계류 (징검다리 개울)', x:128, z:36 },
     { name:'선유도 주차장 (관리자·장애인 전용)', x:162, z:152 },
     { name:'양화대교 서편 선유카페·정류장(19848)', x:75.6, z:376.4 },
-    { name:'양화대교 동편 양화카페·정류장(19846)', x:108.3, z:407.1 },
-    { name:'시간의 정원 (침전지)', x:-54, z:22 },
     { name:'조류관찰대 (동쪽 끝 한강뷰)', x:276, z:86 },
-    { name:'환경교실 옆 화장실 (원형공간)', x:-102, z:38 }
+    { name:'양화대교 동편 양화카페·정류장(19846)', x:108.3, z:407.1 }
   ];
   let missionIdx=0;
   const beacon=new THREE.Mesh(new THREE.RingGeometry(7,11,32),new THREE.MeshBasicMaterial({color:0xffbe5c,transparent:true,opacity:0.82,side:THREE.DoubleSide}));
-  beacon.rotation.x=-Math.PI/2; beacon.position.set(LANDMARKS[0].x,OBS.topY+1.1,LANDMARKS[0].z); scene.add(beacon);
+  beacon.rotation.x=-Math.PI/2; beacon.position.set(LANDMARKS[0].x,getFloorHeight(LANDMARKS[0].x,LANDMARKS[0].z)+1.1,LANDMARKS[0].z); scene.add(beacon);
 
   const pCount=260, pPos=new Float32Array(pCount*3);
   for(let i=0;i<pCount;i++){ pPos[i*3]=(Math.random()-0.5)*700; pPos[i*3+1]=Math.random()*90; pPos[i*3+2]=(Math.random()-0.5)*460; }
@@ -1108,6 +1672,11 @@
     if(MAP.seonyudo_outline){mctx.beginPath();MAP.seonyudo_outline.pts.forEach((p,i)=>i?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1])));mctx.closePath();mctx.fillStyle='#74b565';mctx.fill();}
     ADMIN_RAMPS.forEach(pts=>{if(!pts)return;mctx.beginPath();pts.forEach((p,k)=>k?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1])));mctx.strokeStyle='#facc15';mctx.lineWidth=3.5;mctx.stroke();});
     mctx.fillStyle='#0284c7'; mctx.fillRect(mx(PARKING_LOT.minX),my(PARKING_LOT.minZ),mx(PARKING_LOT.maxX)-mx(PARKING_LOT.minX),my(PARKING_LOT.maxZ)-my(PARKING_LOT.minZ));
+    // v7 new zones on minimap
+    const v7Dot=(x,z,col,r)=>{ mctx.fillStyle=col; mctx.beginPath(); mctx.arc(mx(x),my(z),r,0,Math.PI*2); mctx.fill(); };
+    v7Dot(V7.wetland.cx,V7.wetland.cz,'#c2b14e',7); v7Dot(V7.madang.cx,V7.madang.cz,'#8fe37e',4); v7Dot(V7.hill.main.cx,V7.hill.main.cz,'#8fe37e',6);
+    v7Dot(V7.jandi.cx,V7.jandi.cz,'#8fe37e',4); v7Dot(V7.pier.barge.cx,V7.pier.barge.cz,'#ffffff',5); v7Dot(V7.pylon.x,V7.pylon.z,'#e5e7eb',2.5);
+    mctx.strokeStyle='#38bdf8'; mctx.lineWidth=2.5; mctx.beginPath(); V7.stream.pts.forEach((p,k)=>k?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1]))); mctx.stroke();
     BRIDGE_CAFES.forEach(cf=>{mctx.fillStyle='#ffbe5c';mctx.beginPath();mctx.arc(mx(cf.x),my(cf.z),4.5,0,Math.PI*2);mctx.fill();});
     traffic.forEach(tr=>{mctx.fillStyle=tr.type==='bus'?'#38bdf8':'#f8fafc';mctx.beginPath();mctx.arc(mx(tr.mesh.position.x),my(tr.mesh.position.z),tr.type==='bus'?3.2:2.0,0,Math.PI*2);mctx.fill();});
     const ms=LANDMARKS[missionIdx]; mctx.strokeStyle='#ffbe5c'; mctx.lineWidth=3;
@@ -1124,6 +1693,7 @@
     if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.classList.add('hidden');}
     if(edgeWarn>0) edgeWarn-=dt;
     for(const t of treeGroups) t.rotation.z=Math.sin(time*(1.2+cfg.wind*0.25)+t.userData.ph)*0.015*cfg.wind;
+    for(const r of windReeds) r.rotation.z=Math.sin(time*(1.05+cfg.wind*0.3)+r.userData.ph)*0.03*cfg.wind;
     const pa=pGeo.attributes.position.array;
     for(let i=0;i<pCount;i++){pa[i*3]+=cfg.wind*8*dt;pa[i*3+1]-=(cfg.season==='winter'?12:9)*dt;if(pa[i*3]>350)pa[i*3]=-350;if(pa[i*3+1]<0)pa[i*3+1]=88;}
     pGeo.attributes.position.needsUpdate=true;
