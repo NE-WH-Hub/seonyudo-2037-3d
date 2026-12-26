@@ -2210,7 +2210,7 @@
     const promMat = new THREE.MeshStandardMaterial({ map: promoBrickTex, roughness: 0.9, side: THREE.DoubleSide });
     const promLt = [], promRt = [], promLb = [], promRb = [];
     for (let i = 0; i <= GATE_PROM.n; i++) {
-      const q = GATE_PROM_PTS[i], y = promY(i / GATE_PROM.n);
+      const q = GATE_PROM_PTS[i], y = promY(GATE_PROM_CUM[i] / GATE_PROM.len);   // arc-length fraction (matches promNear / floor height)
       const a = GATE_PROM_PTS[Math.max(0, i - 1)], b = GATE_PROM_PTS[Math.min(GATE_PROM.n, i + 1)];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
       promLt.push([q[0] + nx * GATE_PROM.hw, y, q[1] + nz * GATE_PROM.hw]);
@@ -2224,7 +2224,7 @@
     // brick kerb edging along both sides + shallow brick step bands every ~4.3 m (19467/19469) — queued into one InstancedMesh batch
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0x8c4a31, roughness: 0.9 });
     for (let i = 1; i < GATE_PROM.n; i++) {
-      const q = GATE_PROM_PTS[i], y = promY(i / GATE_PROM.n);
+      const q = GATE_PROM_PTS[i], y = promY(GATE_PROM_CUM[i] / GATE_PROM.len);
       const a = GATE_PROM_PTS[i - 1], b = GATE_PROM_PTS[i + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
       const yaw = Math.atan2(dx, dz), segL = Math.max(0.6, Math.hypot(q[0] - a[0], q[1] - a[1]) * 0.94);
@@ -2274,14 +2274,14 @@
       // low shrub / groundcover clusters on the embankment flanks (2 InstancedMesh draws; seasonal palette via _applyV10Season)
       let sd = 9187; const vr = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const shr = [], tuf = []; let guard = 0;
-      while ((shr.length < 230 || tuf.length < 280) && guard++ < 20000) {
+      while ((shr.length < 340 || tuf.length < 420) && guard++ < 30000) {
         const x = 172 + vr() * 132, z = 78 + vr() * 86;
         const h = entranceMoundY(x, z); if (h < 0.72) continue;
         if (promNear(x, z).d < GATE_PROM.hw + 0.95) continue;
         if (_v10PolyDist(x, z, westDeck) < 12.2 || _v10PolyDist(x, z, eastDeck) < 12.2) continue;
-        const s = 0.62 + vr() * 0.78, ci = Math.floor(vr() * 3), ry = vr() * 6.28;
-        if (vr() < 0.45) { if (shr.length < 230) shr.push([x, h, z, s, ci, ry]); }
-        else if (tuf.length < 280) tuf.push([x, h, z, s, ci, ry]);
+        const s = 0.42 + vr() * 0.55, ci = Math.floor(vr() * 3), ry = vr() * 6.28;
+        if (vr() < 0.45) { if (shr.length < 340) shr.push([x, h, z, s, ci, ry]); }
+        else if (tuf.length < 420) tuf.push([x, h, z, s, ci, ry]);
       }
       if (shr.length) {
         const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
@@ -2295,7 +2295,7 @@
         const tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
         _v10TuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), tm, tuf.length);
         _v10TuftIM.name = 'v10-groundcover'; _v10TuftIM.castShadow = true; _v10TuftIM.receiveShadow = false;
-        tuf.forEach((it, i) => { _ip.set(it[0], it[1] + 0.42 * it[3], it[2]); _iq.set(0, 0, 0, 1); _is.set(0.52 * it[3], 0.85 * it[3], 0.52 * it[3]); _im4.compose(_ip, _iq, _is); _v10TuftIM.setMatrixAt(i, _im4); _v10TuftIdx.push(it[4]); });
+        tuf.forEach((it, i) => { _ip.set(it[0], it[1] + 0.48 * it[3], it[2]); _iq.set(0, 0, 0, 1); _is.set(0.46 * it[3], 0.95 * it[3], 0.46 * it[3]); _im4.compose(_ip, _iq, _is); _v10TuftIM.setMatrixAt(i, _im4); _v10TuftIdx.push(it[4]); });
         _v10TuftIM.instanceMatrix.needsUpdate = true; if (_v10TuftIM.computeBoundingSphere) _v10TuftIM.computeBoundingSphere();
         world.add(_v10TuftIM);
       }
