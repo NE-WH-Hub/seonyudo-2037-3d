@@ -699,7 +699,7 @@
   const greenSignTex = v7Canvas(512, 168, (c, w, h) => { c.fillStyle = '#15803d'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#ffffff'; c.font = 'bold 78px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('양화대교', w / 2, h / 2 - 12); c.font = '32px sans-serif'; c.fillText('Yanghwa Br.', w / 2, h - 34); });
   const greenSignFace = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 2.1), new THREE.MeshBasicMaterial({ map: greenSignTex }));
   greenSignFace.position.set(gsx - gs.rx * 2.2 - gs.tx * 0.22, DECK_TOP_Y + 7.2, gsz - gs.rz * 2.2 - gs.tz * 0.22);
-  greenSignFace.rotation.y = Math.atan2(-gs.tx, -gs.tz) + Math.PI; world.add(greenSignFace);
+  greenSignFace.rotation.y = Math.atan2(-gs.tx, -gs.tz); world.add(greenSignFace);
 
   // --- dark-brown farewell sign beside the lower ramp ---
   const ff = slipFrame(0.30);
@@ -1963,6 +1963,7 @@
 
   for (const b of (MAP.buildings||[])) {
     const nm = b.name||''; if (nm.includes('카페테리아')||nm.includes('이야기관')||nm.includes('선유정')||nm.includes('전망대')||nm.includes('방문자 안내소')) continue;   // v8: custom realistic buildings below
+    if (b.pts && b.pts.some(q => q[0] > -236 && q[0] < -158 && q[1] > -156 && q[1] < -86)) continue;   // v8: unnamed OSM polygons on the 선유도전망대 deck block (deck has its own structure)
     const h = Math.max(7, (b.h||7)*1.5);
     addExtrude(b.pts, h, 0.35, new THREE.MeshStandardMaterial({ map: windowTex, roughness: 0.45 }));
     addExtrude(b.pts, 0.8, 0.35+h, new THREE.MeshStandardMaterial({ color: 0xff5e8e, roughness: 0.3 }));
