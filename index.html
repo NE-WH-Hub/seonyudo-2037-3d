@@ -1579,6 +1579,8 @@
   const SPAWN={x:-196,z:-58};
   // GTA Camera: camYaw & camPitch freely rotate by dragging screen!
   const player={x:SPAWN.x,y:0.35,z:SPAWN.z,yaw:0,pitch:-0.06,vx:0,vz:0,speed:0,inVeh:null};
+  // v7 optional quick-preview spawn: append #spawn=x,z to the URL (e.g. #spawn=100,-66 for 한강유람선 선유도선착장)
+  try{ const __hm=/spawn=(-?[\d.]+),(-?[\d.]+)/.exec(location.hash||''); if(__hm){ player.x=Number(__hm[1]); player.z=Number(__hm[2]); player.y=getFloorHeight(player.x,player.z); } }catch{}
   const showToast=(m,d=1.8)=>{ toastEl.textContent=m; toastEl.classList.remove('hidden'); toastTimer=d; };
 
   document.getElementById('homeBtn').onclick=()=>{
