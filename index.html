@@ -426,9 +426,9 @@
   // ---- v14 Zone 5 pre-declared geometry (also read by the v10 embankment shrub scatter so the east 순환로 & 양화검문소 pad stay clear) ----
   //  · V14_LOOP / V14_LOOP_W: 동편 순환 산책로 centreline + half-width per control point (south bridge edge → east tip → north bridge landing)
   //  · V14_CP: 양화검문소 (restrained gray checkpoint) centre / footprint / rotation on the mound beside the bridge east edge
-  const V14_LOOP = [[202.7,207.0],[205.5,203.7],[212.3,206.1],[219.2,208.5],[226.0,210.7],[233.1,212.3],[240.3,212.4],[247.5,211.7],[254.6,210.6],[261.6,208.6],[268.3,205.9],[274.5,202.2],[279.1,196.7],[282.2,190.2],[285.3,183.7],[288.4,177.1],[290.3,170.2],[291.1,163.0],[291.6,155.8],[292.0,148.5],[292.5,141.3],[292.8,135.5],[293.2,130.0],[293.2,125.0],[293.4,120.5],[291.5,116.0],[289.0,112.5],[286.5,108.5],[284.0,104.3],[282.8,100.7]];
-  const V14_LOOP_W = [2.4,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.4,2.1,1.8,1.7,1.7,1.7,1.7,1.6,1.5];
-  const V14_CP = { x: 278.0, z: 127.0, ry: -0.623, w: 8.2, d: 11.0, h: 9.6, floor: 4.44 };
+  const V14_LOOP = [[220.2,208.8],[226.0,210.7],[233.1,212.3],[240.3,212.4],[247.5,211.7],[254.6,210.6],[261.6,208.6],[268.3,205.9],[274.5,202.2],[279.1,196.7],[282.2,190.2],[285.3,183.7],[288.4,177.1],[290.3,170.2],[291.1,163.0],[291.6,155.8],[292.0,148.5],[292.5,141.3],[292.8,135.5],[293.2,130.0],[293.2,125.0],[293.3,120.5],[291.8,116.2],[290.8,115.0]];
+  const V14_LOOP_W = [2.2,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.4,2.1,1.9,1.7,1.6,1.5];
+  const V14_CP = { x: 282.4, z: 134.6, ry: -0.623, w: 7.4, d: 9.6, h: 9.6, floor: 4.44 };
   const v14NearLoop = (x, z) => { let b = 1e9; for (let i = 0; i < V14_LOOP.length - 1; i++) { const a = V14_LOOP[i], c = V14_LOOP[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx+dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) : 0; const d = Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)); if (d < b) b = d; } return b; };
 
   // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
@@ -3214,27 +3214,30 @@
     const B = V14_CP, csB = Math.cos(B.ry), snB = Math.sin(B.ry);
     const wx = (u, v) => B.x + u * csB + v * snB;
     const wz = (u, v) => B.z - u * snB + v * csB;
-    const WALL = 0xd7dad7, WALL2 = 0xc4c9c7, POD = 0x9da19f, SLAB = 0xc9c8c1, GL = 0x2c4a60, BLUE = 0x4d8fc6, ROOF = 0xc3c8c8;
-    // concrete podium / foundation skirt: top 4.30, rooted to y = 1.0 deep into the berm (corner ground 3.3–5.9 → downhill plinth, uphill cut into the slope)
-    T(wx(0, 0), 2.65, wz(0, 0), 9.8, 3.30, 12.0, POD, B.ry);
-    T(wx(0, 0), 4.37, wz(0, 0), 10.0, 0.14, 12.2, SLAB, B.ry);               // pale terrace top 4.30..4.44 (walk level = B.floor)
-    // main block 8.2 × 11.0 × 9.6, 4.44 → 14.04
+    const WALL = 0xd7dad7, WALL2 = 0xc4c9c7, POD = 0x9da19f, PODLO = 0x8b8f8d, SLAB = 0xc9c8c1, GL = 0x2c4a60, BLUE = 0x4d8fc6, ROOF = 0xc3c8c8;
+    // concrete podium / foundation skirt: top 4.30, rooted to y = 0.2 deep into the berm (corner ground 0.78–3.61 → downhill plinth on the loop side, uphill cut into the slope)
+    T(wx(0, 0), 2.25, wz(0, 0), 8.4, 4.10, 10.8, POD, B.ry);
+    T(wx(0, 0), 0.80, wz(0, 0), 8.52, 1.20, 10.92, PODLO, B.ry);            // darker base band 0.2..1.4
+    T(wx(0, 0), 4.37, wz(0, 0), 8.6, 0.14, 11.0, SLAB, B.ry);                // pale terrace top 4.30..4.44 (walk level = B.floor)
+    // podium service windows on the loop-facing east plinth face
+    [-2.2, 1.0].forEach(vc => T(wx(4.22, vc), 3.0, wz(4.22, vc), 0.12, 1.05, 1.7, GL, B.ry));
+    // main block 7.4 × 9.6 × 9.6, 4.44 → 14.04
     T(wx(0, 0), 9.24, wz(0, 0), B.w, B.h, B.d, WALL, B.ry);
     [7.70, 10.90].forEach(yb => T(wx(0, 0), yb, wz(0, 0), B.w + 0.16, 0.18, B.d + 0.16, WALL2, B.ry));   // pale string courses
     // ribbon window bands — east (loop-facing) face
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(4.12, 0), yc, wz(4.12, 0), 0.12, 1.45, 8.4, GL, B.ry));
+    [6.10, 9.30, 12.50].forEach(yc => T(wx(3.74, 0), yc, wz(3.74, 0), 0.12, 1.45, 7.2, GL, B.ry));
     // south face (stairs / south loop arc)
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, 5.52), yc, wz(0, 5.52), 6.6, 1.45, 0.12, GL, B.ry));
-    // north face
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, -5.52), yc, wz(0, -5.52), 6.6, 1.45, 0.12, GL, B.ry));
-    // west face (lower storey cut into the mound toward the bridge)
-    [9.30, 12.50].forEach(yc => T(wx(-4.12, 0), yc, wz(-4.12, 0), 0.12, 1.45, 8.4, GL, B.ry));
+    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, 4.84), yc, wz(0, 4.84), 5.6, 1.45, 0.12, GL, B.ry));
+    // north face (mound side)
+    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, -4.84), yc, wz(0, -4.84), 5.6, 1.45, 0.12, GL, B.ry));
+    // west face (toward the bridge; lower storey cut into the mound)
+    [9.30, 12.50].forEach(yc => T(wx(-3.74, 0), yc, wz(-3.74, 0), 0.12, 1.45, 7.2, GL, B.ry));
     // blue glass stair tower on the SE corner (east + south faces, 4.6 → 13.1)
-    T(wx(4.16, 3.75), 8.85, wz(4.16, 3.75), 0.16, 8.5, 2.1, BLUE, B.ry);
-    T(wx(3.55, 5.56), 8.85, wz(3.55, 5.56), 2.0, 8.5, 0.15, BLUE, B.ry);
+    T(wx(3.78, 3.2), 8.85, wz(3.78, 3.2), 0.16, 8.5, 1.9, BLUE, B.ry);
+    T(wx(3.0, 4.86), 8.85, wz(3.0, 4.86), 1.9, 8.5, 0.15, BLUE, B.ry);
     // entrance door + canopy on the east terrace
-    T(wx(4.18, -1.6), 5.55, wz(4.18, -1.6), 0.14, 2.2, 1.7, 0x384954, B.ry);
-    T(wx(4.95, -1.6), 7.05, wz(4.95, -1.6), 1.7, 0.14, 2.8, SLAB, B.ry);
+    T(wx(3.80, -1.4), 5.55, wz(3.80, -1.4), 0.14, 2.2, 1.6, 0x384954, B.ry);
+    T(wx(4.55, -1.4), 7.05, wz(4.55, -1.4), 1.5, 0.14, 2.6, SLAB, B.ry);
     // flat roof slab + parapet + rooftop unit + blue roof glazing strip
     T(wx(0, 0), 14.20, wz(0, 0), B.w + 0.7, 0.32, B.d + 0.7, ROOF, B.ry);
     const pw = B.w / 2 + 0.27, pd = B.d / 2 + 0.27;
@@ -3242,20 +3245,20 @@
     T(wx(0, -pd), 14.63, wz(0, -pd), B.w + 0.7, 0.55, 0.22, WALL2, B.ry);
     T(wx(pw, 0), 14.63, wz(pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
     T(wx(-pw, 0), 14.63, wz(-pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
-    T(wx(-0.8, 2.4), 15.0, wz(-0.8, 2.4), 2.6, 1.15, 3.2, 0xb3b8b9, B.ry);       // rooftop HVAC / louver unit
-    T(wx(1.6, -2.7), 14.42, wz(1.6, -2.7), 3.6, 0.12, 3.8, 0x4a97cf, B.ry);       // blue roof glazing (19478)
+    T(wx(-0.8, 2.2), 15.0, wz(-0.8, 2.2), 2.4, 1.15, 2.8, 0xb3b8b9, B.ry);       // rooftop HVAC / louver unit
+    T(wx(1.4, -2.4), 14.42, wz(1.4, -2.4), 3.0, 0.12, 3.2, 0x4a97cf, B.ry);       // blue roof glazing (19478)
     // white utility / barrier wall between the building and the bridge (19478 northmerge)
-    T(wx(-6.4, 1.4), 5.6, wz(-6.4, 1.4), 0.42, 4.2, 6.2, 0xdde0dd, B.ry);
+    T(wx(-5.6, 2.8), 5.6, wz(-5.6, 2.8), 0.42, 4.2, 5.0, 0xdde0dd, B.ry);
 
-    // terrace staircase from the loop inner edge up to the east terrace (loop surface ~0.75 → terrace 4.44, 10 risers)
+    // solid terrace staircase from the loop inner edge up to the SW terrace corner (loop surface ~0.40 → terrace 4.44, 12 risers)
     {
-      const A = [291.0, 130.5], Bp = [281.8, 130.3];
+      const A = [289.9, 142.6], Bp = [282.8, 141.4];
       const dx = Bp[0] - A[0], dz = Bp[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
       const ryS = Math.atan2(ux, uz);
-      const y0 = moundMeshY(A[0], A[1]) + 0.045, nSt = 10, run = L / nSt, rise = (B.floor - y0) / nSt;
+      const y0 = moundMeshY(A[0], A[1]) + 0.045, nSt = 12, run = L / nSt, rise = (B.floor - y0) / nSt;
       for (let k = 1; k < nSt; k++) {
         const f = (k - 0.5) / nSt, x = A[0] + dx * f, z = A[1] + dz * f, top = y0 + k * rise;
-        T(x, top - 0.75, z, 2.8, 1.5, run + 0.06, 0xbab9b2, ryS);
+        T(x, (top - 0.2) / 2, z, 2.8, top + 0.2, run + 0.06, 0xbab9b2, ryS);       // box spans y −0.2 → top (solid, never floating)
       }
     }
 
