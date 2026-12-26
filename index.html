@@ -39,6 +39,13 @@
     background: rgba(18, 12, 32, 0.82); padding: 3px 9px; border-radius: 99px;
     border: 1px solid rgba(0, 229, 212, 0.45); width: fit-content;
   }
+  .landmark-pill {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 64px);
+    transform: translateX(-50%); z-index: 12; pointer-events: none;
+    background: rgba(18,12,32,0.82); border: 1px solid rgba(255,190,92,0.55);
+    color: #ffe2a8; font-size: 11.5px; font-weight: 800;
+    padding: 4px 12px; border-radius: 99px; white-space: nowrap;
+  }
   .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
   .icon-btn {
     width: 40px; height: 40px; border-radius: 12px;
@@ -52,6 +59,9 @@
     background: rgba(18,12,32,0.9); border: 1.5px solid var(--teal);
     color: #aefaf2; font-size: 11.5px; font-weight: 800;
     padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+  }
+  .look-zone {
+    position: fixed; inset: 0; z-index: 5; pointer-events: auto; touch-action: none;
   }
   .dpad {
     position: fixed; left: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
@@ -110,7 +120,7 @@
   .subtitle { margin: 6px 0 12px; color: var(--teal); font-size: 12.5px; font-weight: 800; }
   .info-box {
     text-align: left; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,94,142,0.35);
-    border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; font-size: 12px; line-height: 1.65; color: #f1e8f5;
+    border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; font-size: 11.7px; line-height: 1.62; color: #f1e8f5;
   }
   .info-box b { color: #ffcf70; }
   .btn-main {
@@ -133,7 +143,7 @@
   .s-chip { border: 1.5px solid rgba(255,255,255,0.22); background: rgba(18,12,32,0.8); color: #fff; border-radius: 10px; padding: 6px 2px; font-size: 12px; font-weight: 800; cursor: pointer; }
   .s-chip.active { border-color: #ff5e8e; background: rgba(255,94,142,0.32); }
   .toast {
-    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 64px);
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 98px);
     transform: translateX(-50%); z-index: 25;
     background: rgba(18,12,32,0.92); color: #fff; font-size: 12px; font-weight: 800;
     padding: 7px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap;
@@ -143,6 +153,8 @@
 </head>
 <body>
 <div id="glWrap"></div>
+<div id="lookZone" class="look-zone hidden" aria-label="화면 드래그 시점 회전"></div>
+
 <div id="hud" class="hud hidden">
   <div class="hud-top">
     <div class="stat-stack">
@@ -156,6 +168,7 @@
     </div>
   </div>
   <div id="missionBanner" class="mission-banner">📍 목표: 선유도전망대 (계단 2층)</div>
+  <div id="landmarkPill" class="landmark-pill">선유도전망대 앞 · 화면 드래그로 360° 시점 회전</div>
   <div class="dpad" id="dpad" aria-label="원형 방향 패드">
     <div class="dpad-empty"></div><button type="button" class="dpad-btn" data-dir="up">▲</button><div class="dpad-empty"></div>
     <button type="button" class="dpad-btn" data-dir="left">◀</button><div class="dpad-knob"></div><button type="button" class="dpad-btn" data-dir="right">▶</button>
@@ -172,14 +185,15 @@
 
 <div id="titleOverlay" class="overlay">
   <div class="card">
-    <h1 class="logo">2037 <span>선유도</span> 3D</h1>
-    <div class="subtitle">Real WebGL · Three.js · GTA 6 Vice Sunset</div>
+    <h1 class="logo">2037 <span>선유도</span> 3D v2</h1>
+    <div class="subtitle">실제 선유도 랜드마크 학습판 · GTA식 1인칭 시점</div>
     <div class="info-box">
-      <b>크롬·사파리 전용 진짜 Three.js WebGL 3D!</b><br>
-      · <b>실사감 텍스처 + 실시간 그림자</b>: 유리창 그리드 건물, 이중 중앙선 아스팔트 다리, 한식 기와지붕, 다층 수목<br>
-      · <b>차량 구역 완전 분리</b>: 공원 안엔 차량 없음! <b>동쪽 주차장·양화대교</b> 전용<br>
-      · <b>선유도전망대 실제 3D 계단</b>(도보 전용 2층 상승) · <b>건물 내부 3곳 입장</b><br>
-      · 조작: PC <b>WASD/방향키 · E(탑승) · V(시점) · Space(질주)</b> / 모바일 원형 패드
+      <b>웹 학습으로 추가된 실제 선유도공원 시설</b><br>
+      · <b>녹색기둥의 정원</b>: 담쟁이 덮인 높이 5.25m 콘크리트 기둥 열<br>
+      · <b>네 개의 원형공간</b>: 원형극장·환경놀이마당·환경교실 원형 수조 4동<br>
+      · <b>유리 온실 2동</b> · <b>무지개 아치 선유교</b> · <b>수질정화원 계단식 수조</b><br>
+      · <b>GTA식 1인칭·3인칭 카메라</b>: <b>화면 빈 곳 드래그</b>로 360° 시점(yaw·pitch) 회전! 이동 시 <b>캐릭터가 보는 방향으로 바로 화면 회전 &amp; 전진</b><br>
+      · 차량은 <b>동쪽 주차장 · 양화대교 전용</b> (공원 진입 금지)
     </div>
     <button id="startBtn" class="btn-main" type="button">WebGL 3D 입장하기</button>
     <div class="btn-row"><button id="cfgBtnTitle" class="btn-sub" type="button">⚙ 4계절 · 바람 · 설정</button></div>
@@ -226,7 +240,7 @@
     winter: { name: '겨울', icon: '❄️', sky: 0xa6bad0, fog: 0xd0dce8, water: 0x344f6b, grass: 0xdce7f2, trees: [0x7b96ab, 0xd4e3f0, 0x577185], pColor: 0xffffff, slick: 0.48 }
   };
 
-  const DEFAULT_CFG = { season: 'spring', wind: 3, carSpeed: 5 };
+  const DEFAULT_CFG = { season: 'spring', wind: 3, carSpeed: 5, lookSens: 5 };
   let cfg = { ...DEFAULT_CFG };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('sy3d_web_cfg') || '{}')); } catch {}
   const saveCfg = () => { try { localStorage.setItem('sy3d_web_cfg', JSON.stringify(cfg)); } catch {} };
@@ -289,11 +303,11 @@
   document.getElementById('glWrap').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 2400);
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 2600);
   scene.add(new THREE.HemisphereLight(0xffdde8, 0x3b4d5c, 1.05));
   const sun = new THREE.DirectionalLight(0xffd6b0, 1.35);
   sun.position.set(160, 220, 120); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  const sd = 340; sun.shadow.camera.left=-sd; sun.shadow.camera.right=sd; sun.shadow.camera.top=sd; sun.shadow.camera.bottom=-sd;
+  const sd = 360; sun.shadow.camera.left=-sd; sun.shadow.camera.right=sd; sun.shadow.camera.top=sd; sun.shadow.camera.bottom=-sd;
   scene.add(sun);
 
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d6491, roughness: 0.22, metalness: 0.28 });
@@ -323,6 +337,69 @@
   for (const g of (MAP.gardens || [])) {
     addExtrude(g.pts, 0.25, 0.36, new THREE.MeshStandardMaterial({ color: g.kind==='playground'?0xf3dfc1:0x5bb2ca, roughness: 0.6 }));
   }
+
+  // ---- REAL SEONYUDO LANDMARKS FROM WEB RESEARCH ----
+  // 1) 녹색기둥의 정원 (Garden of Green Columns — iconic 5.25m ivy-covered concrete pillars of old reservoir!)
+  const GREEN_COL = { x: 18, z: -26 };
+  (function buildGreenColumns() {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 34), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 }));
+    base.position.set(GREEN_COL.x, 0.52, GREEN_COL.z); base.receiveShadow = true; scene.add(base);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0x7c8b80, roughness: 0.92 });
+    const ivyMat = new THREE.MeshStandardMaterial({ color: 0x3c8f4c, roughness: 0.88 });
+    for (let r = -2; r <= 2; r++) {
+      for (let c = -3; c <= 3; c++) {
+        const px = GREEN_COL.x + c * 6.0, pz = GREEN_COL.z + r * 6.0;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.2, 1.1), colMat);
+        p.position.set(px, 4.6, pz); p.castShadow = true; scene.add(p);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 2.0), colMat);
+        cap.position.set(px, 8.9, pz); scene.add(cap);
+        const ivy = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.2 + ((r+c)&1)*1.4, 1.3), ivyMat);
+        ivy.position.set(px, 2.6, pz); scene.add(ivy);
+      }
+    }
+  })();
+
+  // 2) 네 개의 원형공간 (Four Circular Spaces — amphitheater, eco-playground, classroom, terrace)
+  const CIRCLES = [
+    { x: -118, z: 10, r: 12.5, fill: 0xe7dfd1, rim: 0x94a3b8, water: false }, // 원형극장
+    { x: -90,  z: 22, r: 11.0, fill: 0x67c1d6, rim: 0x94a3b8, water: true  }, // 환경놀이마당
+    { x: -116, z: 42, r: 9.5,  fill: 0xdbe6d5, rim: 0x7d8c82, water: false }, // 환경교실
+    { x: -88,  z: 50, r: 8.5,  fill: 0xe2e8f0, rim: 0x64748b, water: false }  // 원형 쉼터
+  ];
+  for (const cr of CIRCLES) {
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(cr.r, cr.r, 1.8, 24, 1, true), new THREE.MeshStandardMaterial({ color: cr.rim, side: THREE.DoubleSide, roughness: 0.8 }));
+    wall.position.set(cr.x, 1.25, cr.z); scene.add(wall);
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(cr.r - 0.3, cr.r - 0.3, 0.35, 24), new THREE.MeshStandardMaterial({ color: cr.fill, roughness: cr.water ? 0.25 : 0.82 }));
+    floor.position.set(cr.x, 0.55, cr.z); floor.receiveShadow = true; scene.add(floor);
+  }
+
+  // 3) 유리 온실 2동 (Glass Greenhouses)
+  for (const [gx, gz] of [[-12, 34], [8, 34]]) {
+    const gh = new THREE.Mesh(new THREE.BoxGeometry(14, 7.5, 11), new THREE.MeshStandardMaterial({ color: 0xbef2fb, transparent: true, opacity: 0.42, roughness: 0.1 }));
+    gh.position.set(gx, 4.1, gz); scene.add(gh);
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x2e8b57 }));
+    pl.position.set(gx, 2.0, gz); scene.add(pl);
+  }
+
+  // 4) 아치형 선유교 무지개다리 구조물 (iconic France-Korea pedestrian arch!)
+  (function buildSeonyugyoArch() {
+    const archCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-196, 2.0, 22),
+      new THREE.Vector3(-196, 28, 86),
+      new THREE.Vector3(-196, 2.0, 150)
+    );
+    const archMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x00a896, emissiveIntensity: 0.22, roughness: 0.3 });
+    const arch = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 1.35, 8, false), archMat);
+    arch.castShadow = true; scene.add(arch);
+  })();
+
+  // 5) 수질정화원 (Stepped Water Purification Basin)
+  (function buildPurificationBasin() {
+    for (let i = 0; i < 3; i++) {
+      const basin = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7 + i * 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x4ca6be, roughness: 0.2, metalness: 0.15 }));
+      basin.position.set(-50, 0.5 + i * 0.15, -24 + i * 11); basin.receiveShadow = true; scene.add(basin);
+    }
+  })();
 
   // Enterable buildings (verified inside island!)
   const ENTERABLE = [
@@ -360,7 +437,7 @@
     );
   }
 
-  // Observatory + Walkable 3D Stairs (verified inside island!)
+  // Observatory + Walkable 3D Stairs
   const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };
   const STAIR = { x: -196, zStart: -68, zEnd: -88, halfW: 6.0 };
   for (const [ox,oz] of [[-11,-9],[11,-9],[-11,9],[11,9]]) {
@@ -382,7 +459,6 @@
     return 0.35;
   }
 
-  // Remaining textured buildings
   for (const b of (MAP.buildings||[])) {
     const nm = b.name||''; if (nm.includes('카페테리아')||nm.includes('이야기관')||nm.includes('선유정')||nm.includes('전망대')) continue;
     const h = Math.max(7, (b.h||7)*1.5);
@@ -390,7 +466,6 @@
     addExtrude(b.pts, 0.8, 0.35+h, new THREE.MeshStandardMaterial({ color: 0xff5e8e, roughness: 0.3 }));
   }
 
-  // Paths & Bridges
   function addRibbon(pts, w, y, mat) {
     for (let i=0;i<pts.length-1;i++) {
       const [x1,z1]=pts[i], [x2,z2]=pts[i+1], len=Math.hypot(x2-x1,z2-z1); if(len<0.2) continue;
@@ -419,6 +494,7 @@
     let pl=0, tr=0;
     while(pl<cnt && tr<cnt*5){ tr++; const x=mnX+rnd()*(mxX-mnX), z=mnY+rnd()*(mxY-mnY);
       if(!pointInPoly(x,z,pts)||inParking(x,z)) continue;
+      if(Math.abs(x-GREEN_COL.x)<26 && Math.abs(z-GREEN_COL.z)<20) continue;
       if(ENTERABLE.some(b=>Math.abs(x-b.x)<b.w/2+4 && Math.abs(z-b.z)<b.d/2+4)) continue;
       if(Math.abs(x-OBS.x)<OBS.w/2+6 && Math.abs(z-OBS.z)<OBS.d/2+8) continue;
       const g=new THREE.Group(); g.position.set(x,0.35,z);
@@ -474,16 +550,21 @@
     uams.push({g,vx:i%2?-32:34,vz:i%2?-6:8});
   }
 
-  const MISSION_SPOTS = [
+  const LANDMARKS = [
     { name:'선유도전망대 (계단 2층)', x:-196, z:-100 },
-    { name:'카페테리아나루 (내부)', x:-49, z:-109 },
-    { name:'이야기관 (내부)', x:84, z:41 },
-    { name:'선유정 정자 (내부)', x:94, z:-14 },
-    { name:'주차장 (차량 탑승)', x:138, z:42 }
+    { name:'선유교 아치 보행교', x:-196, z:86 },
+    { name:'네 개의 원형공간 (원형극장)', x:-118, z:10 },
+    { name:'수질정화원 (계단식 수조)', x:-50, z:-13 },
+    { name:'카페테리아나루 (내부 입장)', x:-49, z:-109 },
+    { name:'녹색기둥의 정원 (담쟁이 기둥)', x:18, z:-26 },
+    { name:'유리 온실 2동', x:-2, z:34 },
+    { name:'이야기관 (내부 입장)', x:84, z:41 },
+    { name:'선유정 정자 (내부 입장)', x:94, z:-14 },
+    { name:'동쪽 주차장 (차량 전용)', x:138, z:42 }
   ];
   let missionIdx=0;
   const beacon=new THREE.Mesh(new THREE.RingGeometry(7,11,32),new THREE.MeshBasicMaterial({color:0xffbe5c,transparent:true,opacity:0.82,side:THREE.DoubleSide}));
-  beacon.rotation.x=-Math.PI/2; beacon.position.set(MISSION_SPOTS[0].x,OBS.topY+1.1,MISSION_SPOTS[0].z); scene.add(beacon);
+  beacon.rotation.x=-Math.PI/2; beacon.position.set(LANDMARKS[0].x,OBS.topY+1.1,LANDMARKS[0].z); scene.add(beacon);
 
   const pCount=260, pPos=new Float32Array(pCount*3);
   for(let i=0;i<pCount;i++){ pPos[i*3]=(Math.random()-0.5)*700; pPos[i*3+1]=Math.random()*90; pPos[i*3+2]=(Math.random()-0.5)*460; }
@@ -493,13 +574,14 @@
 
   function applySeason(){
     const s=SEASONS[cfg.season];
-    scene.background=new THREE.Color(s.sky); scene.fog=new THREE.Fog(s.fog,230,820);
+    scene.background=new THREE.Color(s.sky); scene.fog=new THREE.Fog(s.fog,250,880);
     waterMat.color.setHex(s.water); grassMat.color.setHex(s.grass); pMat.color.setHex(s.pColor);
     for(let i=0;i<3;i++) treeMats[i].color.setHex(s.trees[i]);
   }
   applySeason();
 
   const hudEl=document.getElementById('hud'), titleOverlay=document.getElementById('titleOverlay');
+  const lookZone=document.getElementById('lookZone'), landmarkPill=document.getElementById('landmarkPill');
   const settingsOverlay=document.getElementById('settingsOverlay'), toastEl=document.getElementById('toast');
   const cashText=document.getElementById('cashText'), envLine=document.getElementById('envLine');
   const missionBanner=document.getElementById('missionBanner'), vehBtn=document.getElementById('vehBtn');
@@ -510,15 +592,20 @@
   try{ cash=Number(localStorage.getItem('sy_web_cash')||0)||0; }catch{}
   const CAM_NAMES=['3인칭 3D','1인칭 뷰','항공 탑다운'];
   const SPAWN={x:-196,z:-58};
-  const player={x:SPAWN.x,y:0.35,z:SPAWN.z,yaw:0,vx:0,vz:0,speed:0,inVeh:null};
+  // GTA Camera: camYaw & camPitch freely rotate by dragging screen!
+  const player={x:SPAWN.x,y:0.35,z:SPAWN.z,yaw:0,pitch:-0.06,vx:0,vz:0,speed:0,inVeh:null};
   const showToast=(m,d=1.8)=>{ toastEl.textContent=m; toastEl.classList.remove('hidden'); toastTimer=d; };
 
   document.getElementById('homeBtn').onclick=()=>{
     player.inVeh=null; playerMesh.visible=(camMode!==1); vehBtn.textContent='탑승'; speedo.classList.add('hidden');
-    player.x=SPAWN.x; player.z=SPAWN.z; player.y=0.35; player.vx=0; player.vz=0; player.yaw=0;
+    player.x=SPAWN.x; player.z=SPAWN.z; player.y=0.35; player.vx=0; player.vz=0; player.yaw=0; player.pitch=-0.06;
     showToast('📍 초기 위치(전망대 계단 앞) 복귀!',1.6);
   };
-  const SLIDERS=[{key:'wind',label:'바람 세기',fmt:v=>`${v}단`},{key:'carSpeed',label:'차량 속도',fmt:v=>`${v}단`}];
+  const SLIDERS=[
+    {key:'wind',label:'바람 세기',fmt:v=>`${v}단`},
+    {key:'carSpeed',label:'차량 속도',fmt:v=>`${v}단`},
+    {key:'lookSens',label:'시점 감도 (드래그)',fmt:v=>`${v}단`}
+  ];
   function renderSettingsUI(){
     document.getElementById('seasonLabel').textContent=SEASONS[cfg.season].name;
     document.querySelectorAll('.s-chip').forEach(b=>{ b.classList.toggle('active',b.dataset.s===cfg.season); b.onclick=()=>{cfg.season=b.dataset.s;saveCfg();applySeason();renderSettingsUI();}; });
@@ -536,7 +623,28 @@
   document.getElementById('cfgBtnHud').onclick=openCfg;
   document.getElementById('closeCfgBtn').onclick=closeCfg;
   document.getElementById('resetCfgBtn').onclick=()=>{cfg={...DEFAULT_CFG};saveCfg();applySeason();renderSettingsUI();};
-  document.getElementById('startBtn').onclick=()=>{ mode='play'; titleOverlay.classList.add('hidden'); hudEl.classList.remove('hidden'); showToast('앞쪽 3D 계단으로 2층 전망대에 올라가 보세요!',2.8); };
+  document.getElementById('startBtn').onclick=()=>{
+    mode='play'; titleOverlay.classList.add('hidden'); hudEl.classList.remove('hidden'); lookZone.classList.remove('hidden');
+    showToast('화면 빈 곳 드래그로 GTA처럼 360° 시점 회전!',2.8);
+  };
+
+  // GTA-style Look Drag (works on touch AND mouse!)
+  let lookActive=false, lastX=0, lastY=0;
+  function onLookStart(x,y){ lookActive=true; lastX=x; lastY=y; }
+  function onLookMove(x,y){
+    if(!lookActive||mode!=='play')return;
+    const sens = 0.0024 + cfg.lookSens * 0.0009;
+    player.yaw += (x - lastX) * sens;
+    player.pitch = Math.max(-0.85, Math.min(0.65, player.pitch - (y - lastY) * sens));
+    lastX = x; lastY = y;
+  }
+  function onLookEnd(){ lookActive=false; }
+  lookZone.addEventListener('touchstart',e=>{if(e.touches[0])onLookStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  lookZone.addEventListener('touchmove',e=>{if(e.touches[0])onLookMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  lookZone.addEventListener('touchend',onLookEnd,{passive:true});
+  lookZone.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')onLookStart(e.clientX,e.clientY);});
+  window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')onLookMove(e.clientX,e.clientY);});
+  window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')onLookEnd();});
 
   const keys=new Set();
   window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys.add(k);if(k==='e'||k==='f')toggleVeh();if(k==='v')cycleCam();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
@@ -578,7 +686,7 @@
     [...PLAY_BRIDGE_PED,...PLAY_BRIDGE_CAR].forEach(i=>{const b=MAP.bridges[i];if(!b)return;mctx.beginPath();b.pts.forEach((p,k)=>k?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1])));mctx.strokeStyle='#94a3b8';mctx.lineWidth=b.hw==='primary'?5:3;mctx.stroke();});
     if(MAP.seonyudo_outline){mctx.beginPath();MAP.seonyudo_outline.pts.forEach((p,i)=>i?mctx.lineTo(mx(p[0]),my(p[1])):mctx.moveTo(mx(p[0]),my(p[1])));mctx.closePath();mctx.fillStyle='#74b565';mctx.fill();}
     mctx.fillStyle='#3b424a'; mctx.fillRect(mx(PARKING_LOT.minX),my(PARKING_LOT.minZ),mx(PARKING_LOT.maxX)-mx(PARKING_LOT.minX),my(PARKING_LOT.maxZ)-my(PARKING_LOT.minZ));
-    const ms=MISSION_SPOTS[missionIdx]; mctx.strokeStyle='#ffbe5c'; mctx.lineWidth=3;
+    const ms=LANDMARKS[missionIdx]; mctx.strokeStyle='#ffbe5c'; mctx.lineWidth=3;
     mctx.beginPath(); mctx.moveTo(mx(player.x),my(player.z)); mctx.lineTo(mx(ms.x),my(ms.z)); mctx.stroke();
     mctx.fillStyle='#ffbe5c'; mctx.beginPath(); mctx.arc(mx(ms.x),my(ms.z),7,0,Math.PI*2); mctx.fill();
     mctx.fillStyle='#ff5e8e'; mctx.strokeStyle='#fff'; mctx.lineWidth=2.5;
@@ -599,25 +707,33 @@
     beacon.scale.setScalar(1+Math.sin(time*4)*0.14);
 
     if(mode==='play'){
-      let fwd=0, turn=0;
+      let fwd=0, strafe=0;
       if(keys.has('arrowup')||keys.has('w')||dpadState.up)fwd+=1;
       if(keys.has('arrowdown')||keys.has('s')||dpadState.down)fwd-=1;
-      if(keys.has('arrowleft')||keys.has('a')||dpadState.left)turn-=1;
-      if(keys.has('arrowright')||keys.has('d')||dpadState.right)turn+=1;
+      if(keys.has('arrowleft')||keys.has('a')||dpadState.left)strafe-=1;
+      if(keys.has('arrowright')||keys.has('d')||dpadState.right)strafe+=1;
       const boost=(boostDown||keys.has(' '))?1.5:1.0;
 
-      if(camMode===1||player.inVeh){
-        player.yaw+=turn*(player.inVeh?2.3:2.5)*dt;
-        const fx=Math.sin(player.yaw), fz=-Math.cos(player.yaw);
-        const maxS=(player.inVeh?player.inVeh.maxSpd*(0.7+cfg.carSpeed*0.06):27)*boost;
-        const grip=7.5*SEASONS[cfg.season].slick;
-        player.vx+=(fx*fwd*maxS-player.vx)*Math.min(1,grip*dt);
-        player.vz+=(fz*fwd*maxS-player.vz)*Math.min(1,grip*dt);
+      // GTA Camera-Relative Movement: character ALWAYS faces & walks where the camera looks!
+      const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+      const rx = Math.cos(player.yaw), rz = Math.sin(player.yaw);
+      if(player.inVeh){
+        player.yaw += strafe * 2.2 * dt;
+        const maxS = player.inVeh.maxSpd * (0.7 + cfg.carSpeed * 0.06) * boost;
+        const grip = 7.5 * SEASONS[cfg.season].slick;
+        player.vx += (Math.sin(player.yaw)*fwd*maxS - player.vx) * Math.min(1, grip*dt);
+        player.vz += (-Math.cos(player.yaw)*fwd*maxS - player.vz) * Math.min(1, grip*dt);
       } else {
-        const maxS=27*boost, len=Math.hypot(turn,fwd)||1;
-        if(turn||fwd){player.vx=(turn/len)*maxS;player.vz=(-fwd/len)*maxS;player.yaw=Math.atan2(player.vx,-player.vz);}
-        else{player.vx*=0.8;player.vz*=0.8;}
+        const maxS = 28 * boost;
+        // On foot: in 1st-person, A/D strafes left/right while screen faces look direction; in 3rd-person, turning slightly rotates view with you!
+        if(camMode===0 && !lookActive && strafe!==0) player.yaw += strafe * 1.45 * dt;
+        const mx = fx * fwd + rx * strafe;
+        const mz = fz * fwd + rz * strafe;
+        const len = Math.hypot(mx, mz) || 1;
+        if(mx||mz){ player.vx=(mx/len)*maxS; player.vz=(mz/len)*maxS; }
+        else { player.vx*=0.8; player.vz*=0.8; }
       }
+
       let nx=player.x+player.vx*dt, nz=player.z+player.vz*dt, hit=false;
       if(!canMove(nx,nz)){hit=true;if(canMove(nx,player.z))nz=player.z;else if(canMove(player.x,nz))nx=player.x;else{nx=player.x;nz=player.z;}}
       player.x=nx; player.z=nz; player.y=player.inVeh?0.55:getFloorHeight(player.x,player.z); player.speed=Math.hypot(player.vx,player.vz);
@@ -625,18 +741,37 @@
       if(player.inVeh){player.inVeh.x=player.x;player.inVeh.z=player.z;player.inVeh.ang=player.yaw;player.inVeh.mesh.position.set(player.x,player.y,player.z);player.inVeh.mesh.rotation.y=-player.yaw+Math.PI;speedo.textContent=`${Math.round(player.speed*1.9)} km/h`;}
       else{const bob=player.speed>2?Math.abs(Math.sin(time*12))*0.55:0;playerMesh.position.set(player.x,player.y+bob,player.z);playerMesh.rotation.y=-player.yaw+Math.PI;}
       for(const n of npcs){const x2=n.x+Math.cos(n.a)*n.sp*dt,z2=n.z+Math.sin(n.a)*n.sp*dt;if(isPlayableForFoot(x2,z2)&&!hitsWall(x2,z2)){n.x=x2;n.z=z2;}else n.a+=2.0;n.mesh.position.set(n.x,getFloorHeight(n.x,n.z),n.z);n.mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));}
-      const ms=MISSION_SPOTS[missionIdx];
-      if(Math.hypot(player.x-ms.x,player.z-ms.z)<16){const r=150000+missionIdx*50000;cash+=r;try{localStorage.setItem('sy_web_cash',String(cash));}catch{}missionIdx=(missionIdx+1)%MISSION_SPOTS.length;const nm=MISSION_SPOTS[missionIdx];beacon.position.set(nm.x,getFloorHeight(nm.x,nm.z)+1.1,nm.z);showToast(`🎉 ${ms.name} 도착! +₩${r.toLocaleString()}`,2.2);}
+
+      // Nearest landmark indicator
+      let near = LANDMARKS[0], nd = 1e9;
+      for(const lm of LANDMARKS){ const d=Math.hypot(player.x-lm.x,player.z-lm.z); if(d<nd){nd=d;near=lm;} }
+      landmarkPill.textContent = nd < 55 ? `📍 현재 주변: ${near.name}` : '화면 드래그로 360° 시점 회전';
+
+      const ms=LANDMARKS[missionIdx];
+      if(Math.hypot(player.x-ms.x,player.z-ms.z)<16){const r=150000+missionIdx*40000;cash+=r;try{localStorage.setItem('sy_web_cash',String(cash));}catch{}missionIdx=(missionIdx+1)%LANDMARKS.length;const nm=LANDMARKS[missionIdx];beacon.position.set(nm.x,getFloorHeight(nm.x,nm.z)+1.1,nm.z);showToast(`🎉 ${ms.name} 도착! +₩${r.toLocaleString()}`,2.2);}
       cashText.textContent=`₩${cash.toLocaleString()}`;
       envLine.textContent=`2037 · ${CAM_NAMES[camMode]} · ${SEASONS[cfg.season].icon} ${SEASONS[cfg.season].name} · 바람 ${cfg.wind}단`;
-      missionBanner.textContent=`📍 목표: ${MISSION_SPOTS[missionIdx].name}`;
+      missionBanner.textContent=`📍 목표: ${LANDMARKS[missionIdx].name}`;
       drawMinimap();
     }
 
-    if(mode==='title'){const a=time*0.18;camera.position.set(-196+Math.sin(a)*130,78,-70+Math.cos(a)*130);camera.lookAt(-196,8,-96);}
-    else if(camMode===0){camera.position.set(player.x,player.y+38,player.z+62);camera.lookAt(player.x,player.y+4,player.z);}
-    else if(camMode===1){const ey=player.y+(player.inVeh?5.6:6.2);camera.position.set(player.x,ey,player.z);camera.lookAt(player.x+Math.sin(player.yaw)*45,ey-1.0,player.z-Math.cos(player.yaw)*45);}
-    else{camera.position.set(player.x,player.y+155,player.z+22);camera.lookAt(player.x,player.y,player.z);}
+    // GTA 3-Mode Camera
+    const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    if(mode==='title'){
+      const a=time*0.16; camera.position.set(-10+Math.sin(a)*195,92,10+Math.cos(a)*195); camera.lookAt(-30,6,-20);
+    } else if(camMode===0){
+      // 3rd-person orbit chase behind player facing look direction!
+      const dist=44, elev=18 - player.pitch * 26;
+      camera.position.set(player.x - fx*dist, player.y + elev, player.z - fz*dist);
+      camera.lookAt(player.x + fx*12, player.y + 4.5 + player.pitch*8, player.z + fz*12);
+    } else if(camMode===1){
+      // True GTA 1st-person: exact eye height & full yaw/pitch look!
+      const ey=player.y+(player.inVeh?5.6:6.2);
+      camera.position.set(player.x, ey, player.z);
+      camera.lookAt(player.x + fx*45*Math.cos(player.pitch), ey + Math.sin(player.pitch)*45, player.z + fz*45*Math.cos(player.pitch));
+    } else {
+      camera.position.set(player.x, player.y+155, player.z+22); camera.lookAt(player.x, player.y, player.z);
+    }
     renderer.render(scene,camera);
   }
   requestAnimationFrame(animate);
