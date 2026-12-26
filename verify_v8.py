@@ -586,7 +586,7 @@ v7_features = [
     ('pylon: white-and-red banded lattice steel', 'steelRed' in html and '"redLevels":[2,5,6]' in html and '0xd03a2f' in html),
     ('pylon: red top cross-arm + red spike tip', 'fi===2?steelRed:steel' in html and 'new THREE.CylinderGeometry(0.05,0.1,3.2,5), steelRed' in html),
     ('minimap v7 zones', 'v7Dot' in html),
-    ('title overlay v8', '3D v8' in html),
+    ('title overlay v9', '3D v9' in html),
 ]
 for nm, ok in v7_features:
     chk('F2 v7 feature: ' + nm, ok)
@@ -607,7 +607,7 @@ chk('G2 WORLD_SCALE const == 3.0 (>= 2.5)', ('const WORLD_SCALE = 3.0;' in html)
 chk('G3 WS alias + scaled world group added to scene', ('const WS = WORLD_SCALE;' in html) and ('world.name = \'v8world\'; world.scale.setScalar(WORLD_SCALE); scene.add(world);' in html))
 chk('G4 camera.far scaled by WORLD_SCALE', 'new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 2600 * WORLD_SCALE)' in html)
 chk('G5 sun + shadow frustum scaled by WORLD_SCALE', 'sun.position.set(160 * WORLD_SCALE, 220 * WORLD_SCALE, 120 * WORLD_SCALE)' in html and 'const sd = 360 * WORLD_SCALE;' in html)
-chk('G6 fog near/far scaled by WS', 'new THREE.Fog(s.fog,250*WS,880*WS)' in html)
+chk('G6 FogExp2 density & tint from unified SEASONS preset (v9)', 'new THREE.FogExp2(s.fog, s.fogDensity)' in html and 'fogDensity:' in html)
 mp = re.search(r'  function makePerson\(col\) \{.*?\n  \}\n', js, re.S)
 mp_src = mp.group(0) if mp else ''
 v7_makePerson = """  function makePerson(col) {
@@ -630,7 +630,7 @@ chk('G13 camera uses world-scaled player position', 'const px = player.x * WS, p
 chk('G14 title orbit camera scaled', '(-10+Math.sin(a)*195)*WS' in html)
 chk('G15 top-down camera scaled', 'camera.position.set(px, py+155*WS, pz+22*WS)' in html)
 chk('G16 beacon + particles + UAM scaled', 'beacon.position.set(LANDMARKS[0].x*WS' in html and '700*WS' in html and '(-280+i*180)*WS' in html)
-chk('G17 only 10 scene.add calls remain (lights, world, player, vehicles, traffic, npcs, uams, beacon, points)', html.count('scene.add(') == 10)
+chk('G17 only 11 scene.add calls remain (lights + v9 season ambient, world, player, vehicles, traffic, npcs, uams, beacon, points)', html.count('scene.add(') == 11)
 chk('G18 8-lane params: roadW 14 · 4 lanes · 3.5 m', V8D.get('roadW') == 14.0 and V8D.get('lanes') == 4 and V8D.get('laneW') == 3.5)
 chk('G19 blue bus lane = inner lane offset −5.25', V8D.get('busLane') == -5.25)
 chk('G20 4-lane roadTex blue bus-lane stripe', "g.fillStyle='#2f86e0'" in html and 'blue bus-only lane boundary' in html)
@@ -743,7 +743,7 @@ chk('G81 tank grid 4 cols × 3 rows', V8D['purify']['cols'] == 4 and V8D['purify
 chk('G82 weathered gray concrete rim walls + dark-green water', 'color: 0xa7ada7' in html and 'color: 0x2f5f4a' in html)
 chk('G83 alternating lily-pad (수련) / tall reed cells', '(r + c) % 2 === 0' in html and 'lilyMat' in html and 'reedMat' in html)
 chk('G84 elevated wood-plank boardwalks + brown round top rail + silver posts + cables', 'boardMat' in html and 'railOn' in html and 'railWood, 7' in html and 'cableMat' in html)
-chk('G85 stepped concrete weir / spillway from tanks', 'stepped concrete weir' in html and 'step.rotation.y = rotY + Math.PI / 2' in html)
+chk('G85 stepped concrete weir / spillway from tanks', 'stepped concrete weir' in html and 'rotY + Math.PI / 2' in html and 'instBox((xa + xb) / 2, 0.94' in html)
 chk('G86 gardens loop skips 수질정화원 polygon', "g.name.includes('수질정화원')) continue;" in html)
 chk('G87 old misplaced basin removed', 'buildPurificationBasin' not in html)
 chk('G88 cobblestone basin builder + cobble texture', 'buildEnvStreamBasinV8' in html and 'cobbleTex' in html)

@@ -18,6 +18,18 @@ V3.prototype.normalize=function(){ var l=this.length()||1; this.x/=l; this.y/=l;
 V3.prototype.lerp=function(v,t){ this.x+=(v.x-this.x)*t; this.y+=(v.y-this.y)*t; this.z+=(v.z-this.z)*t; return this; };
 V3.prototype.applyMatrix4=function(){ return this; };
 V3.prototype.setFromMatrixPosition=function(){ return this; };
+V3.prototype.crossVectors=function(a,b){ this.x=a.y*b.z-a.z*b.y; this.y=a.z*b.x-a.x*b.z; this.z=a.x*b.y-a.y*b.x; return this; };
+V3.prototype.applyQuaternion=function(){ return this; };
+V3.prototype.applyAxisAngle=function(){ return this; };
+V3.prototype.setFromMatrixColumn=function(){ return this; };
+
+function Matrix4(){ this.elements=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+Matrix4.prototype.compose=function(){ return this; };
+Matrix4.prototype.makeBasis=function(){ return this; };
+Matrix4.prototype.identity=function(){ return this; };
+Matrix4.prototype.makeRotationY=function(){ return this; };
+Matrix4.prototype.invert=function(){ return this; };
+Matrix4.prototype.copy=function(){ return this; };
 
 function Eul(){ this.x=0; this.y=0; this.z=0; }
 Eul.prototype.set=function(x,y,z){ this.x=x; this.y=y; this.z=z; return this; };
@@ -26,6 +38,12 @@ function Quat(){ this.x=0; this.y=0; this.z=0; this.w=1; }
 Quat.prototype.setFromUnitVectors=function(a,b){ this.w = (a.x*b.x+a.y*b.y+a.z*b.z); return this; };
 Quat.prototype.copy=function(q){ this.x=q.x; this.y=q.y; this.z=q.z; this.w=q.w; return this; };
 Quat.prototype.setFromAxisAngle=function(){ return this; };
+Quat.prototype.set=function(x,y,z,w){ this.x=x; this.y=y; this.z=z; this.w=w; return this; };
+Quat.prototype.setFromRotationMatrix=function(){ return this; };
+Quat.prototype.setFromEuler=function(){ return this; };
+Quat.prototype.premultiply=function(){ return this; };
+Quat.prototype.multiply=function(){ return this; };
+Quat.prototype.slerp=function(){ return this; }; 
 
 function Obj3D(){
   this.position=new V3(); this.rotation=new Eul(); this.quaternion=new Quat(); this.scale=new V3(1,1,1);
@@ -51,6 +69,15 @@ Mesh.prototype.clone=function(){ var m=new Mesh(this.geometry,this.material); m.
 function Group(){ Obj3D.call(this); this.isGroup=true; }
 Group.prototype=Object.create(Obj3D.prototype); Group.prototype.constructor=Group;
 
+function InstancedMesh(geo,mat,count){ Mesh.call(this,geo,mat); this.isInstancedMesh=true; this.count=count||0; this.instanceMatrix={ array:new Float32Array(Math.max(1,count||0)*16), needsUpdate:false }; this.instanceColor=null; this.boundingSphere=null; }
+InstancedMesh.prototype=Object.create(Mesh.prototype); InstancedMesh.prototype.constructor=InstancedMesh;
+InstancedMesh.prototype.setMatrixAt=function(){ return this; };
+InstancedMesh.prototype.setColorAt=function(){ return this; };
+InstancedMesh.prototype.getMatrixAt=function(){ return this; };
+InstancedMesh.prototype.computeBoundingSphere=function(){ return this; };
+InstancedMesh.prototype.computeBoundingBox=function(){ return this; };
+InstancedMesh.prototype.dispose=function(){};
+
 function Geo(){ this.attributes={}; this.type='Geometry'; }
 Geo.prototype.rotateX=function(){ return this; }; Geo.prototype.rotateY=function(){ return this; }; Geo.prototype.rotateZ=function(){ return this; };
 Geo.prototype.scale=function(){ return this; }; Geo.prototype.translate=function(){ return this; }; Geo.prototype.center=function(){ return this; };
@@ -58,6 +85,9 @@ Geo.prototype.setAttribute=function(k,v){ this.attributes[k]=v; return this; };
 Geo.prototype.setIndex=function(){ return this; };
 Geo.prototype.computeVertexNormals=function(){ return this; };
 Geo.prototype.clone=function(){ return new Geo(); };
+Geo.prototype.dispose=function(){};
+Geo.prototype.computeBoundingSphere=function(){ return this; };
+Geo.prototype.computeBoundingBox=function(){ return this; };
 function BoxGeometry(){ Geo.call(this); } BoxGeometry.prototype=Object.create(Geo.prototype);
 function CylinderGeometry(){ Geo.call(this); } CylinderGeometry.prototype=Object.create(Geo.prototype);
 function ConeGeometry(){ Geo.call(this); } ConeGeometry.prototype=Object.create(Geo.prototype);
@@ -84,6 +114,7 @@ Mat.prototype.dispose=function(){};
 
 function Tex(){ this.wrapS=0; this.wrapT=0; this.repeat={set:function(){}}; this.anisotropy=1; this.needsUpdate=true; this.image={}; }
 Tex.prototype.clone=function(){ return new Tex(); };
+Tex.prototype.dispose=function(){};
 
 function Curve3(){}
 function Col(hex){ this.hex=hex||0; }
@@ -98,12 +129,13 @@ var THREE = {
   DodecahedronGeometry:DodecahedronGeometry, TorusGeometry:TorusGeometry, PlaneGeometry:PlaneGeometry, TubeGeometry:TubeGeometry,
   Float32BufferAttribute:BufferAttribute, ExtrudeGeometry:ExtrudeGeometry, CircleGeometry:CircleGeometry, RingGeometry:RingGeometry, BufferGeometry:BufferGeometry, BufferAttribute:BufferAttribute,
   Shape:Shape, MeshStandardMaterial:Mat, MeshBasicMaterial:Mat, MeshPhongMaterial:Mat, MeshLambertMaterial:Mat, PointsMaterial:Mat,
+  InstancedMesh:InstancedMesh, Matrix4:Matrix4, FogExp2:function(c,d){ this.color=new Col(c); this.density=d; this.near=0; this.far=0; },
   CanvasTexture:function(c){ Tex.call(this); this.image=c; }, Texture:Tex,
   Color:Col, Fog:function(c,n,f){ this.color=new Col(c); this.near=n; this.far=f; },
   Scene:function(){ Obj3D.call(this); this.background=null; this.fog=null; }, PerspectiveCamera:function(f,a,n,fa){ Obj3D.call(this); this.fov=f; this.aspect=a; this.near=n; this.far=fa; this.updateProjectionMatrix=function(){}; },
-  WebGLRenderer:function(){ this.domElement={ style:{}, addEventListener:function(){} }; this.shadowMap={ enabled:false, type:0 }; this.setPixelRatio=function(){}; this.setSize=function(){}; this.render=function(){}; },
-  HemisphereLight:function(){ Obj3D.call(this); }, DirectionalLight:function(){ Obj3D.call(this); this.shadow={ mapSize:new V3(), camera:{ left:0,right:0,top:0,bottom:0,near:0,far:0 } }; },
-  PointLight:function(){ Obj3D.call(this); }, AmbientLight:function(){ Obj3D.call(this); },
+  WebGLRenderer:function(){ this.domElement={ style:{}, addEventListener:function(){} }; this.shadowMap={ enabled:false, type:0 }; this.setPixelRatio=function(){}; this.setSize=function(){}; this.render=function(){}; this.dispose=function(){}; this.info={ render:{ calls:0, triangles:0 }, memory:{ geometries:0, textures:0 } }; },
+  HemisphereLight:function(){ Obj3D.call(this); this.color=new Col(0); this.groundColor=new Col(0); this.intensity=1; }, DirectionalLight:function(){ Obj3D.call(this); this.shadow={ mapSize:new V3(), camera:{ left:0,right:0,top:0,bottom:0,near:0,far:0 } }; this.color=new Col(0); this.groundColor=new Col(0); this.intensity=1; this.target=new Obj3D(); },
+  PointLight:function(){ Obj3D.call(this); this.color=new Col(0); this.intensity=1; }, AmbientLight:function(){ Obj3D.call(this); this.color=new Col(0); this.intensity=1; },
   QuadraticBezierCurve3:Curve3, CatmullRomCurve3:Curve3, CubicBezierCurve3:Curve3, LineCurve3:Curve3,
   RepeatWrapping:1000, ClampToEdgeWrapping:1001, DoubleSide:2, FrontSide:0, BackSide:1, PCFSoftShadowMap:2, PCFShadowMap:1, BasicShadowMap:0,
   sRGBEncoding:3001, LinearEncoding:3000, MathUtils:{ clamp:function(v,a,b){ return Math.max(a,Math.min(b,v)); }, lerp:function(a,b,t){ return a+(b-a)*t; }, degToRad:function(d){ return d*Math.PI/180; } }
