@@ -991,7 +991,7 @@
     walkTex.wrapS = THREE.RepeatWrapping; walkTex.wrapT = THREE.ClampToEdgeWrapping;
     const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.94 });
     const ripTex = v7Canvas(256, 256, (c, w, h) => {
-      c.fillStyle = '#8f897c'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#7f796d'; c.fillRect(0, 0, w, h);
       for (let k = 0; k < 520; k++) {
         const x = (k * 61) % w, y = (k * 97) % h, r = 3 + (k * 7) % 11;
         c.fillStyle = (k % 3 === 0) ? 'rgba(52,48,42,0.35)' : ((k % 3 === 1) ? 'rgba(176,168,150,0.32)' : 'rgba(110,104,90,0.30)');
@@ -1029,7 +1029,7 @@
     while (shr.length < 820 && guard++ < 80000) {
       const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.55) continue;
       const t = 0.10 + rnd() * 0.86, p = bankPt(si, t);
-      shr.push([p[0], p[1], p[2], 0.42 + rnd() * 0.72, Math.floor(rnd() * 3), rnd() * 6.283]);
+      shr.push([p[0], p[1], p[2], 0.38 + rnd() * 0.58, Math.floor(rnd() * 3), rnd() * 6.283]);
     }
     if (shr.length) {
       const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
@@ -1040,10 +1040,15 @@
       world.add(_v11ShrubIM);
     }
     const tuf = []; guard = 0;
-    while (tuf.length < 1450 && guard++ < 120000) {
+    while (tuf.length < 1500 && guard++ < 140000) {
       const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.5) continue;
-      const p = rnd() < 0.62 ? bankPt(si, 0.50 + rnd() * 0.50) : ripPt(si, 0.06 + rnd() * 0.72);
-      tuf.push([p[0], p[1], p[2], 0.34 + rnd() * 0.5, 0.8 + rnd() * 0.85, Math.floor(rnd() * 3)]);
+      if (rnd() < 0.68) {   // lush low grass tufts on the bank slope → bush / tuft palettes (green / pale grass)
+        const p = bankPt(si, 0.46 + rnd() * 0.52);
+        tuf.push([p[0], p[1], p[2], 0.22 + rnd() * 0.22, 0.42 + rnd() * 0.5, rnd() < 0.14 ? 6 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
+      } else {              // riparian reeds on the outer rock fringe → reed palette with some green
+        const p = ripPt(si, 0.20 + rnd() * 0.62);
+        tuf.push([p[0], p[1], p[2], 0.24 + rnd() * 0.22, 0.7 + rnd() * 0.65, rnd() < 0.72 ? 3 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
+      }
     }
     if (tuf.length) {
       const tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
@@ -1054,10 +1059,10 @@
       world.add(_v11TuftIM);
     }
     const rks = []; guard = 0;
-    while (rks.length < 360 && guard++ < 50000) {
+    while (rks.length < 320 && guard++ < 50000) {
       const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.5) continue;
       const p = rnd() < 0.5 ? bankPt(si, 0.30 + rnd() * 0.68) : ripPt(si, 0.04 + rnd() * 0.78);
-      rks.push([p[0], p[1], p[2], 0.20 + rnd() * 0.42, Math.floor(rnd() * V11_ROCK_COLS.length), rnd() * 6.283]);
+      rks.push([p[0], p[1], p[2], 0.18 + rnd() * 0.34, Math.floor(rnd() * V11_ROCK_COLS.length), rnd() * 6.283]);
     }
     if (rks.length) {
       const rm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
@@ -3247,7 +3252,7 @@
     const c = new THREE.Color();
     if (_v11BankMat) _v11BankMat.color.setHex(SEASONS[cfg.season].grass);   // bank earth texture is neutral; grass tint carries the season
     if (_v11ShrubIM) { for (let i = 0; i < _v11ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v11ShrubIdx[i], 0x6fa94f)); _v11ShrubIM.setColorAt(i, c); } if (_v11ShrubIM.instanceColor) _v11ShrubIM.instanceColor.needsUpdate = true; }
-    if (_v11TuftIM) { for (let i = 0; i < _v11TuftIdx.length; i++) { c.setHex(_hexOr('reed', _v11TuftIdx[i], 0x7fae57)); _v11TuftIM.setColorAt(i, c); } if (_v11TuftIM.instanceColor) _v11TuftIM.instanceColor.needsUpdate = true; }
+    if (_v11TuftIM) { for (let i = 0; i < _v11TuftIdx.length; i++) { const v = _v11TuftIdx[i]; c.setHex(v < 3 ? _hexOr('bush', v, 0x6fa94f) : (v < 6 ? _hexOr('reed', v - 3, 0x7fae57) : _hexOr('tuft', v - 6, 0xd8cf9a))); _v11TuftIM.setColorAt(i, c); } if (_v11TuftIM.instanceColor) _v11TuftIM.instanceColor.needsUpdate = true; }
     if (_v11RockIM) { for (let i = 0; i < _v11RockIdx.length; i++) { c.setHex(V11_ROCK_COLS[_v11RockIdx[i] % V11_ROCK_COLS.length]); _v11RockIM.setColorAt(i, c); } if (_v11RockIM.instanceColor) _v11RockIM.instanceColor.needsUpdate = true; }
   }
   flushInstances(); flushFoliage();   // v9: collapse all queued instanced props + foliage into a handful of draws
