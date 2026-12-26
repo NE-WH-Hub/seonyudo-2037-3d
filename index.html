@@ -1455,6 +1455,7 @@
   });
   for (const g of (MAP.gardens || [])) {
     if (g.name && g.name.includes('수질정화원')) continue;   // v8: real concrete tank grid (buildPurificationGardenV8)
+    if (g.name && g.name.includes('수생식물원')) continue;   // v13: flush 시간의정원/수생식물원 concrete grid garden (buildCentralHeritageV13, photo 19487)
     addExtrude(g.pts, 0.25, 0.36, new THREE.MeshStandardMaterial({ color: g.kind==='playground'?0xf3dfc1:0x5bb2ca, roughness: 0.6 }));
   }
 
@@ -2196,6 +2197,8 @@
     if (b.heritage) {
       const r1 = new THREE.Mesh(new THREE.BoxGeometry(b.w+5,1.8,b.d+5), new THREE.MeshStandardMaterial({ map: roofTileTex })); r1.position.y=b.h+0.9; r1.castShadow=true; g.add(r1);
       const r2 = new THREE.Mesh(new THREE.BoxGeometry(b.w*0.7,1.6,b.d*0.7), new THREE.MeshStandardMaterial({ map: roofTileTex })); r2.position.y=b.h+2.4; g.add(r2);
+    } else if (b.name === '이야기관') {
+      // v13: 이야기관 — flat pale-blue metal roof + 4 PV arrays + east service strip are built in buildStoryHallV7 (photo 19489); no generic white/pink roof slab
     } else {
       const rf = new THREE.Mesh(new THREE.BoxGeometry(b.w+2,1.2,b.d+2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); rf.position.y=b.h+0.6; rf.castShadow=true; g.add(rf);
       const tr = new THREE.Mesh(new THREE.BoxGeometry(b.w+2.4,0.35,b.d+2.4), new THREE.MeshBasicMaterial({ color: 0xff5e8e })); tr.position.y=b.h+1.2; g.add(tr);
@@ -2242,12 +2245,17 @@
     // upper dark-wood slat terrace band + rooftop angled solar-panel canopy
     const slatMat=new THREE.MeshStandardMaterial({ color:0x40342b, roughness:0.85 });
     const terr=new THREE.Mesh(new THREE.BoxGeometry(12,2.7,0.5), slatMat); terr.position.set(6.5,SB.h-1.6,SB.d/2-0.4); g.add(terr);
-    const sol=new THREE.Mesh(new THREE.BoxGeometry(11,0.16,4.0), new THREE.MeshStandardMaterial({ color:0x1d3f66, roughness:0.3, metalness:0.4 })); sol.position.set(6.5,SB.h+1.15,-1.2); sol.rotation.x=-0.26; sol.castShadow=true; g.add(sol);
-    for(let k=0;k<4;k++){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.5,0.14), frameMat); leg.position.set(1.6+k*3.3,SB.h+0.6,-1.2); g.add(leg); }
-    // warm clay-brick paved plaza directly in front of the entrance
+    // v13: 이야기관 flat pale-blue metal roof (19489) — seams run N–S, sits flush on the brick walls (top world 11.64 m) and replaces the generic slab
+    const roofTex=v7Canvas(512,512,(c,w,h)=>{ c.fillStyle='#c2d2dd'; c.fillRect(0,0,w,h); for(let k=0;k<16;k++){ const x=k*32; c.fillStyle=(k%2)?'#bbcdd9':'#c7d6e0'; c.fillRect(x,0,32,h); c.fillStyle='rgba(92,112,128,0.38)'; c.fillRect(x,0,2,h); } for(let k=0;k<48;k++){ c.fillStyle='rgba(132,152,164,0.12)'; c.fillRect((k*97)%w,(k*53)%h,70,3); } c.strokeStyle='rgba(96,116,132,0.35)'; c.lineWidth=2; for(let k=0;k<4;k++){ c.beginPath(); c.moveTo(0,k*128); c.lineTo(w,k*128); c.stroke(); } });
+    roofTex.wrapS=roofTex.wrapT=THREE.RepeatWrapping; roofTex.repeat.set(2,1.6);
+    const roofSlab=new THREE.Mesh(new THREE.BoxGeometry(SB.w+0.7,0.30,SB.d+0.7), new THREE.MeshStandardMaterial({ map:roofTex, roughness:0.6, metalness:0.15 })); roofSlab.position.y=SB.h+0.14; roofSlab.castShadow=true; roofSlab.receiveShadow=true; g.add(roofSlab);
+    // v13: the raised solar canopy now shades the north-east rooftop equipment strip (above the new roof deck)
+    const sol=new THREE.Mesh(new THREE.BoxGeometry(6.8,0.16,3.2), new THREE.MeshStandardMaterial({ color:0x1d3f66, roughness:0.3, metalness:0.4 })); sol.position.set(8.8,SB.h+1.86,-7.0); sol.rotation.x=-0.26; sol.castShadow=true; g.add(sol);
+    for(let k=0;k<4;k++){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.9,0.14), frameMat); leg.position.set(k<2?5.9:11.7,SB.h+0.95,(k&1)?-5.8:-8.2); g.add(leg); }
+    // warm clay-brick paved plaza directly in front of the entrance (v13: base flush on the 0.35 m plateau, top 0.46)
     const plazaTex=v7Canvas(512,512,(c,w,h)=>{ c.fillStyle='#c9705c'; c.fillRect(0,0,w,h); for(let r=0;r<24;r++){ for(let k=-1;k<17;k++){ c.fillStyle=((r+k)%2)?'#d07b63':'#bd6650'; c.fillRect(k*32+((r%2)*16)+1, r*21+1, 30, 19); } } });
     plazaTex.wrapS=plazaTex.wrapT=THREE.RepeatWrapping; plazaTex.repeat.set(3,2);
-    addExtrude(V7.story.plaza, 0.1, 0.36, new THREE.MeshStandardMaterial({ map:plazaTex, roughness:0.9 }));
+    addExtrude(V7.story.plaza, 0.11, 0.35, new THREE.MeshStandardMaterial({ map:plazaTex, roughness:0.9 }));
   })();
   // v8 카페테리아나루 (Cafe cafeteria Naru, -49,-109): ivy-clad concrete walls + warm timber-framed riverside glass windows
   //    + terrace deck overhang + outdoor tables & chairs (photos 19349 / YouTube walk-through)
@@ -2938,6 +2946,167 @@
     pGeo.setAttribute('uv', new THREE.Float32BufferAttribute(puv,2));
     pGeo.setIndex(pidx); pGeo.computeVertexNormals();
     const pMesh=new THREE.Mesh(pGeo, pathMat); pMesh.receiveShadow=true; pMesh.name='v12-paved-paths'; world.add(pMesh);
+  })();
+
+  // ===== v13 Zone 4: 중앙 핵심 구역 — 이야기관 지붕 PV · 선유정 기단 · 녹색기둥 · 수생식물원/시간의정원 · 환경계류 (실사 항공 19489 · 19487 대조) =====
+  //  3 InstancedMesh batches only: 'v13-pv-panels' (angled dark-blue PV modules on the 이야기관 roof) ·
+  //  'v13-zone4-trim' (silver PV rails · blue roof coping · roof HVAC/louver · brick-plaza edge apron · 선유정 stone apron ·
+  //  수질정화원 rim coping · 시간의정원/수생식물원 concrete grid curbs) · 'v13-stream-stones' (환경계류 edging boulders + stepping pads).
+  //  No new landmarks / UI / anchor moves.
+  (function buildCentralHeritageV13(){
+    const Y0=0.35;
+    const TR=[];                                    // [x, y, z, sx, sy, sz, colour, rotY] — one box batch
+    const T=(x,y,z,sx,sy,sz,col,ry)=>TR.push([x,y,z,sx,sy,sz,col,ry||0]);
+    const _c13=new THREE.Color();
+
+    // ---------- 1) 이야기관 (84,41,w26,d20,h11) rooftop PV arrays + service strip (photo 19489) ----------
+    //  roof bounds: x 70.65..97.35 · z 30.65..51.35 · deck top y=11.64 (= 0.35 + SB.h + 0.29)
+    const YR=11.64, rx0=84-13.35, rx1=84+13.35, rz0=41-10.35, rz1=41+10.35;
+    // dark-blue edge coping around the pale roof (4 strips, s- and t-aligned to the world axes)
+    T(84, YR+0.08, rz0+0.30, 26.7, 0.16, 0.60, 0x2f5a8c);          // north
+    T(84, YR+0.08, rz1-0.30, 26.7, 0.16, 0.60, 0x2f5a8c);          // south
+    T(rx0+0.30, YR+0.08, 41, 0.60, 0.16, 19.5, 0x2f5a8c);          // west
+    T(rx1-0.30, YR+0.08, 41, 0.60, 0.16, 19.5, 0x2f5a8c);          // east
+    // east service strip: slightly raised pale-blue deck + 4 cream HVAC units + SE cream louver band
+    T(91.7, YR+0.03, 41, 9.8, 0.06, 19.2, 0xb6c8d6);
+    [38.4, 41.0, 43.6, 46.2].forEach(zc=>{ T(93.8, YR+0.52, zc, 2.4, 0.92, 1.9, 0xe6d6ad); T(93.8, YR+1.03, zc, 2.56, 0.10, 2.06, 0xd8b987); });
+    T(93.4, YR+0.22, 49.1, 3.0, 0.32, 2.8, 0xeaddb8);              // cream louver / skylight band at the SE corner
+    for(let k=0;k<6;k++) T(92.2+k*0.48, YR+0.395, 49.1, 0.085, 0.03, 2.7, 0x9b8c6a);
+    // 4 PV arrays along the west roof zone (x 71.8..85.02 → 6 columns × 3 rows of modules each)
+    const PVX0=71.8, PVW=13.22, PVC=PVX0+PVW/2;
+    const ARR=[[32.9,2.6],[38.5,2.6],[43.8,3.0],[47.9,3.0]];       // [world z centre, length along z] — 19489 north→south stacks
+    const pvTex=v7Canvas(128,64,(c,w,h)=>{
+      c.fillStyle='#173560'; c.fillRect(0,0,w,h);
+      const cols=8, rows=4, cw=w/cols, ch=h/rows;
+      for(let r=0;r<rows;r++) for(let k=0;k<cols;k++){ c.fillStyle=['#1b3f76','#21498a','#193a6c','#1e4480'][(r*3+k)%4]; c.fillRect(k*cw+1.5, r*ch+1.5, cw-3, ch-3); }
+      c.strokeStyle='rgba(150,185,220,0.72)'; c.lineWidth=1.2;
+      for(let k=0;k<=cols;k++){ c.beginPath(); c.moveTo(k*cw,0); c.lineTo(k*cw,h); c.stroke(); }
+      for(let r=0;r<=rows;r++){ c.beginPath(); c.moveTo(0,r*ch); c.lineTo(w,r*ch); c.stroke(); }
+      c.strokeStyle='#cfd9e2'; c.lineWidth=4; c.strokeRect(2,2,w-4,h-4);
+    });
+    const PVCELLS=ARR.length*3*6;
+    const pvIM=new THREE.InstancedMesh(_unitBox, new THREE.MeshStandardMaterial({ map:pvTex, roughness:0.28, metalness:0.35, color:0xffffff }), PVCELLS);
+    const PVCOLS=[0xffffff, 0xe9f1ff, 0xdce8f8, 0xf3f7ff];
+    let pIdx=0;
+    const _pvQ=new THREE.Quaternion(); _pvQ.setFromAxisAngle(_fx, 0.09);   // slight south-facing tilt
+    ARR.forEach(([zc,len],ai)=>{
+      const rowP=len/3, rowL=rowP-0.09, half=len/2+0.07;
+      // thin silver rails: perimeter frame + 2 inner rails between module rows (flush on the roof deck)
+      T(PVC, YR+0.04, zc-half, 13.08, 0.10, 0.14, 0xc9ced4);
+      T(PVC, YR+0.04, zc+half, 13.08, 0.10, 0.14, 0xc9ced4);
+      T(PVX0-0.07, YR+0.04, zc, 0.14, 0.10, len+0.28, 0xc9ced4);
+      T(PVX0+PVW+0.07, YR+0.04, zc, 0.14, 0.10, len+0.28, 0xc9ced4);
+      T(PVC, YR+0.04, zc-len/6, 13.08, 0.09, 0.10, 0xc9ced4);
+      T(PVC, YR+0.04, zc+len/6, 13.08, 0.09, 0.10, 0xc9ced4);
+      for(let r=0;r<3;r++){
+        const z=zc-len/2+rowP*(r+0.5);
+        for(let k=0;k<6;k++){
+          const x=PVX0+1.01+k*2.24;
+          _ip.set(x, YR+0.14, z); _is.set(2.02, 0.055, rowL);
+          _im4.compose(_ip,_pvQ,_is); pvIM.setMatrixAt(pIdx,_im4);
+          _c13.setHex(PVCOLS[(ai+r+k)%PVCOLS.length]); pvIM.setColorAt(pIdx,_c13); pIdx++;
+        }
+      }
+    });
+    pvIM.instanceMatrix.needsUpdate=true; if(pvIM.instanceColor) pvIM.instanceColor.needsUpdate=true;
+    pvIM.castShadow=true; pvIM.receiveShadow=true; pvIM.name='v13-pv-panels';
+    if(pvIM.computeBoundingSphere) pvIM.computeBoundingSphere(); world.add(pvIM);
+
+    // ---------- 2) 이야기관 brick plaza edge apron flush on the 0.35 m plateau (plaza 68..88 × 52..62, top 0.46) ----------
+    T(78, Y0+0.035, 51.525, 21.2, 0.07, 0.95, 0xcfc9bb);           // north strip runs up to the brick wall (z 51.05..52.0)
+    T(78, Y0+0.035, 62.3, 21.2, 0.07, 0.60, 0xcfc9bb);             // south
+    T(67.7, Y0+0.035, 57.0, 0.60, 0.07, 10.0, 0xcfc9bb);           // west
+    T(88.3, Y0+0.035, 57.0, 0.60, 0.07, 10.0, 0xcfc9bb);           // east
+
+    // ---------- 3) 선유정 (94,-14) stone apron seating the granite plinth (f1 21.5×21.5, top world 0.77) ----------
+    T(94, Y0+0.04, -14, 26.5, 0.08, 26.5, 0xb9b6a9);               // flush 0.35..0.43 apron around the stepped foundation
+    T(94, Y0+0.09, -14, 23.0, 0.02, 23.0, 0xc3c0b3);               // thin lighter seating band tucked under the plinth lip
+
+    // ---------- 4) 수질정화원 tank grid — crisp pale coping on the outer rim walls (top 1.37 → 1.44), no floating lips ----------
+    {
+      const PY=V8.purify, A=PY.poly[0], B=PY.poly[1], C=PY.poly[2];
+      const e1=[B[0]-A[0],B[1]-A[1]], L1=Math.hypot(e1[0],e1[1]), u1=[e1[0]/L1,e1[1]/L1];
+      const e2=[C[0]-B[0],C[1]-B[1]], L2=Math.hypot(e2[0],e2[1]), u2=[e2[0]/L2,e2[1]/L2];
+      const P=(s,t)=>[A[0]+u1[0]*s+u2[0]*t, A[1]+u1[1]*s+u2[1]*t];
+      const ry=-Math.atan2(u1[1],u1[0]), WALL=PY.wall, CW=WALL+0.06, TOP=0.42+PY.wallH+0.035;
+      let p=P(L1/2, 0);        T(p[0], TOP, p[1], L1+WALL+0.06, 0.08, CW, 0xe0ded3, ry);
+      p=P(L1/2, L2);           T(p[0], TOP, p[1], L1+WALL+0.06, 0.08, CW, 0xe0ded3, ry);
+      p=P(0, L2/2);            T(p[0], TOP, p[1], CW, 0.08, L2-(WALL+0.06), 0xe0ded3, ry);
+      p=P(L1, L2/2);           T(p[0], TOP, p[1], CW, 0.08, L2-(WALL+0.06), 0xe0ded3, ry);
+    }
+
+    // ---------- 5) 시간의정원 / 수생식물원 (OSM '선유도 수생식물원' polygon, photo 19487) — flush 0.35 m base + concrete grid curbs & beds ----------
+    {
+      const GP=(MAP.gardens||[]).find(g=>g.name&&g.name.includes('수생식물원')).pts;   // [A, B, (B+u2·mid), C, D, (A+u2·mid)]
+      const A=GP[0], B=GP[1], C=GP[3], D=GP[4];                                       // rectangle A→B→C→D
+      const e1=[B[0]-A[0],B[1]-A[1]], L1=Math.hypot(e1[0],e1[1]), u1=[e1[0]/L1,e1[1]/L1];
+      const e2=[C[0]-B[0],C[1]-B[1]], L2=Math.hypot(e2[0],e2[1]), u2=[e2[0]/L2,e2[1]/L2];
+      const P=(s,t)=>[A[0]+u1[0]*s+u2[0]*t, A[1]+u1[1]*s+u2[1]*t];
+      const ry=-Math.atan2(u1[1],u1[0]);
+      addExtrude(GP, 0.17, Y0, new THREE.MeshStandardMaterial({ color:0xd3c9b2, roughness:0.95 }));   // gravel base 0.35..0.52, bottom flush on the plateau
+      const BY=0.52, EY=BY+0.07;                                                     // edging/curb centre (0.51..0.67, embedded 1 cm into the base)
+      // perimeter concrete edging (0.50 m wide)
+      let p=P(L1/2, 0.25);     T(p[0], EY, p[1], L1, 0.16, 0.50, 0xdcd9cd, ry);
+      p=P(L1/2, L2-0.25);      T(p[0], EY, p[1], L1, 0.16, 0.50, 0xdcd9cd, ry);
+      p=P(0.25, L2/2);         T(p[0], EY, p[1], 0.50, 0.16, L2-1.0, 0xdcd9cd, ry);
+      p=P(L1-0.25, L2/2);      T(p[0], EY, p[1], 0.50, 0.16, L2-1.0, 0xdcd9cd, ry);
+      // 3×3 grid: 2 divider curbs each way (0.18 m wide) + planted/water beds
+      const avS=L1-1.0, avT=L2-1.0, wk=3.30, cS=(avS-2*wk)/3, cT=(avT-2*wk)/3;
+      const sStart=[0.5, 0.5+cS+wk, 0.5+2*(cS+wk)], tStart=[0.5, 0.5+cT+wk, 0.5+2*(cT+wk)];
+      const sDiv=[0.5+cS+wk/2, 0.5+2*cS+1.5*wk], tDiv=[0.5+cT+wk/2, 0.5+2*cT+1.5*wk];
+      sDiv.forEach(s=>{ const q=P(s, L2/2); T(q[0], EY, q[1], 0.18, 0.16, L2-1.0, 0xe3e0d4, ry); });
+      tDiv.forEach(t=>{ const q=P(L1/2, t); T(q[0], EY, q[1], L1-1.0, 0.16, 0.18, 0xe3e0d4, ry); });
+      const GCOL=[0x5d8a4d, 0x4f7d44, 0x678f53, 0x56814a, 0x4b7844], WCOL=[0x3c8291, 0x35757f, 0x448a97, 0x3a7c89];
+      const GIN=[0x6b9459, 0x5e8a4f, 0x74a061, 0x638f55, 0x5a874e], WIN=[0x2f6b76, 0x2b626c, 0x35757f, 0x306e79];
+      for(let i=0;i<3;i++) for(let j=0;j<3;j++){
+        const cs=sStart[i]+cS/2, ct=tStart[j]+cT/2, water=((i+j)%2)===1, q=P(cs,ct);
+        const col=water?WCOL[(i*3+j)%4]:GCOL[(i*3+j)%5], inc=water?WIN[(i*3+j)%4]:GIN[(i*3+j)%5];
+        T(q[0], BY+0.02, q[1], cS-0.34, 0.04, cT-0.34, col, ry);                 // bed / shallow basin 0.52..0.56
+        T(q[0], BY+0.05, q[1], cS-1.50, 0.03, cT-1.50, inc, ry);                 // inner bed tone 0.55..0.58
+      }
+    }
+
+    // ---------- 6) synthesize the single trim batch ----------
+    const trimIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.78, metalness:0.12 }), TR.length);
+    TR.forEach((t,i)=>{ _iq.setFromAxisAngle(_vUpAxis, t[7]); _ip.set(t[0],t[1],t[2]); _is.set(t[3],t[4],t[5]); _im4.compose(_ip,_iq,_is); trimIM.setMatrixAt(i,_im4); _c13.setHex(t[6]); trimIM.setColorAt(i,_c13); });
+    trimIM.instanceMatrix.needsUpdate=true; if(trimIM.instanceColor) trimIM.instanceColor.needsUpdate=true;
+    trimIM.castShadow=true; trimIM.receiveShadow=true; trimIM.name='v13-zone4-trim';
+    if(trimIM.computeBoundingSphere) trimIM.computeBoundingSphere(); world.add(trimIM);
+
+    // ---------- 7) 환경계류 winding channel — subtle stone edging boulders + extra stepping pads (19489) ----------
+    {
+      const SP=V7.stream.pts, SW=V7.stream.w;
+      const ST=[];   // [x, y, z, sx, sy, sz, ry, colour]
+      const STCOLS=[0x9c978c, 0xa7a196, 0xb1aa9d, 0x8f8a80, 0xbdb7a8];
+      const br=V7.stream.bridges, st0=V7.stream.stones, rd=V7.stream.reeds;
+      const near=(arr,r)=>arr.some(q=>Math.hypot(q[0]-x_, q[1]-z_)<r);
+      let x_=0, z_=0;
+      // resample the centreline every ~1.55 m, alternating banks just outside the pebble strip (W/2 + 1.05)
+      let k=0;
+      for(let i=0;i<SP.length-1;i++){
+        const a=SP[i], b=SP[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), tx=dx/L, tz=dz/L, nx=-tz, nz=tx;
+        const n=Math.max(1, Math.round(L/1.55));
+        for(let m=0;m<n;m++){
+          const f=(m+0.45)/n;
+          const off=SW/2+1.05+((k*5)%3)*0.14;
+          const side=(k%2)?1:-1;
+          x_=a[0]+dx*f+nx*side*off; z_=a[1]+dz*f+nz*side*off;
+          if(!near(br,2.8) && !near(st0,1.6) && !near(rd,1.4)){
+            const r=0.30+((k*7)%5)*0.075;
+            ST.push([x_, 0.42, z_, r*1.3, r*0.6, r, k*1.7, STCOLS[k%5]]);
+          }
+          k++;
+        }
+      }
+      // extra flat stepping pads across the shallow channel at z = 9.6 · 30.8 · 66.0 (between the existing stone sets & bridges)
+      const xAtZ=(z)=>{ for(let i=0;i<SP.length-1;i++){ const a=SP[i], b=SP[i+1]; if(z>=a[1]&&z<=b[1]) return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]); } return SP[SP.length-1][0]; };
+      [9.6, 30.8, 66.0].forEach((z,si)=>{ const xc=xAtZ(z); for(let q=-1;q<=1;q++) ST.push([xc+q*1.35, 0.47, z+(q?0.06*q:0), 0.66, 0.15, 0.60, 0.3*q+si, 0x8f8a80]); });
+      const stIM=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.93 }), ST.length);
+      ST.forEach((s,i)=>{ _iq.setFromAxisAngle(_vUpAxis, s[6]); _ip.set(s[0],s[1],s[2]); _is.set(s[3],s[4],s[5]); _im4.compose(_ip,_iq,_is); stIM.setMatrixAt(i,_im4); _c13.setHex(s[7]); stIM.setColorAt(i,_c13); });
+      stIM.instanceMatrix.needsUpdate=true; if(stIM.instanceColor) stIM.instanceColor.needsUpdate=true;
+      stIM.castShadow=true; stIM.receiveShadow=true; stIM.name='v13-stream-stones';
+      if(stIM.computeBoundingSphere) stIM.computeBoundingSphere(); world.add(stIM);
+    }
   })();
 
   const bRoadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
