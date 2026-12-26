@@ -557,7 +557,7 @@
     if (nearCafe) return true;
     return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
@@ -833,9 +833,26 @@
   const V11_ROCK_COLS = [0x8d8a80, 0x9d988c, 0x7f7a70, 0xa8a294];
   let _v11BankMat = null, _v11ShrubIM = null, _v11TuftIM = null, _v11RockIM = null;
   const _v11ShrubIdx = [], _v11TuftIdx = [], _v11RockIdx = [];
+  // v11 walkable shore profile: vegetated bank slope + flat concrete waterside walkway (filled by buildPerimeterBankV11)
+  const V11_SHORE = { TOP: 0.35, WALK: -1.50, BW: 3.0, WW: 3.8, RIP: 1.5, DROP: 1.85 };
+  let _v11Rim = null;
+  function v11ShoreY(x, z) {
+    const R = _v11Rim; if (!R) return null;
+    if (pointInPoly(x, z, MAP.seonyudo_outline.pts)) return null;
+    let bi = -1, bd = 1e9;
+    for (let i = 0; i < R.length; i++) { const q = R[i], dx = x - q.x, dz = z - q.z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; bi = i; } }
+    if (bi < 0) return null;
+    const q = R[bi]; if (q.m < 0.35) return null;
+    const dx = x - q.x, dz = z - q.z, d = dx * q.nx + dz * q.nz;
+    if (d < 0 || Math.abs(dx * q.tx + dz * q.tz) > 1.05) return null;
+    const dm = d / q.m;
+    if (dm <= V11_SHORE.BW) return V11_SHORE.TOP - V11_SHORE.DROP * Math.pow(Math.max(0, Math.min(1, dm / V11_SHORE.BW)), 1.10);
+    if (dm <= V11_SHORE.BW + V11_SHORE.WW - 0.05) return V11_SHORE.WALK - 0.012;
+    return null;
+  }
   (function buildPerimeterBankV11() {
     const OUT = MAP.seonyudo_outline.pts;
-    const TOP_Y = 0.35, WALK_Y = -1.50, BANK_W = 3.4, WALK_W = 3.8, RIP_W = 1.5, BOT_Y = -2.58, DROP = TOP_Y - WALK_Y;
+    const TOP_Y = V11_SHORE.TOP, WALK_Y = V11_SHORE.WALK, BANK_W = V11_SHORE.BW, WALK_W = V11_SHORE.WW, RIP_W = V11_SHORE.RIP, BOT_Y = -2.58, DROP = 1.85;
     const ss = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     // 1) rim stations every ~2 m along the 114-pt OSM island outline
     const rpts = [];
@@ -905,7 +922,7 @@
       ST.push({ x, z, nx, nz, tx: nz, tz: -nx, s: cum, m });
       cum += L;
     }
-    const PERIM = cum;
+    const PERIM = cum; _v11Rim = ST;
     // 4) cross-section profiles (offset from outline, absolute y before mask scaling)
     const fBank = (t) => Math.pow(Math.max(0, Math.min(1, t)), 1.10);
     const bankY = (t) => TOP_Y - DROP * fBank(t);
@@ -965,15 +982,15 @@
     }
     // 6) procedural CanvasTextures (100% offline)
     const bankTex = v7Canvas(256, 256, (c, w, h) => {
-      c.fillStyle = '#e9e7db'; c.fillRect(0, 0, w, h);
-      for (let k = 0; k < 900; k++) {
-        const x = (k * 97) % w, y = (k * 53) % h, r = 2 + (k * 7) % 9;
-        c.fillStyle = ((k * 13) % 5 === 0) ? 'rgba(172,154,120,0.32)' : ((k % 3 === 0) ? 'rgba(255,255,246,0.34)' : 'rgba(190,204,160,0.34)');
-        c.beginPath(); c.ellipse(x, y, r * 1.5, r, (k % 7) * 0.4, 0, 6.3); c.fill();
+      c.fillStyle = '#e6e4d4'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 520; k++) {
+        const x = (k * 97) % w, y = (k * 53) % h, r = 4 + (k * 7) % 14;
+        c.fillStyle = ((k * 13) % 5 === 0) ? 'rgba(148,128,92,0.44)' : ((k % 3 === 0) ? 'rgba(255,255,244,0.42)' : 'rgba(168,190,132,0.46)');
+        c.beginPath(); c.ellipse(x, y, r * 1.6, r, (k % 7) * 0.4, 0, 6.3); c.fill();
       }
-      for (let k = 0; k < 90; k++) {
-        c.strokeStyle = 'rgba(116,104,80,0.20)'; c.lineWidth = 1 + (k % 2);
-        const x = (k * 71) % w, y = (k * 41) % h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18 + (k % 14), y + 9 + (k % 9)); c.stroke();
+      for (let k = 0; k < 70; k++) {
+        c.strokeStyle = 'rgba(100,88,64,0.30)'; c.lineWidth = 1.5 + (k % 2);
+        const x = (k * 71) % w, y = (k * 41) % h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 24 + (k % 18), y + 12 + (k % 11)); c.stroke();
       }
     });
     bankTex.wrapS = bankTex.wrapT = THREE.RepeatWrapping;
@@ -1005,9 +1022,9 @@
     // 7) meshes: 1 vegetated bank + 1 concrete walkway (top + edge fascia) + 1 riprap/reed fringe with below-water skirt
     const bankCol = (st, r, row) => {
       const t = Math.max(0, Math.min(1, row.v));
-      const wob = 0.94 + 0.07 * Math.sin(st.s * 0.9 + r * 1.7) + 0.04 * Math.sin(st.s * 2.3 + r * 0.7);
+      const wob = 0.90 + 0.09 * Math.sin(st.s * 0.9 + r * 1.7) + 0.05 * Math.sin(st.s * 2.3 + r * 0.7);
       const patch = 0.5 + 0.5 * Math.sin(st.s * 0.37 + r * 2.1);
-      return [wob * (1.00 - 0.10 * t) * (0.98 + 0.05 * patch), wob * (1.00 - 0.13 * t), wob * (0.95 - 0.21 * t) * (0.94 + 0.06 * patch)];
+      return [wob * (1.00 - 0.10 * t) * (0.96 + 0.08 * patch), wob * (1.00 - 0.13 * t), wob * (0.95 - 0.21 * t) * (0.90 + 0.10 * patch)];
     };
     const bankM = new THREE.Mesh(ribbonGeo(bankRows, Math.round(PERIM / 2.8), bankCol), _v11BankMat);
     bankM.name = 'v11-bank'; bankM.castShadow = true; bankM.receiveShadow = true; world.add(bankM);
@@ -1026,10 +1043,11 @@
       return [st.x + st.nx * off + st.tx * j, TOP_Y + (ripY(Math.min(0.99, u)) - TOP_Y) * m, st.z + st.nz * off + st.tz * j];
     };
     const shr = []; let guard = 0;
-    while (shr.length < 820 && guard++ < 80000) {
+    while (shr.length < 960 && guard++ < 90000) {
       const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.55) continue;
-      const t = 0.10 + rnd() * 0.86, p = bankPt(si, t);
-      shr.push([p[0], p[1], p[2], 0.38 + rnd() * 0.58, Math.floor(rnd() * 3), rnd() * 6.283]);
+      const t = 0.08 + rnd() * 0.88, p = bankPt(si, t);
+      const s2 = (0.42 + rnd() * 0.55) * (1.0 + 0.32 * (1 - t));
+      shr.push([p[0], p[1], p[2], s2, Math.floor(rnd() * 3), rnd() * 6.283]);
     }
     if (shr.length) {
       const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
@@ -1040,14 +1058,14 @@
       world.add(_v11ShrubIM);
     }
     const tuf = []; guard = 0;
-    while (tuf.length < 1500 && guard++ < 140000) {
+    while (tuf.length < 1650 && guard++ < 160000) {
       const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.5) continue;
-      if (rnd() < 0.68) {   // lush low grass tufts on the bank slope → bush / tuft palettes (green / pale grass)
+      if (rnd() < 0.70) {   // lush low grass tufts on the bank slope → bush / tuft palettes (green / pale grass)
         const p = bankPt(si, 0.46 + rnd() * 0.52);
-        tuf.push([p[0], p[1], p[2], 0.22 + rnd() * 0.22, 0.42 + rnd() * 0.5, rnd() < 0.14 ? 6 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
+        tuf.push([p[0], p[1], p[2], 0.22 + rnd() * 0.24, 0.45 + rnd() * 0.55, rnd() < 0.10 ? 6 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
       } else {              // riparian reeds on the outer rock fringe → reed palette with some green
         const p = ripPt(si, 0.20 + rnd() * 0.62);
-        tuf.push([p[0], p[1], p[2], 0.24 + rnd() * 0.22, 0.7 + rnd() * 0.65, rnd() < 0.72 ? 3 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
+        tuf.push([p[0], p[1], p[2], 0.22 + rnd() * 0.22, 0.72 + rnd() * 0.62, rnd() < 0.52 ? 3 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]);
       }
     }
     if (tuf.length) {
@@ -2775,6 +2793,7 @@
     const lpY = v8LoopYAt(x,z); if (lpY !== null) return lpY;
     if (inParking(x,z)) return 0.58;
     if (distToLine(x, z, [MAP.roads[17].pts[1], MAP.roads[17].pts[2]]) <= 4.1) return 0.625;   // v8 parking connector tail (addSlopedRoad top 0.40+0.225)
+    const shY = v11ShoreY(x, z); if (shY !== null) return shY;   // v11: walkable perimeter bank slope + waterside concrete walkway (-1.50)
     return 0.35;
   }
 
@@ -3250,7 +3269,7 @@
   }
   function _applyV11Season() {
     const c = new THREE.Color();
-    if (_v11BankMat) _v11BankMat.color.setHex(SEASONS[cfg.season].grass);   // bank earth texture is neutral; grass tint carries the season
+    if (_v11BankMat) { _v11BankMat.color.setHex(SEASONS[cfg.season].grass); _v11BankMat.color.r *= 0.9; _v11BankMat.color.g *= 0.9; _v11BankMat.color.b *= 0.9; }   // bank texture is neutral; grass tint carries the season (slightly darker lush bank than the mown plateau)
     if (_v11ShrubIM) { for (let i = 0; i < _v11ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v11ShrubIdx[i], 0x6fa94f)); _v11ShrubIM.setColorAt(i, c); } if (_v11ShrubIM.instanceColor) _v11ShrubIM.instanceColor.needsUpdate = true; }
     if (_v11TuftIM) { for (let i = 0; i < _v11TuftIdx.length; i++) { const v = _v11TuftIdx[i]; c.setHex(v < 3 ? _hexOr('bush', v, 0x6fa94f) : (v < 6 ? _hexOr('reed', v - 3, 0x7fae57) : _hexOr('tuft', v - 6, 0xd8cf9a))); _v11TuftIM.setColorAt(i, c); } if (_v11TuftIM.instanceColor) _v11TuftIM.instanceColor.needsUpdate = true; }
     if (_v11RockIM) { for (let i = 0; i < _v11RockIdx.length; i++) { c.setHex(V11_ROCK_COLS[_v11RockIdx[i] % V11_ROCK_COLS.length]); _v11RockIM.setColorAt(i, c); } if (_v11RockIM.instanceColor) _v11RockIM.instanceColor.needsUpdate = true; }
