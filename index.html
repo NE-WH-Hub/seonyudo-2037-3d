@@ -823,6 +823,252 @@
     addExtrude(MAP.seonyudo_outline.pts, 2.2, -2.2, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
     addExtrude(MAP.seonyudo_outline.pts, 0.35, 0.0, grassMat);
   }
+
+  // ==== v11 Zone 2: 섬 외곽 수변 호안 사면 & 강변 산책로 (Perimeter Vegetated Bank + Waterside Promenade) ===========
+  //   Real-photo cross-section (19471 yellow line · 19478 drone · 19481 aerial): Han River water → narrow flat pale concrete
+  //   waterside walkway (top y = -1.50, +0.70 m above water -2.2) → steep lush vegetated earthen bank (3.4 m run, +1.85 m rise)
+  //   → park plateau (0.35). Outer rock/reed riprap fringe slopes into the river with a concrete skirt down to -2.58 (never floating).
+  //   Bank/walkway feather smoothly to zero at the 한강유람선 선유도선착장 apron, the 선유교 north abutment and the Yanghwa Bridge pier
+  //   that stands beside the NE bank (concrete core stays there). Shrubs / reeds / rocks are 3 InstancedMesh batches synced with SEASONS.
+  const V11_ROCK_COLS = [0x8d8a80, 0x9d988c, 0x7f7a70, 0xa8a294];
+  let _v11BankMat = null, _v11ShrubIM = null, _v11TuftIM = null, _v11RockIM = null;
+  const _v11ShrubIdx = [], _v11TuftIdx = [], _v11RockIdx = [];
+  (function buildPerimeterBankV11() {
+    const OUT = MAP.seonyudo_outline.pts;
+    const TOP_Y = 0.35, WALK_Y = -1.50, BANK_W = 3.4, WALK_W = 3.8, RIP_W = 1.5, BOT_Y = -2.58, DROP = TOP_Y - WALK_Y;
+    const ss = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    // 1) rim stations every ~2 m along the 114-pt OSM island outline
+    const rpts = [];
+    for (let i = 0; i < OUT.length - 1; i++) {
+      const a = OUT[i], b = OUT[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nn = Math.max(1, Math.round(L / 2.0));
+      for (let k = 0; k < nn; k++) rpts.push([a[0] + (b[0] - a[0]) * k / nn, a[1] + (b[1] - a[1]) * k / nn]);
+    }
+    const P = [rpts[0]];
+    for (let i = 1; i < rpts.length; i++) if (Math.hypot(rpts[i][0] - P[P.length - 1][0], rpts[i][1] - P[P.length - 1][1]) > 0.05) P.push(rpts[i]);
+    const N = P.length;
+    // 2) outward segment normals → miter → Gaussian smooth around the loop (kills offset self-folds at the NE-shore notches)
+    const SN = [];
+    for (let i = 0; i < N; i++) {
+      const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+      let nx = -dz / L, nz = dx / L;
+      if (pointInPoly((a[0] + b[0]) / 2 + nx * 0.5, (a[1] + b[1]) / 2 + nz * 0.5, OUT)) { nx = -nx; nz = -nz; }
+      SN.push([nx, nz]);
+    }
+    let NX = new Float32Array(N), NZ = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const n1 = SN[(i + N - 1) % N], n2 = SN[i];
+      let bx = n1[0] + n2[0], bz = n1[1] + n2[1], bl = Math.hypot(bx, bz);
+      if (bl < 1e-6) { bx = n2[0]; bz = n2[1]; bl = 1; }
+      bx /= bl; bz /= bl;
+      const sc = 1 / Math.max(0.62, bx * n2[0] + bz * n2[1]);
+      NX[i] = bx * sc; NZ[i] = bz * sc;
+    }
+    for (let it = 0; it < 2; it++) {
+      const tx = new Float32Array(N), tz = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        let sx2 = 0, sz2 = 0, sw = 0;
+        for (let k = -8; k <= 8; k++) { const w = Math.exp(-0.5 * (k / 2.5) * (k / 2.5)), j = (i + k + N * 2) % N; sx2 += NX[j] * w; sz2 += NZ[j] * w; sw += w; }
+        const l = Math.hypot(sx2, sz2) || 1; tx[i] = sx2 / l; tz[i] = sz2 / l;
+      }
+      NX = tx; NZ = tz;
+    }
+    // 3) clearance masks — 0 = no bank/walkway (concrete core stays visible), 1 = full cross-section
+    const APRON = V7.pier.apron, SG = V7.seonyugyo, BPIER = [(westDeck[4][0] + westDeck[5][0]) / 2, (westDeck[4][1] + westDeck[5][1]) / 2];
+    const polyD = (x, z, poly) => {
+      let b = 1e9, n = poly.length;
+      for (let i = 0; i < n; i++) {
+        const a = poly[i], c = poly[(i + 1) % n], dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;
+        const d = Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz)); if (d < b) b = d;
+      }
+      return b;
+    };
+    const maskAt = (x, z) => {
+      let m = 1;
+      const da = pointInPoly(x, z, APRON) ? 0 : polyD(x, z, APRON);
+      m = Math.min(m, ss((da - 2.2) / 6.0));                                  // 한강유람선 선유도선착장 apron + ferry gangway mouth
+      const ds = nearSegT(x, z, SG.south, SG.north).d;
+      m = Math.min(m, ss((ds - 5.0) / 6.0));                                   // 선유교 arch span & north abutment box
+      const dp = Math.hypot(x - BPIER[0], z - BPIER[1]);
+      m = Math.min(m, ss((dp - 5.2) / 4.8));                                   // Yanghwa Bridge pier standing just off the NE bank
+      return m;
+    };
+    const ST = []; let cum = 0;
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N, x = P[i][0], z = P[i][1], nx = NX[i], nz = NZ[i];
+      const m = Math.min(
+        maskAt(x + nx * 0.9, z + nz * 0.9),
+        maskAt(x + nx * (BANK_W + WALK_W * 0.5), z + nz * (BANK_W + WALK_W * 0.5)),
+        maskAt(x + nx * (BANK_W + WALK_W + RIP_W * 0.5), z + nz * (BANK_W + WALK_W + RIP_W * 0.5))
+      );
+      const L = Math.hypot(P[j][0] - x, P[j][1] - z);
+      ST.push({ x, z, nx, nz, tx: nz, tz: -nx, s: cum, m });
+      cum += L;
+    }
+    const PERIM = cum;
+    // 4) cross-section profiles (offset from outline, absolute y before mask scaling)
+    const fBank = (t) => Math.pow(Math.max(0, Math.min(1, t)), 1.10);
+    const bankY = (t) => TOP_Y - DROP * fBank(t);
+    const ripY = (u) => {
+      if (u <= 0.45) return -1.78 + (-0.18) * (u / 0.45);
+      if (u <= 0.82) return -1.96 + (-0.20) * ((u - 0.45) / 0.37);
+      return -2.16 + (-0.18) * ((u - 0.82) / 0.18);
+    };
+    const bankRows = [
+      { off: -0.12, y: 0.345, v: 0.00 },
+      { off: 0.02, y: 0.335, v: 0.04 },
+      { off: BANK_W * 0.35, y: bankY(0.35), v: 0.35 },
+      { off: BANK_W * 0.70, y: bankY(0.70), v: 0.70 },
+      { off: BANK_W, y: WALK_Y + 0.015, v: 1.00 }
+    ];
+    const walkRows = [
+      { off: BANK_W - 0.06, y: WALK_Y + 0.012, v: 0.00 },
+      { off: BANK_W + 0.18, y: WALK_Y, v: 0.05 },
+      { off: BANK_W + WALK_W * 0.5, y: WALK_Y - 0.012, v: 0.50 },
+      { off: BANK_W + WALK_W - 0.12, y: WALK_Y - 0.012, v: 0.94 },
+      { off: BANK_W + WALK_W, y: WALK_Y - 0.05, v: 1.00 },
+      { off: BANK_W + WALK_W + 0.06, y: -1.80, v: 1.06 }
+    ];
+    const ripRows = [
+      { off: BANK_W + WALK_W + 0.02, y: -1.78, v: 0.00 },
+      { off: BANK_W + WALK_W + RIP_W * 0.45, y: -1.96, v: 0.30 },
+      { off: BANK_W + WALK_W + RIP_W * 0.82, y: -2.16, v: 0.55 },
+      { off: BANK_W + WALK_W + RIP_W, y: -2.34, v: 0.70 },
+      { off: BANK_W + WALK_W + RIP_W, y: BOT_Y, v: 1.00 }
+    ];
+    // 5) ribbon geometry builder (mask scales BOTH offset and drop, so the ring tucks into the rim at clearance zones)
+    function ribbonGeo(rows, uRep, colorFn) {
+      const R = rows.length, pos = [], uv = [], col = [], idx = [];
+      for (let i = 0; i < N; i++) {
+        const st = ST[i], m = st.m, uu = st.s / PERIM * uRep;
+        for (let r = 0; r < R; r++) {
+          const off = rows[r].off * m, yy = TOP_Y + (rows[r].y - TOP_Y) * m;
+          pos.push(st.x + st.nx * off, yy, st.z + st.nz * off);
+          uv.push(uu, rows[r].v);
+          if (colorFn) { const cc = colorFn(st, r, rows[r]); col.push(cc[0], cc[1], cc[2]); }
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N;
+        if (ST[i].m < 0.025 && ST[j].m < 0.025) continue;
+        for (let r = 0; r < R - 1; r++) {
+          const a = i * R + r, b = j * R + r, c = j * R + r + 1, d = i * R + r + 1;
+          idx.push(a, d, c, a, c, b);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (colorFn) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    }
+    // 6) procedural CanvasTextures (100% offline)
+    const bankTex = v7Canvas(256, 256, (c, w, h) => {
+      c.fillStyle = '#e9e7db'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 900; k++) {
+        const x = (k * 97) % w, y = (k * 53) % h, r = 2 + (k * 7) % 9;
+        c.fillStyle = ((k * 13) % 5 === 0) ? 'rgba(172,154,120,0.32)' : ((k % 3 === 0) ? 'rgba(255,255,246,0.34)' : 'rgba(190,204,160,0.34)');
+        c.beginPath(); c.ellipse(x, y, r * 1.5, r, (k % 7) * 0.4, 0, 6.3); c.fill();
+      }
+      for (let k = 0; k < 90; k++) {
+        c.strokeStyle = 'rgba(116,104,80,0.20)'; c.lineWidth = 1 + (k % 2);
+        const x = (k * 71) % w, y = (k * 41) % h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18 + (k % 14), y + 9 + (k % 9)); c.stroke();
+      }
+    });
+    bankTex.wrapS = bankTex.wrapT = THREE.RepeatWrapping;
+    _v11BankMat = new THREE.MeshStandardMaterial({ map: bankTex, roughness: 0.96, vertexColors: true, color: 0x74b565 });
+    const walkTex = v7Canvas(256, 256, (c, w, h) => {
+      c.fillStyle = '#d3ccb9'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 520; k++) { const x = (k * 89) % w, y = (k * 57) % h; c.fillStyle = (k % 4 === 0) ? 'rgba(120,110,92,0.10)' : 'rgba(242,238,226,0.16)'; c.fillRect(x, y, 2 + ((k * 3) % 5), 2 + ((k * 5) % 4)); }
+      for (let k = 0; k < 26; k++) { c.fillStyle = 'rgba(110,100,82,0.09)'; c.beginPath(); c.ellipse((k * 97) % w, (k * 67) % h, 10 + (k % 4) * 7, 5 + (k % 3) * 4, k, 0, 6.3); c.fill(); }
+      c.fillStyle = 'rgba(92,84,68,0.62)'; c.fillRect(0, 0, 3, h); c.fillRect(w / 2, 0, 2, h);       // transverse expansion joints (constant u)
+      c.fillStyle = 'rgba(240,236,224,0.25)'; c.fillRect(3, 0, 2, h); c.fillRect(w / 2 + 2, 0, 1.5, h);
+      c.fillStyle = 'rgba(92,84,68,0.42)'; c.fillRect(0, h / 2 - 1, w, 2);                           // longitudinal joint (constant v)
+      c.strokeStyle = 'rgba(80,72,58,0.35)'; c.lineWidth = 1;
+      for (let k = 0; k < 7; k++) { c.beginPath(); let x = (k * 53) % w, y = 30 + (k * 29) % 180; c.moveTo(x, y); for (let s2 = 0; s2 < 5; s2++) { x += 14 + (k % 9); y += ((k + s2) % 3 - 1) * 11; c.lineTo(x, y); } c.stroke(); }
+    });
+    walkTex.wrapS = THREE.RepeatWrapping; walkTex.wrapT = THREE.ClampToEdgeWrapping;
+    const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.94 });
+    const ripTex = v7Canvas(256, 256, (c, w, h) => {
+      c.fillStyle = '#8f897c'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 520; k++) {
+        const x = (k * 61) % w, y = (k * 97) % h, r = 3 + (k * 7) % 11;
+        c.fillStyle = (k % 3 === 0) ? 'rgba(52,48,42,0.35)' : ((k % 3 === 1) ? 'rgba(176,168,150,0.32)' : 'rgba(110,104,90,0.30)');
+        c.beginPath(); c.ellipse(x, y, r * 1.4, r, (k % 5) * 0.5, 0, 6.3); c.fill();
+      }
+      c.strokeStyle = 'rgba(40,38,34,0.4)'; c.lineWidth = 1.5;
+      for (let k = 0; k < 40; k++) { const x = (k * 83) % w, y = (k * 47) % h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 12 + (k % 17), y + 6 + (k % 11)); c.stroke(); }
+    });
+    ripTex.wrapS = ripTex.wrapT = THREE.RepeatWrapping;
+    const ripMat = new THREE.MeshStandardMaterial({ map: ripTex, roughness: 0.97 });
+    // 7) meshes: 1 vegetated bank + 1 concrete walkway (top + edge fascia) + 1 riprap/reed fringe with below-water skirt
+    const bankCol = (st, r, row) => {
+      const t = Math.max(0, Math.min(1, row.v));
+      const wob = 0.94 + 0.07 * Math.sin(st.s * 0.9 + r * 1.7) + 0.04 * Math.sin(st.s * 2.3 + r * 0.7);
+      const patch = 0.5 + 0.5 * Math.sin(st.s * 0.37 + r * 2.1);
+      return [wob * (1.00 - 0.10 * t) * (0.98 + 0.05 * patch), wob * (1.00 - 0.13 * t), wob * (0.95 - 0.21 * t) * (0.94 + 0.06 * patch)];
+    };
+    const bankM = new THREE.Mesh(ribbonGeo(bankRows, Math.round(PERIM / 2.8), bankCol), _v11BankMat);
+    bankM.name = 'v11-bank'; bankM.castShadow = true; bankM.receiveShadow = true; world.add(bankM);
+    const walkM = new THREE.Mesh(ribbonGeo(walkRows, Math.round(PERIM / 4.0)), walkMat);
+    walkM.name = 'v11-walkway'; walkM.receiveShadow = true; world.add(walkM);
+    const ripM = new THREE.Mesh(ribbonGeo(ripRows, Math.round(PERIM / 2.4)), ripMat);
+    ripM.name = 'v11-riprap'; ripM.receiveShadow = true; world.add(ripM);
+    // 8) instanced shoreline vegetation & riprap rock clusters (3 InstancedMesh draws, deterministic scatter)
+    let seed = 11371; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const bankPt = (si, t, jit) => {
+      const st = ST[si], m = st.m, off = BANK_W * t * m, j = (jit === undefined ? (rnd() * 2 - 1) * 0.8 : jit) * m;
+      return [st.x + st.nx * off + st.tx * j, TOP_Y + (bankY(t) - TOP_Y) * m, st.z + st.nz * off + st.tz * j];
+    };
+    const ripPt = (si, u, jit) => {
+      const st = ST[si], m = st.m, off = (BANK_W + WALK_W + RIP_W * u) * m, j = (jit === undefined ? (rnd() * 2 - 1) * 0.5 : jit) * m;
+      return [st.x + st.nx * off + st.tx * j, TOP_Y + (ripY(Math.min(0.99, u)) - TOP_Y) * m, st.z + st.nz * off + st.tz * j];
+    };
+    const shr = []; let guard = 0;
+    while (shr.length < 820 && guard++ < 80000) {
+      const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.55) continue;
+      const t = 0.10 + rnd() * 0.86, p = bankPt(si, t);
+      shr.push([p[0], p[1], p[2], 0.42 + rnd() * 0.72, Math.floor(rnd() * 3), rnd() * 6.283]);
+    }
+    if (shr.length) {
+      const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+      _v11ShrubIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), sm, shr.length);
+      _v11ShrubIM.name = 'v11-shore-shrubs'; _v11ShrubIM.castShadow = true; _v11ShrubIM.receiveShadow = true;
+      shr.forEach((it, i) => { _ip.set(it[0], it[1] + 0.26 * it[3], it[2]); _iq.setFromAxisAngle(_vUpAxis, it[5]); _is.set(it[3], it[3] * 0.62, it[3]); _im4.compose(_ip, _iq, _is); _v11ShrubIM.setMatrixAt(i, _im4); _v11ShrubIdx.push(it[4]); });
+      _v11ShrubIM.instanceMatrix.needsUpdate = true; if (_v11ShrubIM.computeBoundingSphere) _v11ShrubIM.computeBoundingSphere();
+      world.add(_v11ShrubIM);
+    }
+    const tuf = []; guard = 0;
+    while (tuf.length < 1450 && guard++ < 120000) {
+      const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.5) continue;
+      const p = rnd() < 0.62 ? bankPt(si, 0.50 + rnd() * 0.50) : ripPt(si, 0.06 + rnd() * 0.72);
+      tuf.push([p[0], p[1], p[2], 0.34 + rnd() * 0.5, 0.8 + rnd() * 0.85, Math.floor(rnd() * 3)]);
+    }
+    if (tuf.length) {
+      const tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+      _v11TuftIM = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), tm, tuf.length);
+      _v11TuftIM.name = 'v11-shore-reeds'; _v11TuftIM.castShadow = true; _v11TuftIM.receiveShadow = false;
+      tuf.forEach((it, i) => { _ip.set(it[0], it[1] + it[4] * 0.48, it[2]); _iq.set(0, 0, 0, 1); _is.set(it[3], it[4], it[3]); _im4.compose(_ip, _iq, _is); _v11TuftIM.setMatrixAt(i, _im4); _v11TuftIdx.push(it[5]); });
+      _v11TuftIM.instanceMatrix.needsUpdate = true; if (_v11TuftIM.computeBoundingSphere) _v11TuftIM.computeBoundingSphere();
+      world.add(_v11TuftIM);
+    }
+    const rks = []; guard = 0;
+    while (rks.length < 360 && guard++ < 50000) {
+      const si = Math.floor(rnd() * N), st = ST[si]; if (st.m < 0.5) continue;
+      const p = rnd() < 0.5 ? bankPt(si, 0.30 + rnd() * 0.68) : ripPt(si, 0.04 + rnd() * 0.78);
+      rks.push([p[0], p[1], p[2], 0.20 + rnd() * 0.42, Math.floor(rnd() * V11_ROCK_COLS.length), rnd() * 6.283]);
+    }
+    if (rks.length) {
+      const rm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
+      _v11RockIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rm, rks.length);
+      _v11RockIM.name = 'v11-shore-rocks'; _v11RockIM.castShadow = true; _v11RockIM.receiveShadow = true;
+      rks.forEach((it, i) => { _ip.set(it[0], it[1] + 0.20 * it[3], it[2]); _iq.setFromAxisAngle(_vUpAxis, it[5]); _is.set(it[3], it[3] * 0.62, it[3] * 0.85); _im4.compose(_ip, _iq, _is); _v11RockIM.setMatrixAt(i, _im4); _v11RockIdx.push(it[4]); });
+      _v11RockIM.instanceMatrix.needsUpdate = true; if (_v11RockIM.computeBoundingSphere) _v11RockIM.computeBoundingSphere();
+      world.add(_v11RockIM);
+    }
+    _applyV11Season();
+  })();
   // Accurate Seonyudo Park Parking Lot (admin / disabled-only, beside Visitor Info Center & OSM ramp roads[17]/[26])
   const lotW = PARKING_LOT.maxX-PARKING_LOT.minX, lotD = PARKING_LOT.maxZ-PARKING_LOT.minZ;
   const lot = new THREE.Mesh(new THREE.BoxGeometry(lotW, 0.36, lotD), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82 }));
@@ -2990,11 +3236,19 @@
     vehicleBrakeMats.forEach(m=>m.color.setHex(s.lights.brake));
     if (_folConeIM || _folLilyIM || _folDodecaIM) { _applyFoliageSeason(); _writeFoliageMatrices(0); }
     if (_v10ShrubIM || _v10TuftIM) _applyV10Season();   // v10: embankment shrub / groundcover palette follows the season
+    if (_v11ShrubIM || _v11TuftIM || _v11RockIM || _v11BankMat) _applyV11Season();   // v11: perimeter bank + shore shrubs / reeds / rocks follow the season
   }
   function _applyV10Season() {
     const c = new THREE.Color();
     if (_v10ShrubIM) { for (let i = 0; i < _v10ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v10ShrubIdx[i], 0x6fa94f)); _v10ShrubIM.setColorAt(i, c); } if (_v10ShrubIM.instanceColor) _v10ShrubIM.instanceColor.needsUpdate = true; }
     if (_v10TuftIM) { for (let i = 0; i < _v10TuftIdx.length; i++) { c.setHex(_hexOr('bush', _v10TuftIdx[i], 0x7fae57)); _v10TuftIM.setColorAt(i, c); } if (_v10TuftIM.instanceColor) _v10TuftIM.instanceColor.needsUpdate = true; }
+  }
+  function _applyV11Season() {
+    const c = new THREE.Color();
+    if (_v11BankMat) _v11BankMat.color.setHex(SEASONS[cfg.season].grass);   // bank earth texture is neutral; grass tint carries the season
+    if (_v11ShrubIM) { for (let i = 0; i < _v11ShrubIdx.length; i++) { c.setHex(_hexOr('bush', _v11ShrubIdx[i], 0x6fa94f)); _v11ShrubIM.setColorAt(i, c); } if (_v11ShrubIM.instanceColor) _v11ShrubIM.instanceColor.needsUpdate = true; }
+    if (_v11TuftIM) { for (let i = 0; i < _v11TuftIdx.length; i++) { c.setHex(_hexOr('reed', _v11TuftIdx[i], 0x7fae57)); _v11TuftIM.setColorAt(i, c); } if (_v11TuftIM.instanceColor) _v11TuftIM.instanceColor.needsUpdate = true; }
+    if (_v11RockIM) { for (let i = 0; i < _v11RockIdx.length; i++) { c.setHex(V11_ROCK_COLS[_v11RockIdx[i] % V11_ROCK_COLS.length]); _v11RockIM.setColorAt(i, c); } if (_v11RockIM.instanceColor) _v11RockIM.instanceColor.needsUpdate = true; }
   }
   flushInstances(); flushFoliage();   // v9: collapse all queued instanced props + foliage into a handful of draws
   autoInstanceWorld(world);           // v9: sweep remaining repeated static props into InstancedMesh per group
