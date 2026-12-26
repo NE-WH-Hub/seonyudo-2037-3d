@@ -1014,7 +1014,8 @@ if fails:
 # v11: 3 new InstancedMesh batches (v11-shore-shrubs, v11-shore-reeds, v11-shore-rocks) -> H9 auto-adds 3 checks (116 -> 119 instanced meshes)
 # v12: 2 new InstancedMesh batches (v12-curb-rings, v12-paved-disks) -> H9 auto-adds 2 checks (119 -> 121 instanced meshes)
 # v13: 3 new InstancedMesh batches (v13-pv-panels, v13-zone4-trim, v13-stream-stones) -> H9 auto-adds 3 checks (121 -> 124 instanced meshes)
-EXPECTED_TOTAL = 1012
+# v14: 1 new InstancedMesh batch (v14-east-trim; the east 순환로 is one merged ribbon Mesh) -> H9 auto-adds 1 check (124 -> 125 instanced meshes)
+EXPECTED_TOTAL = 1013
 print('TOTAL == %d:' % EXPECTED_TOTAL, total == EXPECTED_TOTAL)
 if total != EXPECTED_TOTAL:
     print('  current total =', total, ' (need delta', EXPECTED_TOTAL - total, ')')
