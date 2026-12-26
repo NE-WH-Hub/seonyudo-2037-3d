@@ -2285,7 +2285,7 @@
       if(V8.greenhouses.some(gh=>Math.hypot(x-gh[0],z-gh[1])<13)) continue;
       if(V8.basin.pts.some(pp=>Math.hypot(x-pp[0],z-pp[1])<10)) continue;
       const gdx=x-V8.gatePlaza.x, gdz=z-V8.gatePlaza.z, galong=gdx*V8.gatePlaza.ux+gdz*V8.gatePlaza.uz, glat=Math.abs(gdx*(-V8.gatePlaza.uz)+gdz*V8.gatePlaza.ux);
-      if(Math.hypot(gdx,gdz)<18 || (galong>-8 && galong<V8.gatePlaza.len+10 && glat<11)) continue;
+      if(Math.hypot(gdx,gdz)<22 || (galong>-8 && galong<V8.gatePlaza.len+12 && glat<15)) continue;
       if(Math.abs(x-158.6)<20 && Math.abs(z-115.2)<15) continue;
       if(Math.abs(x-GREEN_COL.x)<26 && Math.abs(z-GREEN_COL.z)<20) continue;
       if(ENTERABLE.some(b=>Math.abs(x-b.x)<b.w/2+4 && Math.abs(z-b.z)<b.d/2+4)) continue;
