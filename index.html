@@ -272,17 +272,18 @@
   const v8SS = t => { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
   const v8SlipW = t => V8.slip.w + (V8.slip.wTop - V8.slip.w) * Math.max(0, Math.min(1, (t - 0.55) / 0.45));
   const v8SlipY = t => V8.slip.y0 + (V8.slip.y1 - V8.slip.y0) * v8SS(t / V8.slip.tTop);
-  const v8LoopY = t => V8.loop.y0 + (V8.loop.y1 - V8.loop.y0) * v8SS(t / 0.85);
+  // v16: the elevated V8.loop black-asphalt ramp is REMOVED — photos 19478 / 19491 show no ramp on the east slope (only the flush pale
+  //      concrete v14-east-loop walkway + grass mound + 양화검문소). V8.loop.p stays as the historic OSM roads[26] Bezier alignment data.
   const v8SlipTanAt = t => { const d=v8BezD(V8.slip.p,t), l=Math.hypot(d[0],d[1])||1; return [d[0]/l, d[1]/l]; };
   const v8SlipRightAt = t => { const T=v8SlipTanAt(t); return [T[1], -T[0]]; };   // right-hand side of downhill travel (bridge → park)
   const SLIP_POLY = Array.from({length:33}, (_,i)=> { const p=v8Bez(V8.slip.p,i/32); return [+p[0].toFixed(2), +p[1].toFixed(2)]; });
-  const LOOP_POLY = [[152.0,157.9],[209.8,189.6],[231.2,194.6]].concat(Array.from({length:25}, (_,i)=> { const p=v8Bez(V8.loop.p,i/24); return [+p[0].toFixed(2), +p[1].toFixed(2)]; }));
   // Real OSM admin-only access ramps connecting Yanghwa Bridge (bridges[20]/[21]) <-> Seonyudo Parking Lot
   // v8: ADMIN_RAMPS[0] = natural cubic-Bézier slip lane (parking lot -> Yanghwa Bridge westDeck, tangent-matched) + park road tail;
-  //     ADMIN_RAMPS[1] = underpass loop (parking lot -> smoothed cubic-Bézier merge onto eastDeck northbound)
+  // v16: ADMIN_RAMPS[1] = null — the elevated V8.loop underpass ramp to eastDeck northbound is gone (east tip = pedestrian loop only,
+  //      no vehicles on the mound / 양화검문소 / v14-east-loop; kept as null so onAdminRamp()/minimap skip it safely)
   const ADMIN_RAMPS = [
     SLIP_POLY.concat([[44.7,107.1]]),
-    LOOP_POLY
+    null
   ];
   // Continuous Yanghwa Bridge carriageways (east/northbound = bridges[20]+[5], west/southbound = bridges[17]+[21])
   const eastDeck = [...MAP.bridges[20].pts, ...MAP.bridges[5].pts.slice(1)];
@@ -402,6 +403,13 @@
       const q = dl / M.r, env = _v10ss(u / M.envA) * _v10ss((1 - u) / M.envB);
       e = Math.max(e, M.h * Math.pow(1 - q*q, 1.5) * env);
     }
+    // v16: broaden/soften the east shoulder around 양화검문소 (282.4,134.6) — a restrained grass swell hugging the rotated podium rect
+    //      (4.2 × 5.4 m half-extents) on its low E/S plinth side so the gray foundation exposes ~1.5–1.8 m instead of a ~3 m boxy cliff
+    //      (photo 19478); blends back into the ridge mound to the west over 6.5 m
+    const _cpdx = x - 282.4, _cpdz = z - 134.6, _cpu = 0.81224 * _cpdx + 0.58331 * _cpdz, _cpv = -0.58331 * _cpdx + 0.81224 * _cpdz;
+    const _sdCp = Math.hypot(Math.max(Math.abs(_cpu) - 4.2, 0), Math.max(Math.abs(_cpv) - 5.4, 0));
+    const _domCp = _sdCp < 6.5 ? _v10ss((6.5 - _sdCp) / 6.5) : 0;
+    if (_domCp > 0) e = Math.max(e, 2.35 * _domCp);
     if (e <= 0.001) return 0.35;
     // never poke through the Yanghwa Bridge carriageway slabs (slab underside 7.9 m) — soft lip just outside the slab edge
     for (const deck of [westDeck, eastDeck]) {
@@ -420,6 +428,12 @@
     e *= _v10ss(Math.hypot(pdx, pdz) / 3.0);
     const c = Math.cos(0.977), s = Math.sin(0.977), rx = x - 158.6, rz = z - 115.2, lx = rx*c - rz*s, lz = rx*s + rz*c;
     e *= _v10ss(Math.hypot(Math.max(Math.abs(lx) - 14.5, 0), Math.max(-6.2 - lz, 0, lz - 17.0)) / 4.0);
+    // v16: gently recess the mound strictly around the 조류관찰대 deck footprint (267..285 × 79..93, padded 0.7 m) with a 5 m blend
+    //      so no grass slope cuts through the plank deck / railings / pilings
+    { const ddx = Math.max(265.5 - x, 0, x - 286.5), ddz = Math.max(77.5 - z, 0, z - 94.5), dr = Math.hypot(ddx, ddz); if (dr < 5.0) e *= _v10ss(dr / 5.0); }
+    // v16: flatten the mound across the v14-east-loop corridor (ribbon half-width + 0.7 m, 2.4 m blend) → gentle cross-slope on the NE curve;
+    //      right beside the 양화검문소 shoulder swell the flat band tightens toward the ribbon edge so the grass bank rises up to the podium plinth
+    { const lpQ = v14LoopNear(x, z); const lf = lpQ.hw + 0.7 - 0.95 * _domCp; if (lpQ.d < lf + 2.4) e *= _v10ss((lpQ.d - lf) / 2.4); }
     return 0.35 + e;
   };
 
@@ -429,7 +443,8 @@
   const V14_LOOP = [[220.2,208.8],[226.0,210.7],[233.1,212.3],[240.3,212.4],[247.5,211.7],[254.6,210.6],[261.6,208.6],[268.3,205.9],[274.5,202.2],[279.1,196.7],[282.2,190.2],[285.3,183.7],[288.4,177.1],[290.3,170.2],[291.1,163.0],[291.6,155.8],[292.0,148.5],[292.5,141.3],[292.8,135.5],[293.2,130.0],[293.2,125.0],[293.3,120.5],[291.8,116.2],[290.8,115.0]];
   const V14_LOOP_W = [2.2,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.4,2.1,1.9,1.7,1.6,1.5];
   const V14_CP = { x: 282.4, z: 134.6, ry: -0.623, w: 7.4, d: 9.6, h: 9.6, floor: 4.44 };
-  const v14NearLoop = (x, z) => { let b = 1e9; for (let i = 0; i < V14_LOOP.length - 1; i++) { const a = V14_LOOP[i], c = V14_LOOP[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx+dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) : 0; const d = Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)); if (d < b) b = d; } return b; };
+  const v14LoopNear = (x, z) => { let b = 1e9, hw = 2.6; for (let i = 0; i < V14_LOOP.length - 1; i++) { const a = V14_LOOP[i], c = V14_LOOP[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx+dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) : 0; const d = Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)); if (d < b) { b = d; hw = V14_LOOP_W[i] + (V14_LOOP_W[i+1]-V14_LOOP_W[i]) * t; } } return { d: b, hw }; };
+  const v14NearLoop = (x, z) => v14LoopNear(x, z).d;
 
   // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
   const norm2 = (x,z) => { const l=Math.hypot(x,z)||1; return [x/l, z/l]; };
@@ -450,8 +465,8 @@
   const slipNear = (x,z) => { let best=1e9, bt=0, prev=v8Bez(V8.slip.p,0); for(let i=1;i<=40;i++){ const q=v8Bez(V8.slip.p,i/40); const m=nearSegT(x,z,prev,q); if(m.d<best){best=m.d; bt=(i-1+m.t)/40;} prev=q; } return { d:best, t:bt }; };
   const v8SlipYAt = (x,z) => { const sn=slipNear(x,z); return sn.d <= v8SlipW(sn.t)*0.5 + 1.5 ? v8SlipY(sn.t) : null; };
   const onSlipLane = (x,z) => { const sn=slipNear(x,z); return sn.d <= v8SlipW(sn.t)*0.5 + 1.4; };
-  const loopNear = (x,z) => { let best=1e9, bt=0, prev=v8Bez(V8.loop.p,0); for(let i=1;i<=32;i++){ const q=v8Bez(V8.loop.p,i/32); const m=nearSegT(x,z,prev,q); if(m.d<best){best=m.d; bt=(i-1+m.t)/32;} prev=q; } return { d:best, t:bt }; };
-  const v8LoopYAt = (x,z) => { const sn=loopNear(x,z); return sn.d <= V8.loop.w*0.5 + 1.3 ? v8LoopY(sn.t) : null; };
+  // v16: no elevated loop-ramp surface anywhere — v8LoopYAt() is a no-op stub (always null → mound / park floor height governs)
+  const v8LoopYAt = (x,z) => null;
 
   // v9: unified 4-season preset — ONE config per season drives sun elevation/azimuth & colour, FogExp2 density & tint,
   //     water roughness/shimmer colour, foliage density/scale/palette, hemisphere + ambient intensity and vehicle light glow.
@@ -577,7 +592,7 @@
     if (nearCafe) return true;
     return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (loopNear(x,z).d <= 4.4));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
@@ -1380,24 +1395,12 @@
   fSignPanel.position.set(ffx, ff.y + 2.1, ffz); fSignPanel.rotation.y = ff.yawR; world.add(fSignPanel);
   v8Pedestal(ffx, ffz, ff.y, 1.0, 3.3, ff.yawR);   // farewell sign pedestal reaching the ground
 
-  // --- B) Curved underpass loop (roads[26]) + smoothed cubic-Bézier merge onto eastDeck northbound ---
+  // --- B) Underpass loop (roads[26]) — v16: the elevated black-asphalt V8.loop slab + piers are REMOVED (19478 / 19491 show
+  //     no ramp on the east slope; only the flush pale concrete v14-east-loop walkway, grass mound and 양화검문소 remain).
+  //     The flat ground-level road from the parking lot to the foot of the east mound stays as a flush asphalt connector.
   const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];
   for (let i = 0; i < r26flat.length - 1; i++) addSlopedRoad(r26flat[i][0], 0.36, r26flat[i][1], r26flat[i+1][0], 0.36, r26flat[i+1][1], 7.4, underAsphalt, true);
-  const LOOP_SEGS = 26;
-  const loopW = t => 7.2 + (4.6 - 7.2) * Math.max(0, Math.min(1, (t - 0.55) / 0.45));
-  for (let i = 0; i < LOOP_SEGS; i++) {
-    const t1 = i / LOOP_SEGS, t2 = (i + 1) / LOOP_SEGS;
-    const p1 = v8Bez(V8.loop.p, t1), p2 = v8Bez(V8.loop.p, t2), y1 = v8LoopY(t1), y2 = v8LoopY(t2);
-    const wM = (loopW(t1) + loopW(t2)) / 2 + 0.2;
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(wM, 0.5, Math.hypot(p2[0] - p1[0], y2 - y1, p2[1] - p1[1]) + 0.35), underAsphalt);
-    slab.position.set((p1[0] + p2[0]) / 2, (y1 + y2) / 2 - 0.25, (p1[1] + p2[1]) / 2); slab.lookAt(p2[0], y2 - 0.25, p2[1]);
-    slab.castShadow = true; slab.receiveShadow = true; world.add(slab);
-    if (i % 3 === 1 && y1 > 1.6) {
-      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, y1 - 0.2, 8), pierMatR);
-      pier.position.set((p1[0] + p2[0]) / 2, (y1 - 0.2) / 2 + 0.1, (p1[1] + p2[1]) / 2); pier.castShadow = true; world.add(pier);
-    }
-  }
-  // yellow dashed guide line down the curved loop (flat stretch)
+  // yellow dashed guide line down the flat parking connector
   for (let i = 0; i < r26flat.length - 1; i++) {
     const [ax, az] = r26flat[i], [bx2, bz2] = r26flat[i + 1];
     const len = Math.hypot(bx2 - ax, bz2 - az), ang = Math.atan2(bx2 - ax, bz2 - az);
@@ -1606,8 +1609,9 @@
 
   // E) Bird Observation Deck (조류관찰대) — eastern tip overlooking the Han River
   //    v14: weathered timber plank deck texture (unchanged 18×14 m footprint @276,86); piles + low railing are added in buildEastTipV14
+  //    v16: deck lifted +0.45 m (top 1.125) so the plank deck + railing + pilings clear the recessed v10 grass shoulder (photos 19478 / 19491)
   (function buildBirdDeck() {
-    const bd = new THREE.Group(); bd.position.set(276, 0.4, 86);
+    const bd = new THREE.Group(); bd.position.set(276, 0.85, 86);
     const plankTex = v7Canvas(256, 256, (c, w, h) => {
       c.fillStyle = '#8b5a2b'; c.fillRect(0, 0, w, h);
       for (let r = 0; r < 8; r++) {
@@ -2848,7 +2852,8 @@
     if (Math.abs(x-STAIR.x)<=STAIR.halfW && z<=STAIR.zStart && z>=STAIR.zEnd) return 0.35 + ((STAIR.zStart-z)/(STAIR.zStart-STAIR.zEnd))*OBS.topY;
     const ry=obsRampY(x,z); if (ry!==null) return ry+0.08;
     const gy=gateRampY(x,z); if (gy!==null) return gy;
-    if (x>=267 && x<=285 && z>=79 && z<=93 && entranceMoundY(x,z) <= 0.8) return 0.675;   // v14: 조류관찰대 timber deck top (0.40 + 0.275)
+    if (z>=79.6 && z<=82.4) { if (x>=266.25 && x<267) return 0.87; if (x>=265.2 && x<266.25) return 0.61; }   // v16: 조류관찰대 west entry steps
+    if (x>=267 && x<=285 && z>=79 && z<=93 && entranceMoundY(x,z) <= 0.8) return 1.125;   // v16: 조류관찰대 timber deck top (0.85 + 0.275) over the recessed mound shoulder
     const mey=entranceMoundY(x,z); if (mey>0.36) return mey;   // v10: walkable under-bridge embankment / promenade flanks
     const sy=seonyuDeckY(x,z); if (sy!==null) return sy;
     if (inFerryDeck(x,z)) {
@@ -2858,7 +2863,6 @@
       return V7.pier.bargeY;
     }
     const slY = v8SlipYAt(x,z); if (slY !== null) return slY;
-    const lpY = v8LoopYAt(x,z); if (lpY !== null) return lpY;
     if (inParking(x,z)) return 0.58;
     if (distToLine(x, z, [MAP.roads[17].pts[1], MAP.roads[17].pts[2]]) <= 4.1) return 0.625;   // v8 parking connector tail (addSlopedRoad top 0.40+0.225)
     const shY = v11ShoreY(x, z); if (shY !== null) return shY;   // v11: walkable perimeter bank slope + waterside concrete walkway (-1.50)
@@ -3282,24 +3286,26 @@
       }
     }
 
-    // ---------- 3) 조류관찰대 (existing 18×14 m timber deck @276,86) — piles down to −2.55 m + low flush railing ----------
+    // ---------- 3) 조류관찰대 (existing 18×14 m timber deck @276,86, v16 top 1.125) — piles down to −2.55 m + low flush railing ----------
     //  timber piles on the perimeter + interior grid; the NE overhanging corner stands in the Han River (pile bottom −2.55 m)
     const PILE = 0x5a4633, RL = 0x3d3b37;
-    [267.7, 271.0, 274.3, 277.6, 280.9, 284.3].forEach(px => { [79.7, 92.3].forEach(pz => T(px, -1.19, pz, 0.42, 2.72, 0.42, PILE)); });
-    [82.3, 86.0, 89.7].forEach(pz => { [267.7, 284.3].forEach(px => T(px, -1.19, pz, 0.42, 2.72, 0.42, PILE)); });
-    [[271.0, 82.6], [280.9, 82.6], [271.0, 89.4], [280.9, 89.4], [276.0, 86.0]].forEach(([px, pz]) => T(px, -1.19, pz, 0.42, 2.72, 0.42, PILE));
-    const post14 = (x, z) => T(x, 1.15, z, 0.10, 0.95, 0.10, RL);
+    [267.7, 271.0, 274.3, 277.6, 280.9, 284.3].forEach(px => { [79.7, 92.3].forEach(pz => T(px, -0.95, pz, 0.42, 3.20, 0.42, PILE)); });
+    [82.3, 86.0, 89.7].forEach(pz => { [267.7, 284.3].forEach(px => T(px, -0.95, pz, 0.42, 3.20, 0.42, PILE)); });
+    [[271.0, 82.6], [280.9, 82.6], [271.0, 89.4], [280.9, 89.4], [276.0, 86.0]].forEach(([px, pz]) => T(px, -0.95, pz, 0.42, 3.20, 0.42, PILE));
+    const post14 = (x, z) => T(x, 1.60, z, 0.10, 0.95, 0.10, RL);
     const railRun = (x0, z0, x1, z1) => {
       const l = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      T(mx, 1.60, mz, 0.11, 0.09, l, RL, ang); T(mx, 1.16, mz, 0.07, 0.06, l, RL, ang);
+      T(mx, 2.05, mz, 0.11, 0.09, l, RL, ang); T(mx, 1.61, mz, 0.07, 0.06, l, RL, ang);
     };
     // north edge (full), east edge (full), south edge (full)
     railRun(267.3, 79.3, 284.7, 79.3); [267.3, 269.8, 272.3, 274.8, 277.3, 279.8, 282.3, 284.7].forEach(x => post14(x, 79.3));
     railRun(284.7, 79.3, 284.7, 92.7); [79.3, 82.0, 84.7, 87.4, 90.0, 92.7].forEach(z => post14(284.7, z));
     railRun(267.3, 92.7, 284.7, 92.7); [267.3, 270.2, 273.1, 276.0, 278.9, 281.8, 284.7].forEach(x => post14(x, 92.7));
-    // west edge: shore-side entry gap between z 79.6 and 82.4 (flat 0.35–0.6 m shore strip), rail on the remaining run
+    // west edge: shore-side entry gap between z 79.6 and 82.4, rail on the remaining run
     railRun(267.3, 82.4, 267.3, 92.7); [82.4, 85.1, 87.8, 90.5, 92.7].forEach(z => post14(267.3, z));
-    T(266.35, 0.52, 81.0, 1.6, 0.24, 2.8, 0x8d7c62);                          // flush timber entry landing (y 0.40..0.64 on the 0.35–0.6 m ground)
+    // v16: two solid timber entry steps from the 0.35 m shore strip up to the raised deck (0.61 → 0.87 → 1.125)
+    T(265.72, 0.455, 81.0, 1.05, 0.31, 2.8, 0x8d7c62);                       // step 1 (top 0.61)
+    T(266.70, 0.585, 81.0, 0.90, 0.57, 2.8, 0x8d7c62);                       // step 2 (top 0.87)
 
     // ---------- 4) synthesize the single trim batch ----------
     const trimIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.08 }), TR.length);
@@ -4008,11 +4014,10 @@
       let nx=player.x+player.vx*dt, nz=player.z+player.vz*dt, hit=false;
       if(!canMove(nx,nz)){hit=true;if(canMove(nx,player.z))nz=player.z;else if(canMove(player.x,nz))nx=player.x;else{nx=player.x;nz=player.z;}}
       player.x=nx; player.z=nz;
-      // v8: natural slip-lane / loop-ramp heights (cubic Bézier surface) > deck > sidewalk > park floor
-      const slipY = v8SlipYAt(player.x, player.z), loopY = v8LoopYAt(player.x, player.z);
+      // v8: natural slip-lane height (v16: no elevated V8.loop ramp — the east tip mound / park floor governs)
+      const slipY = v8SlipYAt(player.x, player.z);
       const gateY = player.inVeh ? null : gateRampY(player.x, player.z);
       if (slipY !== null) player.y = slipY + (player.inVeh ? 0.06 : 0);
-      else if (loopY !== null) player.y = loopY + (player.inVeh ? 0.06 : 0);
       else if (gateY !== null) player.y = gateY;
       else if (player.inVeh) player.y = onCarBridge(player.x, player.z) ? DECK_TOP_Y + 0.05 : (inParking(player.x, player.z) ? 0.60 : 0.58);
       else player.y = onBridgeSidewalk(player.x, player.z) ? DECK_TOP_Y + 0.05 : getFloorHeight(player.x, player.z);

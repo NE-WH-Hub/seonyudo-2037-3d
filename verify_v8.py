@@ -699,8 +699,8 @@ chk('G43 deck-level turnout tTop 0.70 (green + gore zone flat)', SL.get('tTop') 
 chk('G44 v8 Bézier / width / height helpers defined', 'const v8Bez = (P,t)' in js and 'const v8SlipW = t =>' in js and 'const v8SlipY = t =>' in js)
 chk('G45 v8SlipYAt · v8LoopYAt · onSlipLane helpers defined', 'const v8SlipYAt = (x,z) =>' in js and 'const v8LoopYAt = (x,z) =>' in js and 'const onSlipLane = (x,z) =>' in js)
 chk('G46 getFloorHeight includes slip ramp, loop ramp, parking lot 0.58', 'const slY = v8SlipYAt(x,z); if (slY !== null) return slY;' in html and 'if (inParking(x,z)) return 0.58;' in html)
-chk('G47 animate uses v8SlipYAt / v8LoopYAt for player height', 'const slipY = v8SlipYAt(player.x, player.z), loopY = v8LoopYAt(player.x, player.z);' in html)
-chk('G48 ADMIN_RAMPS[0] = slip Bézier polyline + park road tail', 'SLIP_POLY.concat([[44.7,107.1]]),' in html and 'LOOP_POLY' in html)
+chk('G47 animate uses v8SlipYAt for player height (v16: elevated V8 loop ramp removed)', 'const slipY = v8SlipYAt(player.x, player.z);' in html and 'const slipY = v8SlipYAt(player.x, player.z), loopY' not in html and 'else if (loopY !== null)' not in html)
+chk('G48 ADMIN_RAMPS: slip Bézier polyline + park road tail · loop ramp null (v16 removed)', 'SLIP_POLY.concat([[44.7,107.1]]),' in html and 'LOOP_POLY' not in html and 'const ADMIN_RAMPS = [\n    SLIP_POLY.concat([[44.7,107.1]]),\n    null\n  ];' in html)
 LPp = LP.get('p', [[0,0]]*4)
 u_e = v8n((304.2-263.1, 82.8-131.7))
 dl = v8n(v8bezd(LPp, 1.0))
@@ -725,7 +725,7 @@ chk('G63 curved red clay-brick curb island at lower split', 'brickCurbIslandV8' 
 chk('G64 overhead 양화대교 green sign gantry + face', 'greenSignTex' in html and "c.fillText('양화대교'" in html and 'greenSignFace' in html)
 chk('G65 brown farewell sign kept (fSignPanel)', 'fSignPanel' in html and 'fSignFrame' in html)
 chk('G66 concrete piers under elevated slip lane', 'new THREE.CylinderGeometry(0.55, 0.7, py - 0.2, 8)' in html)
-chk('G67 loop merge slabs + taper (loopW)', 'const loopW = t =>' in html and 'const LOOP_SEGS = 26;' in html)
+chk('G67 v16: elevated V8.loop ramp slab removed (no LOOP_SEGS/loopW mesh; flat r26 connector stays)', 'const LOOP_SEGS = 26;' not in html and 'const loopW = t =>' not in html and 'const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];' in html and 'v16: the elevated black-asphalt V8.loop slab + piers are REMOVED' in html)
 chk('G68 management office builder buildMgmtOfficeV8', 'buildMgmtOfficeV8' in html)
 chk('G69 MGMT warm red/tan brick + white roofline text', "c.fillText('선유도공원관리사무소', 16, 52)" in html and "c.fillText('Seonyudo Park Management office', 18, 118)" in html)
 chk('G70 MGMT recessed dark glass entrance + canopy + corner windows', 'doorGlass' in html and 'canopy' in html and 'cw1' in html)
@@ -775,7 +775,7 @@ try:
         o.walkEastSidewalk = G.isPlayableForFoot(G.EAST_WALK_LINE[3][0], G.EAST_WALK_LINE[3][1]);
         o.walkWestSidewalk = G.isPlayableForFoot(G.WEST_WALK_LINE[3][0], G.WEST_WALK_LINE[3][1]);
         o.walkRoad = G.isPlayableForFoot(321.9, 24.0);
-        o.adm0 = G.ADMIN_RAMPS[0].length; o.adm1 = G.ADMIN_RAMPS[1].length;
+        o.adm0 = G.ADMIN_RAMPS[0].length; o.adm1 = G.ADMIN_RAMPS[1] ? G.ADMIN_RAMPS[1].length : null;
         var L = G.V8.loop.p, l0 = G.v8Bez(L, 0.0), l1 = G.v8Bez(L, 1.0);
         o.loop0 = G.v8LoopYAt(l0[0], l0[1]); o.loop1 = G.v8LoopYAt(l1[0], l1[1]);
         o.deckTop = G.DECK_TOP_Y; o.bridgeY = G.BRIDGE_Y;
@@ -792,8 +792,8 @@ chk('G105 runtime getFloorHeight == v8SlipYAt on the slip lane', abs(r8.get('sli
 chk('G106 runtime getFloorHeight in parking lot == 0.58', abs(r8.get('parkFloor', 0) - 0.58) < 1e-9)
 chk('G107 runtime isPlayableForFoot: slip lane + both outer bridge sidewalks walkable', r8.get('walkRamp') is True and r8.get('walkEastSidewalk') is True and r8.get('walkWestSidewalk') is True)
 chk('G108 runtime isPlayableForFoot: Yanghwa Bridge roadway NOT walkable', r8.get('walkRoad') is False)
-chk('G109 runtime ADMIN_RAMPS polylines: slip 34 pts · loop 28 pts', r8.get('adm0') == 34 and r8.get('adm1') == 28)
-chk('G110 runtime loop ramp 0.58 → 8.8', abs(r8.get('loop0', 0) - 0.58) < 0.05 and abs(r8.get('loop1', 0) - 8.8) < 1e-6)
+chk('G109 runtime ADMIN_RAMPS: slip 34 pts · loop ramp null (v16 removed)', r8.get('adm0') == 34 and 'adm1' in r8 and r8.get('adm1') is None)
+chk('G110 runtime v8LoopYAt returns null on the old loop curve (v16 elevated ramp removed)', 'loop0' in r8 and 'loop1' in r8 and r8.get('loop0') is None and r8.get('loop1') is None)
 
 # ============================================================
 from collections import Counter
