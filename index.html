@@ -448,6 +448,93 @@
   const v14LoopNear = (x, z) => { let b = 1e9, hw = 2.6; for (let i = 0; i < V14_LOOP.length - 1; i++) { const a = V14_LOOP[i], c = V14_LOOP[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx+dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) : 0; const d = Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)); if (d < b) { b = d; hw = V14_LOOP_W[i] + (V14_LOOP_W[i+1]-V14_LOOP_W[i]) * t; } } return { d: b, hw }; };
   const v14NearLoop = (x, z) => v14LoopNear(x, z).d;
 
+  // ===== v21: 양화대교 +1차선 포켓차로 (정문 버스정류장 버스베이 · 수도양화검문소 정차대) + 검문소 대교 진입 · 동편 순환로 연결 =====
+  //  · 두 포켓 모두 본선 외측(오른쪽) 보도 쪽으로 일시적으로 1차선(3.45 m: 도로 외곽선 7.0 → 10.45 m)이 더 들어왔다가 다시 빠지는 테이퍼드 포켓이다.
+  //  · station(s, 음수=북쪽)은 DECK_REF_A(westDeck 6번 정점)·DECK_REF_E(eastDeck 3번 정점)에서 잰 호장(m), lat 은 차로 중심선 기준 오른쪽(+) 거리(m).
+  //  · gate = 정문 광장(−31) 옆 선유도공원 버스정류소(−35.06) 베이 · cp = 수도양화검문소 서측면을 따라가는 정차·감속 포켓(동측 상판 3.45 m 확장).
+  //  · cpEntry = 동측 상판·포켓 → 검문소 3층 현관(연결 데크 + 난간 개구부 + 계단 + 로비). cpLink = 검문소 동측 아프론 → v14-east-loop 연결로(CP-local u,v).
+  const V21 = {
+    pocket: {
+      gate: { deck: 'W', s0: -57.0, s1: -46.0, s2: -33.5, s3: -29.0, latIn: 7.0, latOut: 10.45, nose: 8.5 },   // 진행 방향(증가 station) 순: 테이퍼④ → 베이① → 테이퍼③
+      cp:   { deck: 'E', s0: -42.0, s1: -32.0, s2: 2.0,   s3: 14.0, latIn: 7.0, latOut: 10.45, nose: 8.5 }
+    },
+    pocketGaps: { E: [-42.0, 14.0], W: [-57.0, -29.0] },
+    cpEntry: { sA: -12.62, sB: -7.61, railGap: [-12.62, -7.61], deckY: 8.875, floorH: 8.85, v0: -4.1, v1: 0.9, dv0: -2.9, dv1: 0.1, u1: 1.0, roomFloor: 7.60,
+               steps: [[-4.2, -3.84, 8.60], [-3.84, -3.48, 8.35], [-3.48, -3.12, 8.10], [-3.12, -2.76, 7.85]] },
+    cpLink: { p: [[11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]], w: 4.6, y: 0.405, curbH: 0.16, curbW: 0.26 },
+    cpApron: [4.2, 12.2, -19.7, 20.7, 0.39]
+  };
+  const v21Cum = (pts) => { const c = [0]; for (let i = 0; i < pts.length - 1; i++) c.push(c[i] + Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1])); return c; };
+  const V21_DECK = { E: { pts: eastDeck, cum: v21Cum(eastDeck), ref: DECK_REF_E }, W: { pts: westDeck, cum: v21Cum(westDeck), ref: DECK_REF_A } };
+  const v21Proj = (D, x, z) => {   // → { s: deck station from the reference vertex, lat: signed lateral (+ outer / right side) }
+    let best = 1e9, res = null; const pts = D.pts, c = D.cum, rc = c[D.ref];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i+1], dx = b[0]-a[0], dz = b[1]-a[1], L2 = dx*dx + dz*dz, L = Math.sqrt(L2) || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz) / (L2 || 1e-9)));
+      const px = a[0] + dx*t, pz = a[1] + dz*t, d = Math.hypot(x-px, z-pz);
+      if (d < best) { best = d; res = { s: c[i] + t*L - rc, lat: ((x-px)*(-dz) + (z-pz)*dx) / L, d }; }
+    }
+    return res;
+  };
+  const v21At = (D, s, lat) => {   // deck station + lateral → world [x, z]
+    const pts = D.pts, c = D.cum, target = c[D.ref] + s;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (target >= c[i] - 1e-9 && target <= c[i+1] + 1e-9) {
+        const L = (c[i+1] - c[i]) || 1e-9, f = Math.max(0, Math.min(1, (target - c[i]) / L));
+        const tx = (pts[i+1][0]-pts[i][0]) / L, tz = (pts[i+1][1]-pts[i][1]) / L;
+        return [pts[i][0] + tx*(f*L) - tz*lat, pts[i][1] + tz*(f*L) + tx*lat];
+      }
+    }
+    return null;
+  };
+  const v21Edge = (pk, s) => {   // bay pavement boundary (lat) at station s: nose(8.5) → latOut(10.45) → nose, null outside [s0, s3]
+    if (s < pk.s0 || s > pk.s3) return null;
+    const sm = (a) => { a = Math.max(0, Math.min(1, a)); return a*a*(3-2*a); };
+    if (s < pk.s1) return pk.nose + (pk.latOut - pk.nose) * sm((s - pk.s0) / (pk.s1 - pk.s0));
+    if (s <= pk.s2) return pk.latOut;
+    return pk.latOut - (pk.latOut - pk.nose) * sm((s - pk.s2) / (pk.s3 - pk.s2));
+  };
+  const onPocketLane = (x, z) => {   // drivable pocket asphalt (latIn..edge) — cars may pull into the bay
+    for (const k in V21.pocket) {
+      const pk = V21.pocket[k], q = v21Proj(V21_DECK[pk.deck], x, z);
+      if (!q) continue; const e = v21Edge(pk, q.s);
+      if (e !== null && q.lat > pk.latIn - 0.05 && q.lat <= e + 0.15) return true;
+    }
+    return false;
+  };
+  const v21CPuv = (x, z) => { const cs = Math.cos(V14_CP.ry), sn = Math.sin(V14_CP.ry), dx = x - V14_CP.x, dz = z - V14_CP.z; return [dx*cs - dz*sn, dx*sn + dz*cs]; };
+  const v21CPat = (u, v) => { const cs = Math.cos(V14_CP.ry), sn = Math.sin(V14_CP.ry); return [V14_CP.x + u*cs + v*sn, V14_CP.z - u*sn + v*cs]; };
+  const v21LinkNear = (u, v) => { const P = V21.cpLink.p; let b = 1e9; for (let i = 0; i < P.length - 1; i++) { const a = P[i], c = P[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx + dz*dz, t = l2 ? Math.max(0, Math.min(1, ((u-a[0])*dx + (v-a[1])*dz)/l2)) : 0; const d = Math.hypot(u - (a[0]+t*dx), v - (a[1]+t*dz)); if (d < b) b = d; } return b; };
+  const v21InCpEntry = (x, z) => {   // 3F 현관·계단·로비 (CP-local)
+    const E = V21.cpEntry, [u, v] = v21CPuv(x, z);
+    return v >= E.v0 && v <= E.v1 && u >= -4.2 && u <= E.u1;
+  };
+  const v21OnLanding = (x, z) => {   // 대교 인도(10.45) ↔ 검문소 서측면 사이 연결 데크
+    const E = V21.cpEntry, [u, v] = v21CPuv(x, z);
+    if (u < -7.75 || u >= -4.2 || v < E.v0 - 0.1 || v > E.v1 + 0.1) return false;
+    const q = v21Proj(V21_DECK.E, x, z);
+    return !!q && q.s >= E.sA - 0.05 && q.s <= E.sB + 0.05;
+  };
+  const v21FloorAt = (x, z) => {   // v21 new walk floors: CP 3F 현관/계단/로비 · 연결 데크 · 동측 아프론 · 순환로 연결로
+    const E = V21.cpEntry, [u, v] = v21CPuv(x, z);
+    if (u >= -8.0 && u <= 31.0 && v >= -21.5 && v <= 22.5) {
+      if (v >= E.v0 && v <= E.v1 && u >= -4.2 && u <= E.u1) {
+        for (const st of E.steps) if (u >= st[0] && u < st[1]) return st[2];
+        return E.roomFloor;
+      }
+      if (v21OnLanding(x, z)) return E.floorH;
+      const A = V21.cpApron; if (u >= A[0] && u <= A[1] && v >= A[2] && v <= A[3]) return A[4];
+      if (v21LinkNear(u, v) <= V21.cpLink.w / 2 + 0.15) return V21.cpLink.y - 0.005;
+    }
+    return null;
+  };
+  const v21FootZone = (x, z) => {   // v21 walkable-only zones (both ends of the CP entry + connector)
+    const A = V21.cpApron, [u, v] = v21CPuv(x, z);
+    if (v21InCpEntry(x, z) || v21OnLanding(x, z)) return true;
+    if (u >= A[0] && u <= A[1] && v >= A[2] && v <= A[3]) return true;
+    return v21LinkNear(u, v) <= V21.cpLink.w / 2 + 0.15;
+  };
+
   // ---- v8 pure-math helpers: slip-lane / loop heights + offset polylines (all in OSM metres) ----
   const norm2 = (x,z) => { const l=Math.hypot(x,z)||1; return [x/l, z/l]; };
   const offsetPolyline = (pts, off) => {
@@ -585,7 +672,7 @@
   }
   const inParking = (x,z) => x>=PARKING_LOT.minX && x<=PARKING_LOT.maxX && z>=PARKING_LOT.minZ && z<=PARKING_LOT.maxZ;
   const onAdminRamp = (x,z) => ADMIN_RAMPS.some(pts => pts && distToLine(x,z,pts)<=8.5);
-  const onCarBridge = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts) <= (YANGHWA_ROAD_W / 2 + 1.0));
+  const onCarBridge = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts) <= (YANGHWA_ROAD_W / 2 + 1.0)) || onPocketLane(x,z);   // v21: +1차선 포켓(버스베이·검문소 정차대)도 차도
   // Cars & buses: Yanghwa Bridge roadway, admin-only access ramp, and Seonyudo parking lot ONLY
   const isPlayableForCar = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && (inParking(x,z)||onAdminRamp(x,z)||onCarBridge(x,z));
   // Pedestrians: inside Seonyudo park, Seonyugyo footbridge, cafe/bus-stop sidewalks, and parking lot apron (NO roadway!)
@@ -594,7 +681,7 @@
     if (nearCafe) return true;
     return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (syEmergency() && onCarBridge(x,z)));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || v21FootZone(x,z) || (syEmergency() && onCarBridge(x,z)));   // v21: 검문소 진입 데크/로비·아프론·순환로 연결로 보행
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
   // v19: 양화대교 보행 규칙 — 평소 NPC/보행자는 외곽 인도·보행자 도로(YANGHWA_FOOTWAYS = 동/서 가장자리 인도, EAST/WEST_WALK_LINE)만 걷고 차로에는 들어가지 않는다.
@@ -2661,12 +2748,13 @@
     for (let k = 0; k < 12; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.2, 0.07), gateMat); bar.position.set(-2.1 + k * 0.38, 1.25, 0); gg.add(bar); }
     [0.35, 1.5, 2.35].forEach(hy => { const rail = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 0.1), gateMat); rail.position.set(0, hy, 0); gg.add(rail); });
     for (let k = -1; k <= 1; k++) { const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.95, 8), new THREE.MeshStandardMaterial({ color: 0xd4d9de, metalness: 0.6, roughness: 0.35 })); bo.position.set(GX + ux * 1.0 + px * k * 1.5, DECK_TOP_Y + 0.5, GZ + uz * 1.0 + pz * k * 1.5); world.add(bo); }
-    // v8.1 bus stop: pole + bench on the outer park-side sidewalk of westDeck (lat 8.5–11.7m; carriageway ends at 7.0m), bench facing the road
+    // v8.1 bus stop: pole + bench on the outer park-side sidewalk of westDeck, bench facing the road
+    // v21: 정문 버스베이(포켓차로 7.0→10.45 m)가 보도 안쪽을 차도로 쓰므로 폴·벤치를 레일(10.65) 밖 좁아진 보도(10.85–11.7 m)로 옮겼다
     const stopAx = westDeck[4][0] + (westDeck[5][0] - westDeck[4][0]) * 0.902, stopAz = westDeck[4][1] + (westDeck[5][1] - westDeck[4][1]) * 0.902;
     const stopLen = Math.hypot(westDeck[5][0] - westDeck[4][0], westDeck[5][1] - westDeck[4][1]);
     const stopNx = -(westDeck[5][1] - westDeck[4][1]) / stopLen, stopNz = (westDeck[5][0] - westDeck[4][0]) / stopLen;
     const stopAt = lat => [stopAx + stopNx * lat, stopAz + stopNz * lat];
-    const polePos = stopAt(9.15), benchPos = stopAt(10.45), stopY = DECK_TOP_Y + 0.075;
+    const polePos = stopAt(11.15), benchPos = stopAt(11.2), stopY = DECK_TOP_Y + 0.075;
     const busPole = new THREE.Group(); busPole.position.set(polePos[0], stopY, polePos[1]); world.add(busPole);
     const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 })); bp.position.y = 2.1; busPole.add(bp);
     const bsTex = v7Canvas(256, 128, (c, w, h) => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('선유도공원', w / 2, 54); c.font = '26px sans-serif'; c.fillText('버스정류소', w / 2, 96); });
@@ -2861,6 +2949,7 @@
     if (Math.abs(x-STAIR.x)<=STAIR.halfW && z<=STAIR.zStart && z>=STAIR.zEnd) return 0.35 + ((STAIR.zStart-z)/(STAIR.zStart-STAIR.zEnd))*OBS.topY;
     const ry=obsRampY(x,z); if (ry!==null) return ry+0.08;
     const gy=gateRampY(x,z); if (gy!==null) return gy;
+    const v21y=v21FloorAt(x,z); if (v21y!==null) return v21y;   // v21: 검문소 3층 현관·계단·로비 / 대교 연결 데크 / 동측 아프론 / 순환로 연결로
     if (z>=79.6 && z<=82.4) { if (x>=266.25 && x<267) return 0.87; if (x>=265.2 && x<266.25) return 0.61; }   // v16: 조류관찰대 west entry steps
     if (x>=267 && x<=285 && z>=79 && z<=93 && entranceMoundY(x,z) <= 0.8) return 1.125;   // v16: 조류관찰대 timber deck top (0.85 + 0.275) over the recessed mound shoulder
     const mey=entranceMoundY(x,z); if (mey>0.36) return mey;   // v10: walkable under-bridge embankment / promenade flanks
@@ -3259,14 +3348,47 @@
     T(wx(hw + 4.0, 0.5), 0.345, wz(hw + 4.0, 0.5), 8.0, 0.09, B.d + 6.0, SLAB, B.ry);     // east apron (loop side) top 0.39 ≈ 순환로 0.395
     T(wx(0, hd + 1.7), 0.345, wz(0, hd + 1.7), B.w + 1.8, 0.09, 3.4, SLAB, B.ry);          // south apron
     T(wx(0, -hd - 1.7), 0.345, wz(0, -hd - 1.7), B.w + 1.8, 0.09, 3.4, SLAB, B.ry);        // north apron (berm-cut side)
-    // main block 8.4 × 34.4 × 10.6, 0.44 → 11.04
-    T(wx(0, 0), F + B.h / 2, wz(0, 0), B.w, B.h, B.d, WALL, B.ry);
+    // v21: main block 8.4 × 34.4 × 10.6 (0.44 → 11.04) — 3층 서쪽 현관 로비(CP-local u −4.2..1.0, v −4.1..0.9, y 7.60..11.04)를 비우고
+    //      4개 블록(북·남·동쪽 뒤편·로비 아래 몸체)으로 나눈다 → 양화대교 동측 상판/포켓에서 서측 출입문으로 바로 들어온다.
+    { const E = V21.cpEntry, u1 = E.u1, v0 = E.v0, v1 = E.v1, rm = E.roomFloor;
+      T(wx(0, (-hd + v0) / 2), F + B.h / 2, wz(0, (-hd + v0) / 2), B.w, B.h, v0 + hd, WALL, B.ry);          // north block (v −17.2 .. −4.1)
+      T(wx(0, (v1 + hd) / 2), F + B.h / 2, wz(0, (v1 + hd) / 2), B.w, B.h, hd - v1, WALL, B.ry);          // south block (v 0.9 .. 17.2)
+      T(wx((u1 + hw) / 2, (v0 + v1) / 2), F + B.h / 2, wz((u1 + hw) / 2, (v0 + v1) / 2), hw - u1, B.h, v1 - v0, WALL, B.ry);   // east block behind the lobby
+      T(wx((-hw + u1) / 2, (v0 + v1) / 2), F + (rm - F) / 2, wz((-hw + u1) / 2, (v0 + v1) / 2), u1 + hw, rm - F, v1 - v0, WALL, B.ry);   // solid body below the lobby floor
+      // 로비 바닥(7.61) · 계단 4단(8.60 → 8.35 → 8.10 → 7.85 → 로비 7.60) · 천장등 · 접수대
+      T(wx((-2.76 + u1) / 2, (v0 + v1) / 2), rm + 0.01, wz((-2.76 + u1) / 2, (v0 + v1) / 2), u1 + 2.76, 0.04, v1 - v0 - 0.1, 0xd9d3c3, B.ry);
+      E.steps.forEach(st => T(wx((st[0] + st[1]) / 2, (v0 + v1) / 2), (st[2] + rm - 0.1) / 2, wz((st[0] + st[1]) / 2, (v0 + v1) / 2), st[1] - st[0], st[2] - (rm - 0.1), v1 - v0, 0xcbc5b8, B.ry));
+      T(wx(-1.3, -2.5), 11.015, wz(-1.3, -2.5), 1.3, 0.05, 0.8, 0xfff6d8, B.ry); T(wx(-1.3, -0.7), 11.015, wz(-1.3, -0.7), 1.3, 0.05, 0.8, 0xfff6d8, B.ry);   // 천장등 2개
+      T(wx(0.5, -2.4), rm + 0.50, wz(0.5, -2.4), 0.75, 1.0, 2.6, 0x7c5a3c, B.ry); T(wx(0.5, -2.4), rm + 1.035, wz(0.5, -2.4), 0.95, 0.07, 2.85, 0x2f2a26, B.ry);   // 검문소 접수대
+      T(wx(0.18, -2.95), rm + 1.32, wz(0.18, -2.95), 0.06, 0.50, 0.80, 0x1b2530, B.ry);   // 모니터
+      // 서측 출입문(3.0 m) 문틀 + 문 옆 출입구 표지
+      const DARK = 0x2b3742;
+      T(wx(-hw - 0.04, E.dv0 - 0.10), 9.94, wz(-hw - 0.04, E.dv0 - 0.10), 0.22, 2.20, 0.20, DARK, B.ry);
+      T(wx(-hw - 0.04, E.dv1 + 0.10), 9.94, wz(-hw - 0.04, E.dv1 + 0.10), 0.22, 2.20, 0.20, DARK, B.ry);
+      const doorTex = v7Canvas(512, 128, (c, w, h) => { c.fillStyle = '#1c3d5a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#dbe7f0'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#ffffff'; c.font = 'bold 48px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('수도양화검문소 출입구', w / 2, 44); c.font = '26px sans-serif'; c.fillStyle = '#cfe0ee'; c.fillText('양화대교 동측 상판 · 정차 포켓에서 바로', w / 2, 98); });
+      const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.32), new THREE.MeshBasicMaterial({ map: doorTex }));
+      { const sp = v21CPat(-hw - 0.26, 0.5); doorSign.position.set(sp[0], 10.22, sp[1]); doorSign.rotation.y = Math.atan2(-csB, snB); doorSign.userData.noInstance = true; world.add(doorSign); }
+      // 로비 북벽 안내판
+      const lobbyTex = v7Canvas(512, 128, (c, w, h) => { c.fillStyle = '#12324c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#dbe7f0'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#ffffff'; c.font = 'bold 46px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('수도양화검문소', w / 2, 44); c.font = '26px sans-serif'; c.fillStyle = '#cfe0ee'; c.fillText('3층 검문소 사무실 · 양화대교 진입층', w / 2, 96); });
+      const lobbySign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: lobbyTex }));
+      { const sp = v21CPat(-1.3, v0 + 0.03); lobbySign.position.set(sp[0], 10.2, sp[1]); lobbySign.rotation.y = B.ry; lobbySign.userData.noInstance = true; world.add(lobbySign); }
+      // 대교 인도(10.45) → 현관 연결 데크 난간 (북·남 양쪽)
+      { const A0 = v21At(V21_DECK.E, E.sA, 10.45), A1 = v21CPat(-hw, E.v1), B0 = v21At(V21_DECK.E, E.sB, 10.45), B1v = v21CPat(-hw, E.v0);
+        const railSeg = (p0, p1) => { const dx = p1[0] - p0[0], dz = p1[1] - p0[1], l = Math.hypot(dx, dz), ang = Math.atan2(dx, dz), mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2;
+          T(mx, 9.82, mz, 0.10, 0.10, l + 0.1, 0x3c4a55, ang); T(mx, 9.44, mz, 0.07, 0.07, l + 0.1, 0x3c4a55, ang);
+          const n = Math.max(2, Math.round(l / 1.25)); for (let k = 0; k <= n; k++) T(p0[0] + dx * k / n, 9.35, p0[1] + dz * k / n, 0.11, 0.95, 0.11, 0x3c4a55);
+        };
+        railSeg(A0, A1); railSeg(B0, B1v);
+      }
+    }
     [F + 3.2, F + 6.9].forEach(yb => T(wx(0, 0), yb, wz(0, 0), B.w + 0.16, 0.18, B.d + 0.16, WALL2, B.ry));   // pale string courses (3 storeys)
     // ribbon window bands — east (apron/loop-facing) face: 3 storeys × 5 bays
     const VB = [-13.0, -6.5, 0, 6.5, 13.0];
     [F + 1.85, F + 5.45, F + 9.05].forEach(yc => VB.forEach(vc => T(wx(hw + 0.06, vc), yc, wz(hw + 0.06, vc), 0.12, 1.45, 4.8, GL, B.ry)));
-    // west face (toward the bridge): upper two storeys × 5 bays
-    [F + 5.45, F + 9.05].forEach(yc => VB.forEach(vc => T(wx(-hw - 0.06, vc), yc, wz(-hw - 0.06, vc), 0.12, 1.45, 4.8, GL, B.ry)));
+    // west face (toward the bridge): upper two storeys × 5 bays — v21: 3층 띠창 두 칸(v −6.5·0)은 대교 진입 현관(문 v −2.9..0.1)·로비 쪽으로 비운다
+    [F + 5.45, F + 9.05].forEach(yc => VB.forEach(vc => { if (yc === F + 9.05 && (vc === -6.5 || vc === 0)) return; T(wx(-hw - 0.06, vc), yc, wz(-hw - 0.06, vc), 0.12, 1.45, 4.8, GL, B.ry); }));
+    // v21: 현관 양옆 벽기둥의 작은 세로 측창
+    [-3.5, 0.5].forEach(vc => T(wx(-hw - 0.06, vc), 9.95, wz(-hw - 0.06, vc), 0.12, 0.85, 0.42, GL, B.ry));
     // north & south gable faces — 2 window bays per storey
     [F + 1.85, F + 5.45, F + 9.05].forEach(yc => [-1.9, 1.9].forEach(uc => {
       T(wx(uc, -hd - 0.06), yc, wz(uc, -hd - 0.06), 3.0, 1.45, 0.12, GL, B.ry);
@@ -3292,7 +3414,16 @@
     T(wx(-hw - 1.3, 12.0), F + 1.6, wz(-hw - 1.3, 12.0), 0.44, 3.2, 10.4, 0xdde0dd, B.ry);
     T(wx(-2.2, hd + 1.2), F + 1.0, wz(-2.2, hd + 1.2), 4.4, 2.0, 2.2, 0xdde0dd, B.ry);
     // v19: 본체 충돌 OBB — 플레이어·NPC가 건물을 통과하지 못하게 한다
-    walls.push({ obb: { cx: B.x, cz: B.z, hl: B.w / 2 + 0.2, hw: B.d / 2 + 0.2, ang: -B.ry } });
+    // v21: 3층 로비(u −4.2..1.0, v −4.1..0.9)와 서측 출입문(v −2.9..0.1)을 비우도록 벽면별 OBB로 분할
+    { const E = V21.cpEntry, cpObb = (u0, u1, v0, v1) => walls.push({ obb: { cx: wx((u0 + u1) / 2, (v0 + v1) / 2), cz: wz((u0 + u1) / 2, (v0 + v1) / 2), hl: (u1 - u0) / 2, hw: (v1 - v0) / 2, ang: -B.ry } });
+      cpObb(-hw - 0.2, hw + 0.2, -hd - 0.2, E.v0);        // north block
+      cpObb(-hw - 0.2, hw + 0.2, E.v1, hd + 0.2);         // south block
+      cpObb(E.u1, hw + 0.2, E.v0, E.v1);                  // east block behind the lobby
+      cpObb(-hw, -hw + 0.22, E.v0, E.dv0);                // west wall pier north of the doorway
+      cpObb(-hw, -hw + 0.22, E.dv1, E.v1);                // west wall pier south of the doorway
+      cpObb(-hw, E.u1, E.v0, E.v0 + 0.06);                // lobby north wall (thin, flush with v0)
+      cpObb(-hw, E.u1, E.v1 - 0.06, E.v1);                // lobby south wall
+    }
     // ---------- 3) 조류관찰대 (existing 18×14 m timber deck @276,86, v16 top 1.125) — piles down to −2.55 m + low flush railing ----------
     //  timber piles on the perimeter + interior grid; the NE overhanging corner stands in the Han River (pile bottom −2.55 m)
     const PILE = 0x5a4633, RL = 0x3d3b37;
@@ -3405,15 +3536,27 @@
       const inGap = opts.gapRail && sm > opts.gapRail[0] && sm < opts.gapRail[1];
       if (!inGap) {
         const gOff = ROAD_W / 2 + 0.3;
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 1.35, 0.55), guardMat);
-        rail.position.set(mx + nx * gOff, BRIDGE_Y + 0.72, mz + nz * gOff);
-        rail.rotation.y = yaw; rail.castShadow = true; world.add(rail);
-        const outer = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 1.0, 0.4), guardMat);
-        outer.position.set(mx + nx * (gOff + 3.35), BRIDGE_Y + 0.75, mz + nz * (gOff + 3.35));
-        outer.rotation.y = yaw; world.add(outer);
-        const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.7, 0.2, 0.2), ledMat);
-        led.position.set(mx + nx * (gOff + 3.35), BRIDGE_Y + 1.4, mz + nz * (gOff + 3.35));
-        led.rotation.y = yaw; world.add(led);
+        // v21: station-clipped rails — pocket mouths (railGaps) drop only the road-side guardrail (lat 7.3),
+        //      while the 검문소 진입 opening (openGaps) drops both the guardrail and the outer rail (lat 10.65) for the connecting deck.
+        const clip = (gaps) => { let iv = [[cum[i] - refC, cum[i+1] - refC]]; (gaps || []).forEach(g => { const out = []; iv.forEach(([a, b]) => { if (g[1] <= a || g[0] >= b) { out.push([a, b]); return; } if (g[0] > a) out.push([a, g[0]]); if (g[1] < b) out.push([g[1], b]); }); iv = out; }); return iv; };
+        const openG = opts.openGaps || [];
+        clip([...(opts.railGaps || []), ...openG]).forEach(([a, b]) => {
+          const L = b - a; if (L < 0.5) return;
+          const off = ((a + b) / 2) - sm;
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(L + (L >= len - 0.01 ? 0.7 : 0.3), 1.35, 0.55), guardMat);
+          rail.position.set(mx + ux * off + nx * gOff, BRIDGE_Y + 0.72, mz + uz * off + nz * gOff);
+          rail.rotation.y = yaw; rail.castShadow = true; world.add(rail);
+        });
+        clip(openG).forEach(([a, b]) => {
+          const L = b - a; if (L < 0.5) return;
+          const off = ((a + b) / 2) - sm;
+          const outer = new THREE.Mesh(new THREE.BoxGeometry(L + 0.3, 1.0, 0.4), guardMat);
+          outer.position.set(mx + ux * off + nx * (gOff + 3.35), BRIDGE_Y + 0.75, mz + uz * off + nz * (gOff + 3.35));
+          outer.rotation.y = yaw; world.add(outer);
+          const led = new THREE.Mesh(new THREE.BoxGeometry(L + 0.3, 0.2, 0.2), ledMat);
+          led.position.set(mx + ux * off + nx * (gOff + 3.35), BRIDGE_Y + 1.4, mz + uz * off + nz * (gOff + 3.35));
+          led.rotation.y = yaw; world.add(led);
+        });
       }
 
       // Concrete bridge piers reaching down to river / park floor
@@ -3425,31 +3568,35 @@
       }
     }
   }
-  addContinuousCarriageway(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapRail: V8.gaps.eastRail });
-  addContinuousCarriageway(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapRail: V8.gaps.westRail });
+  addContinuousCarriageway(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapRail: V8.gaps.eastRail, railGaps: [V21.pocketGaps.E], openGaps: [V21.cpEntry.railGap] });
+  addContinuousCarriageway(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapRail: V8.gaps.westRail, railGaps: [V21.pocketGaps.W] });
 
   // outer pedestrian sidewalks (offset polylines outside the outer guardrail), split cleanly at the ramp crossings
   function v8Sidewalk(pts, cum, opts) {
     const line = offsetPolyline(pts, YANGHWA_SIDEWALK_OFF + 0.95), lineOut = offsetPolyline(pts, YANGHWA_SIDEWALK_OFF + 2.65);
     const refC = cum[opts.refIdx] || 0;
     const cut = [opts.gapWalk[0], opts.gapWalk[1]];
-    const pieces = [];
-    let cur = null;
-    for (let i = 0; i < line.length - 1; i++) {
-      const a = line[i], b = line[i+1], s0 = cum[i] - refC, s1 = cum[i+1] - refC;
-      const cuts = [0, 1];
-      cut.forEach(g => { const t = (g - s0) / (s1 - s0); if (t > 0.001 && t < 0.999) cuts.push(t); });
-      cuts.sort((p, q) => p - q);
-      for (let k = 0; k < cuts.length - 1; k++) {
-        const f0 = cuts[k], f1 = cuts[k+1], sm = s0 + (s1 - s0) * (f0 + f1) / 2;
-        const p0 = [a[0] + (b[0]-a[0]) * f0, a[1] + (b[1]-a[1]) * f0], p1 = [a[0] + (b[0]-a[0]) * f1, a[1] + (b[1]-a[1]) * f1];
-        const inGap = sm > cut[0] && sm < cut[1];
-        if (inGap) { if (cur && cur.length > 1) pieces.push(cur); cur = null; }
-        else { if (!cur) cur = [p0]; cur.push(p1); }
+    // v21: split any offset polyline into runs outside a list of station gaps
+    //      (slabGaps = ramp gaps + pocket bays · railGaps = ramp gaps + 검문소 진입 opening; both keep the original gapWalk)
+    const clipRuns = (src, gaps) => {
+      const runs = []; let cur = null;
+      for (let i = 0; i < src.length - 1; i++) {
+        const a = src[i], b = src[i+1], s0 = cum[i] - refC, s1 = cum[i+1] - refC;
+        const cuts = [0, 1];
+        gaps.forEach(g => { [g[0], g[1]].forEach(gv => { const t = (gv - s0) / (s1 - s0); if (t > 0.001 && t < 0.999) cuts.push(t); }); });
+        cuts.sort((p, q) => p - q);
+        for (let k = 0; k < cuts.length - 1; k++) {
+          const f0 = cuts[k], f1 = cuts[k+1], sm = s0 + (s1 - s0) * (f0 + f1) / 2;
+          const p0 = [a[0] + (b[0]-a[0]) * f0, a[1] + (b[1]-a[1]) * f0], p1 = [a[0] + (b[0]-a[0]) * f1, a[1] + (b[1]-a[1]) * f1];
+          const inGap = gaps.some(g => sm > g[0] && sm < g[1]);
+          if (inGap) { if (cur && cur.length > 1) runs.push(cur); cur = null; }
+          else { if (!cur) cur = [p0]; cur.push(p1); }
+        }
       }
-    }
-    if (cur && cur.length > 1) pieces.push(cur);
-    pieces.forEach(piece => {
+      if (cur && cur.length > 1) runs.push(cur);
+      return runs;
+    };
+    clipRuns(line, [cut, ...(opts.slabGaps || [])]).forEach(piece => {
       for (let i = 0; i < piece.length - 1; i++) {
         const [x1,z1] = piece[i], [x2,z2] = piece[i+1], len = Math.hypot(x2-x1, z2-z1); if (len < 0.2) continue;
         const mx = (x1+x2)/2, mz = (z1+z2)/2, yaw = -Math.atan2(z2-z1, x2-x1);
@@ -3457,27 +3604,138 @@
         sw.position.set(mx, BRIDGE_Y - 0.1, mz); sw.rotation.y = yaw; sw.receiveShadow = true; world.add(sw);
       }
     });
-    // outer parapet rail with teal LED accent (also cut at the gap)
-    const segs = [];
-    let segStart = 0;
-    for (let i = 0; i < lineOut.length - 1; i++) {
-      const a = lineOut[i], b = lineOut[i+1], s0 = cum[i] - refC, s1 = cum[i+1] - refC;
-      const cuts = [0, 1];
-      cut.forEach(g => { const t = (g - s0) / (s1 - s0); if (t > 0.001 && t < 0.999) cuts.push(t); });
-      cuts.sort((p, q) => p - q);
-      for (let k = 0; k < cuts.length - 1; k++) {
-        const f0 = cuts[k], f1 = cuts[k+1], sm = s0 + (s1 - s0) * (f0 + f1) / 2;
-        if (sm > cut[0] && sm < cut[1]) continue;
-        const p0 = [a[0] + (b[0]-a[0]) * f0, a[1] + (b[1]-a[1]) * f0], p1 = [a[0] + (b[0]-a[0]) * f1, a[1] + (b[1]-a[1]) * f1];
-        const len = Math.hypot(p1[0]-p0[0], p1[1]-p0[1]); if (len < 0.2) continue;
-        const mx = (p0[0]+p1[0])/2, mz = (p0[1]+p1[1])/2, yaw = -Math.atan2(p1[1]-p0[1], p1[0]-p0[0]);
+    // outer parapet rail with teal LED accent (also cut at the gap + 검문소 진입 opening)
+    clipRuns(lineOut, [cut, ...(opts.railGaps || [])]).forEach(piece => {
+      for (let i = 0; i < piece.length - 1; i++) {
+        const [x1,z1] = piece[i], [x2,z2] = piece[i+1], len = Math.hypot(x2-x1, z2-z1); if (len < 0.2) continue;
+        const mx = (x1+x2)/2, mz = (z1+z2)/2, yaw = -Math.atan2(z2-z1, x2-x1);
         const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 1.15, 0.22), guardMat); rail.position.set(mx, BRIDGE_Y + 0.65, mz); rail.rotation.y = yaw; world.add(rail);
         const led = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 0.2, 0.2), ledMat); led.position.set(mx, BRIDGE_Y + 1.3, mz); led.rotation.y = yaw; world.add(led);
       }
-    }
+    });
   }
-  v8Sidewalk(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapWalk: V8.gaps.eastWalk });
-  v8Sidewalk(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapWalk: V8.gaps.westWalk });
+  v8Sidewalk(eastDeck, cumEastDeck, { refIdx: DECK_REF_E, gapWalk: V8.gaps.eastWalk, slabGaps: [V21.pocketGaps.E, V21.cpEntry.railGap], railGaps: [V21.cpEntry.railGap] });
+  v8Sidewalk(westDeck, cumWestDeck, { refIdx: DECK_REF_A, gapWalk: V8.gaps.westWalk, slabGaps: [V21.pocketGaps.W] });
+
+  // ==========================================================================================
+  // v21: 양화대교 +1차선 포켓차로 2곳 (정문 버스베이 · 수도양화검문소 정차대) + 검문소 대교 진입 데크 + 검문소 동측 아프론 ↔ v14-east-loop 연결로
+  //   · 모든 새 메시는 일반 Mesh(userData.noInstance) — 새 InstancedMesh 배치를 만들지 않는다 (v9 H9 배치 수 유지).
+  // ==========================================================================================
+  (function buildV21PocketsAndCpLink() {
+    const stripMesh = (inner, outer, yI, yO, uvI, uvO, mat, vScale, name) => {
+      const pos = [], uv = [], idx = []; let acc = 0;
+      for (let i = 0; i < inner.length; i++) {
+        if (i > 0) acc += Math.hypot(inner[i][0] - inner[i-1][0], inner[i][1] - inner[i-1][1]);
+        const yi = Array.isArray(yI) ? yI[i] : yI, yo = Array.isArray(yO) ? yO[i] : yO;
+        pos.push(inner[i][0], yi, inner[i][1], outer[i][0], yo, outer[i][1]);
+        const ui = Array.isArray(uvI) ? uvI[i] : uvI, uo = Array.isArray(uvO) ? uvO[i] : uvO;
+        uv.push(ui, acc / vScale, uo, acc / vScale);
+        if (i > 0) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.noInstance = true; if (name) m.name = name; world.add(m); return m;
+    };
+    const quadMesh = (a, b, c, d, mat, name) => {   // two triangles a-b-c / b-d-c (points [x,y,z])
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...b, ...d, ...c], 3)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.userData.noInstance = true; if (name) m.name = name; world.add(m); return m;
+    };
+    const asphTex = v7Canvas(128, 128, (c, w, h) => {
+      c.fillStyle = '#3d444e'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 900; k++) { c.fillStyle = 'rgba(255,255,255,' + (0.012 + ((k * 13) % 7) * 0.004) + ')'; const x = (k * 97) % w, y = (k * 53) % h; c.fillRect(x, y, 2, 2); }
+      for (let k = 0; k < 240; k++) { c.fillStyle = 'rgba(0,0,0,0.10)'; c.fillRect((k * 41) % w, (k * 71) % h, 2, 2); }
+    });
+    asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
+    const asphMat = new THREE.MeshStandardMaterial({ map: asphTex, roughness: 0.9, side: THREE.DoubleSide });
+    const concTex = v7Canvas(256, 256, (c, w, h) => {
+      c.fillStyle = '#d8d6cd'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 1200; k++) { c.fillStyle = (k % 2) ? 'rgba(120,116,104,0.14)' : 'rgba(255,255,255,0.20)'; c.beginPath(); c.arc((k * 89) % w, (k * 57) % h, 1 + (k % 3) * 0.6, 0, 6.3); c.fill(); }
+      c.strokeStyle = 'rgba(110,106,96,0.45)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke(); c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
+    });
+    concTex.wrapS = concTex.wrapT = THREE.RepeatWrapping;
+    const concMat = new THREE.MeshStandardMaterial({ map: concTex, roughness: 0.92, side: THREE.DoubleSide });
+    const pedFillMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78, side: THREE.DoubleSide });
+    const lineWMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+
+    // ---- 1) 포켓차로 2곳: 아스팔트 포켓 + 흰 경계선 + 남은 보도(포켓 밖) 채움 ----
+    const pocketOf = (pk, name) => {
+      const D = V21_DECK[pk.deck], N = 44, S = [], innerA = [], outerA = [], uIn = [], uOut = [], fillIn = [], fillOut = [], lineIn = [], lineOut = [];
+      for (let i = 0; i <= N; i++) {
+        const s = pk.s0 + (pk.s3 - pk.s0) * i / N, e = v21Edge(pk, s); S.push(s);
+        innerA.push(v21At(D, s, pk.latIn)); outerA.push(v21At(D, s, e)); uIn.push(0); uOut.push((e - pk.latIn) / (pk.latOut - pk.latIn));
+        fillIn.push(v21At(D, s, e)); fillOut.push(v21At(D, s, 11.7));
+        lineIn.push(v21At(D, s, e - 0.20)); lineOut.push(v21At(D, s, e - 0.03));
+      }
+      const yAsp = DECK_TOP_Y + 0.012, yPed = BRIDGE_Y + 0.275;
+      const mAsph = stripMesh(innerA, outerA, yAsp, yAsp, uIn, uOut, asphMat, 5.0, name + '-asphalt'); mAsph.name = name + '-asphalt';
+      // 남은 보도(포켓 바깥쪽 좁아진 인도) + 안쪽 연석면(6 cm 턱)
+      const mFill = stripMesh(fillIn, fillOut, yPed, yPed, 0, 1, pedFillMat, 3.0, name + '-walk'); mFill.name = name + '-walk';
+      const skTop = fillIn.map(p => [p[0], p[1]]), skBot = fillIn.map(p => [p[0], p[1]]);
+      stripMesh(skTop, skBot, skTop.map(() => yPed), skTop.map(() => yAsp - 0.03), 0, 1, pedFillMat, 3.0, name + '-kerb');
+      // 흰 포켓 경계선 (차도 쪽 본선과 포켓을 가름)
+      const mLine = stripMesh(lineIn, lineOut, yAsp + 0.012, yAsp + 0.012, 0, 1, lineWMat, 3.0, name + '-line'); mLine.name = name + '-line';
+      return { D, S };
+    };
+    pocketOf(V21.pocket.gate, 'v21-pocket-gate');
+    pocketOf(V21.pocket.cp, 'v21-pocket-cp');
+    // 정문 버스베이 '버스' 노면 표기 2개 (진행 방향 기준 — westDeck 은 남행 = 증가 station 방향)
+    { const D = V21_DECK.W, busTex = v7Canvas(128, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#f8fafc'; c.font = 'bold 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('버', w / 2, h * 0.28); c.fillText('스', w / 2, h * 0.72); });
+      busTex.needsUpdate = true;
+      const busMat = new THREE.MeshBasicMaterial({ map: busTex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+      [-42.5, -37.6].forEach(s => {
+        const p = v21At(D, s, 8.72), p2 = v21At(D, s + 1.0, 8.72), tx = p2[0] - p[0], tz = p2[1] - p[1], l = Math.hypot(tx, tz) || 1;
+        const g = new THREE.PlaneGeometry(1.55, 2.9); g.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(g, busMat); m.position.set(p[0], DECK_TOP_Y + 0.026, p[1]); m.rotation.y = Math.atan2(-tx / l, -tz / l); m.userData.noInstance = true; m.name = 'v21-bus-text'; world.add(m);
+      });
+    }
+
+    // ---- 2) 양화대교 동측 상판(10.45) → 수도양화검문소 서측 출입문 연결 데크 (sA..sB, y 8.875) ----
+    { const E = V21.cpEntry, DE = V21_DECK.E, NS = 18, L_in = [], L_out = [];
+      for (let i = 0; i <= NS; i++) {
+        const s = E.sA + (E.sB - E.sA) * i / NS, p = v21At(DE, s, 10.45), uv = v21CPuv(p[0], p[1]);
+        L_in.push(p); L_out.push(v21CPat(-4.2, uv[1]));
+      }
+      const top = stripMesh(L_in, L_out, E.deckY, E.deckY, 0, 1, concMat, 1.8, 'v21-cp-landing'); top.name = 'v21-cp-landing';
+      // 데크 앞판(대교 쪽 단면) + 양 끝 단면
+      const yB = E.deckY - 0.42;
+      stripMesh(L_in, L_in, L_in.map(() => E.deckY), L_in.map(() => yB), 0, 1, concMat, 1.8, 'v21-cp-landing-face');
+      quadMesh([L_in[0][0], E.deckY, L_in[0][1]], [L_out[0][0], E.deckY, L_out[0][1]], [L_in[0][0], yB, L_in[0][1]], [L_out[0][0], yB, L_out[0][1]], concMat);
+      quadMesh([L_in[NS][0], E.deckY, L_in[NS][1]], [L_out[NS][0], E.deckY, L_out[NS][1]], [L_in[NS][0], yB, L_in[NS][1]], [L_out[NS][0], yB, L_out[NS][1]], concMat);
+    }
+
+    // ---- 3) 수도양화검문소 동측 아프론(12.2) → v14-east-loop(27.4) 순환로 연결로: 아스팔트 4.6 m + 양쪽 연석 ----
+    { const L = V21.cpLink, P = L.p, NW = 28, Cuv = [];
+      const cr2 = (t) => { const n = P.length - 1, f = Math.min(n - 1e-6, t * n), i = Math.floor(f), k = f - i; const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)], k2 = k * k, k3 = k2 * k;
+        return [0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * k + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * k2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * k3),
+                0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * k + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * k2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * k3)]; };
+      for (let i = 0; i <= NW; i++) Cuv.push(cr2(i / NW));
+      const leftE = [], rightE = [], lens = [0];
+      for (let i = 0; i <= NW; i++) {
+        const a = Cuv[Math.max(0, i - 1)], b = Cuv[Math.min(NW, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, hw2 = L.w / 2 - 0.05;
+        leftE.push(v21CPat(Cuv[i][0] + nx * hw2, Cuv[i][1] + nz * hw2)); rightE.push(v21CPat(Cuv[i][0] - nx * hw2, Cuv[i][1] - nz * hw2));
+        if (i > 0) lens.push(lens[i - 1] + Math.hypot(Cuv[i][0] - Cuv[i - 1][0], Cuv[i][1] - Cuv[i - 1][1]));
+      }
+      const mLink = stripMesh(leftE, rightE, L.y, L.y, 0, 1, asphMat, 4.5, 'v21-cp-loop-link'); mLink.name = 'v21-cp-loop-link';
+      // 양쪽 연석 (병합 1 메시, BoxGeometry 없이 직접 삼각형)
+      const pos = [];
+      const pushBox = (cx, cy, cz, sx, sy, sz, ry) => { const c = Math.cos(ry), s = Math.sin(ry), hx = sx / 2, hy = sy / 2, hz = sz / 2;
+        const P8 = [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]].map(([a, b, d]) => [cx + a * c + d * s, cy + b, cz - a * s + d * c]);
+        [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]].forEach(f => { const [a, b, cc, d] = f; pos.push(...P8[a], ...P8[b], ...P8[cc], ...P8[a], ...P8[cc], ...P8[d]); }); };
+      for (let i = 0; i < NW; i++) {
+        const a = Cuv[i], b = Cuv[i + 1], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv) || 1, nu = -dv / l, nv = du / l, seg = l + 0.06;
+        const w0 = v21CPat(a[0] + nu * (L.w / 2), a[1] + nv * (L.w / 2)), w1 = v21CPat(b[0] + nu * (L.w / 2), b[1] + nv * (L.w / 2));
+        const w2 = v21CPat(a[0] - nu * (L.w / 2), a[1] - nv * (L.w / 2)), w3 = v21CPat(b[0] - nu * (L.w / 2), b[1] - nv * (L.w / 2));
+        const ang1 = Math.atan2(w1[0] - w0[0], w1[1] - w0[1]), ang2 = Math.atan2(w3[0] - w2[0], w3[1] - w2[1]);
+        const cyC = L.y + L.curbH - (L.curbH + 0.30) / 2;
+        pushBox((w0[0] + w1[0]) / 2, cyC, (w0[1] + w1[1]) / 2, L.curbW, L.curbH + 0.30, seg, ang1);
+        pushBox((w2[0] + w3[0]) / 2, cyC, (w2[1] + w3[1]) / 2, L.curbW, L.curbH + 0.30, seg, ang2);
+      }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.computeVertexNormals();
+      const cm = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xc9c7bd, roughness: 0.9, side: THREE.DoubleSide })); cm.userData.noInstance = true; cm.name = 'v21-cp-loop-link-curbs'; cm.receiveShadow = true; cm.castShadow = false; world.add(cm);
+    }
+  })();
 
   // ---- black-and-yellow striped jersey median barrier between the two directions ----
   const medianLine = offsetPolyline(westDeck, -(ROAD_W / 2 + 0.7));
