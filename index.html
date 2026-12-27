@@ -3355,6 +3355,8 @@
       T(wx(0, (v1 + hd) / 2), F + B.h / 2, wz(0, (v1 + hd) / 2), B.w, B.h, hd - v1, WALL, B.ry);          // south block (v 0.9 .. 17.2)
       T(wx((u1 + hw) / 2, (v0 + v1) / 2), F + B.h / 2, wz((u1 + hw) / 2, (v0 + v1) / 2), hw - u1, B.h, v1 - v0, WALL, B.ry);   // east block behind the lobby
       T(wx((-hw + u1) / 2, (v0 + v1) / 2), F + (rm - F) / 2, wz((-hw + u1) / 2, (v0 + v1) / 2), u1 + hw, rm - F, v1 - v0, WALL, B.ry);   // solid body below the lobby floor
+      T(wx(-hw + 0.10, (v0 + E.dv0) / 2), (rm + F + B.h) / 2, wz(-hw + 0.10, (v0 + E.dv0) / 2), 0.20, F + B.h - rm, E.dv0 - v0, WALL, B.ry);   // west wall pier north of the doorway (inside face u −4.0)
+      T(wx(-hw + 0.10, (E.dv1 + v1) / 2), (rm + F + B.h) / 2, wz(-hw + 0.10, (E.dv1 + v1) / 2), 0.20, F + B.h - rm, v1 - E.dv1, WALL, B.ry);   // west wall pier south of the doorway
       // 로비 바닥(7.61) · 계단 4단(8.60 → 8.35 → 8.10 → 7.85 → 로비 7.60) · 천장등 · 접수대
       T(wx((-2.76 + u1) / 2, (v0 + v1) / 2), rm + 0.01, wz((-2.76 + u1) / 2, (v0 + v1) / 2), u1 + 2.76, 0.04, v1 - v0 - 0.1, 0xd9d3c3, B.ry);
       E.steps.forEach(st => T(wx((st[0] + st[1]) / 2, (v0 + v1) / 2), (st[2] + rm - 0.1) / 2, wz((st[0] + st[1]) / 2, (v0 + v1) / 2), st[1] - st[0], st[2] - (rm - 0.1), v1 - v0, 0xcbc5b8, B.ry));
