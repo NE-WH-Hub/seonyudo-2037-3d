@@ -2754,7 +2754,7 @@
     const stopLen = Math.hypot(westDeck[5][0] - westDeck[4][0], westDeck[5][1] - westDeck[4][1]);
     const stopNx = -(westDeck[5][1] - westDeck[4][1]) / stopLen, stopNz = (westDeck[5][0] - westDeck[4][0]) / stopLen;
     const stopAt = lat => [stopAx + stopNx * lat, stopAz + stopNz * lat];
-    const polePos = stopAt(11.15), benchPos = stopAt(11.2), stopY = DECK_TOP_Y + 0.075;
+    const polePos = v21At(V21_DECK.W, -37.6, 11.42), benchPos = stopAt(11.25), stopY = DECK_TOP_Y + 0.075;   // 폴은 조금 북쪽(정류소 표지), 벤치는 정류소 앞
     const busPole = new THREE.Group(); busPole.position.set(polePos[0], stopY, polePos[1]); world.add(busPole);
     const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 })); bp.position.y = 2.1; busPole.add(bp);
     const bsTex = v7Canvas(256, 128, (c, w, h) => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('선유도공원', w / 2, 54); c.font = '26px sans-serif'; c.fillText('버스정류소', w / 2, 96); });
@@ -3365,6 +3365,7 @@
       const DARK = 0x2b3742;
       T(wx(-hw - 0.04, E.dv0 - 0.10), 9.94, wz(-hw - 0.04, E.dv0 - 0.10), 0.22, 2.20, 0.20, DARK, B.ry);
       T(wx(-hw - 0.04, E.dv1 + 0.10), 9.94, wz(-hw - 0.04, E.dv1 + 0.10), 0.22, 2.20, 0.20, DARK, B.ry);
+      T(wx(-hw - 0.75, (E.dv0 + E.dv1) / 2), 11.04, wz(-hw - 0.75, (E.dv0 + E.dv1) / 2), 1.55, 0.12, 3.6, DARK, B.ry);   // 출입구 캐노피 (1.5 m 돌출)
       const doorTex = v7Canvas(512, 128, (c, w, h) => { c.fillStyle = '#1c3d5a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#dbe7f0'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#ffffff'; c.font = 'bold 48px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('수도양화검문소 출입구', w / 2, 44); c.font = '26px sans-serif'; c.fillStyle = '#cfe0ee'; c.fillText('양화대교 동측 상판 · 정차 포켓에서 바로', w / 2, 98); });
       const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.32), new THREE.MeshBasicMaterial({ map: doorTex }));
       { const sp = v21CPat(-hw - 0.26, 0.5); doorSign.position.set(sp[0], 10.22, sp[1]); doorSign.rotation.y = Math.atan2(-csB, snB); doorSign.userData.noInstance = true; world.add(doorSign); }
@@ -3642,10 +3643,10 @@
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...b, ...d, ...c], 3)); g.computeVertexNormals();
       const m = new THREE.Mesh(g, mat); m.userData.noInstance = true; if (name) m.name = name; world.add(m); return m;
     };
-    const asphTex = v7Canvas(128, 128, (c, w, h) => {
-      c.fillStyle = '#3d444e'; c.fillRect(0, 0, w, h);
-      for (let k = 0; k < 900; k++) { c.fillStyle = 'rgba(255,255,255,' + (0.012 + ((k * 13) % 7) * 0.004) + ')'; const x = (k * 97) % w, y = (k * 53) % h; c.fillRect(x, y, 2, 2); }
-      for (let k = 0; k < 240; k++) { c.fillStyle = 'rgba(0,0,0,0.10)'; c.fillRect((k * 41) % w, (k * 71) % h, 2, 2); }
+    const asphTex = v7Canvas(128, 128, (c, w, h) => {   // 본선 roadTex 와 같은 계열의 잔잔한 아스팔트 (점무늬 최소)
+      c.fillStyle = '#3c434d'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 420; k++) { c.fillStyle = 'rgba(255,255,255,' + (0.010 + ((k * 13) % 7) * 0.003) + ')'; const x = (k * 97) % w, y = (k * 53) % h; c.fillRect(x, y, 3, 3); }
+      for (let k = 0; k < 260; k++) { c.fillStyle = 'rgba(0,0,0,0.055)'; c.fillRect((k * 41) % w, (k * 71) % h, 4, 3); }
     });
     asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping;
     const asphMat = new THREE.MeshStandardMaterial({ map: asphTex, roughness: 0.9, side: THREE.DoubleSide });
