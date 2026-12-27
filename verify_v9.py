@@ -471,8 +471,8 @@ v6_checks = [
     ('cafe west x=75.6 z=376.4', 'x: 75.6, z: 376.4' in html),
     ('cafe east x=108.3 z=407.1', 'x: 108.3, z: 407.1' in html),
     ('PARKING_LOT 128..196 / 130..174', 'const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };' in html),
-    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 96, z: 50" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
-    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 80, z: 54.5, w: 52, d: 15, h: 11, ry: 1.058" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v17: 이야기관 re-anchored to S-Map 2026 aerial (80,54.5) w52×d15 ry 1.058 (−60.6°)
+    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 99, z: 48.5" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
+    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 88.6, z: 34.7, w: 52, d: 15, h: 11, ry: 1.014" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v18: 이야기관 re-anchored to S-Map 2026 실측 (88.6,34.7) w52×d15 ry 1.014 (−58.1°)
     ('OBS (-196,-100) topY 9.5', 'const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };' in html),
     ('Garden of Time', 'buildTimeGarden' in html),
     ('Metasequoia avenue', 'buildMetasequoia' in html),
@@ -716,7 +716,7 @@ chk('G72 generic OSM box for 방문자 안내소 skipped', "nm.includes('방문�
 chk('G73 카페테리아나루 timber-framed riverside glass + terrace overhang + tables', 'const timber=new THREE.MeshStandardMaterial' in html and 'const overhang=new THREE.Mesh' in html and 'outdoor tables & chairs' in html)
 chk('G74 greenhouse white steel mullion grid + pitched glass gable roof', 'buildGreenhouseV8' in html and 'const ridgeY = 0.5 + WH + RH' in html and 'pitched glass gable' in html)
 chk('G75 greenhouse black round aquatic plant bowls out front', 'black round aquatic plant bowls' in html and 'new THREE.CylinderGeometry(0.62, 0.42, 0.5, 12)' in html)
-chk('G76 twin greenhouses relocated adjacent to 수질정화원', V8D.get('greenhouses') == [[154.5, 68.0], [168.0, 46.0]])
+chk('G76 twin greenhouses relocated adjacent to 수질정화원', V8D.get('greenhouses') == [[210.6, 104.1], [219.9, 89.5]])
 chk('G77 선유정 pavilion: wooden pillars · maru platform · layered giwa roof', 'buildSeonyujeongV8' in html and 'const maru = new THREE.Mesh' in html and 'roof(14.9, 10.6, 1.15, 6.45, tileMat)' in html)
 chk('G78 선유정 skipped in generic ENTERABLE box loop', "if (b.name === '선유정') continue;" in html)
 chk('G79 이야기관 kept (red brick + solar canopy + 선유도 이야기 sign)', 'buildStoryHallV7' in html and "c.fillText('선유도 이야기', 10, 84)" in html)
@@ -740,7 +740,7 @@ chk('G96 black steel gate + stainless bollards + bus-stop pole + wooden bench', 
 chk('G97 brick walkway + wide low side steps + metasequoia trees', 'brick walkway descending from the sidewalk' in html and 'wide low side steps flanking' in html and 'metasequoia' in html)
 chk('G98 gate plaza sits on westDeck sidewalk just north of the merge', 244.0 < V8D['gatePlaza']['x'] < 246.0 and 114.0 < V8D['gatePlaza']['z'] < 117.0)
 chk('G99 recycling bins + extra benches + 우수 방류 밸브 stone feature', 'buildV8Props' in html and 'V8.bins.forEach' in html and '우수 방류 밸브' in html and 'v7Bench(bx, bz, ry)' in html)
-chk('G100 LANDMARKS relocated: 유리 온실 2동 (161.3,57.0) · 수질정화원 (187.2,76.6)', any('유리 온실' in n and abs(x-161.3) < 1e-6 and abs(z-57.0) < 1e-6 for n, x, z in LMS) and any('수질정화원' in n and abs(x-187.2) < 1e-6 and abs(z-76.6) < 1e-6 for n, x, z in LMS))
+chk('G100 LANDMARKS relocated: 유리 온실 2동 (215.3,96.8) · 수질정화원 (187.2,76.6)', any('유리 온실' in n and abs(x-215.3) < 1e-6 and abs(z-96.8) < 1e-6 for n, x, z in LMS) and any('수질정화원' in n and abs(x-187.2) < 1e-6 and abs(z-76.6) < 1e-6 for n, x, z in LMS))
 
 # --- G101–G110: runtime (quickjs) v8 scale / ramp / walkability assertions ---
 try:
@@ -799,7 +799,7 @@ v9_static = [
   ('H2 green columns moss/leaf ground mask texture', 'mossTex' in html and "c.beginPath(); c.ellipse(0, 0, 3.4, 1.7, 0, 0, 6.3)" in html and 'damp concrete + moss patches' in html),
   ('H2 green columns instanced pillars/caps/ivy cores', 'instBox(px, 4.6, pz, 1.1, 8.2, 1.1, colMat, true)' in html and 'instBox(px, 8.9, pz, 2.0, 0.6, 2.0, colMat, true)' in html),
   ('H2 green columns richer climbing ivy clusters (5 per pillar)', 'const a = i * 2.399 + k * 1.257' in html and "folDodeca(px + Math.cos(a) * rad, hy, pz + Math.sin(a) * rad" in html and "'ivy', (i + k * 2) % 4" in html),
-  ('H2 green columns curbstone ring', 'instBox(GREEN_COL.x + k * 2.0, 0.83, GREEN_COL.z - 17.15' in html and 'instBox(GREEN_COL.x - 22.15, 0.83' in html and 'instBox(GREEN_COL.x + 22.15, 0.83' in html),
+  ('H2 green columns curbstone ring', 'const _p1 = gcolXY(k * 2.0, -14.85), _p2 = gcolXY(k * 2.0, 14.85);' in html and 'const _p3 = gcolXY(-15.85, k * 2.0), _p4 = gcolXY(15.85, k * 2.0);' in html and 'instBox(_p4[0], 0.83, _p4[1], 0.32, 0.22, 2.0, curbMat, false, GREEN_COL.rot);' in html),
   # accents
   ('H3 buildV9Accents present', 'function buildV9Accents()' in html or '(function buildV9Accents() {' in html),
   ('H3 drainage grates instanced with canvas texture', 'grateTex' in html and 'instBox(gx, gy, gz, 1.15, 0.035, 0.52, grateMat, false, ry)' in html),
@@ -909,9 +909,9 @@ chk('H7 world individual meshes reduced below 1400 (was 4916 in v8)', 0 < r9.get
 chk('H7 world instanced meshes >= 100', r9.get('worldInst', 0) >= 100)
 chk('H7 queued v9inst_* instanced batches >= 20', r9.get('v9inst', 0) >= 20)
 chk('H7 zero NaN/Inf in world positions & instanced matrices', r9.get('nan', -1) == 0 and r9.get('instFinite') is True)
-chk('H7 FOL counts: cone 788 · lily 204 · dodeca 510 · trunk 108', r9.get('coneN') == 788 and r9.get('lilyN') == 204 and r9.get('dodecaN') == 510 and r9.get('trunkN') == 108)
-chk('H7 ivy clusters 35 pillars × 5 = 175 instances', r9.get('ivyN') == 175)
-chk('H7 tree canopies 108 trees × 2 = 216 instances', r9.get('canopyN') == 216)
+chk('H7 FOL counts: cone 788 · lily 204 · dodeca 511 · trunk 106', r9.get('coneN') == 788 and r9.get('lilyN') == 204 and r9.get('dodecaN') == 511 and r9.get('trunkN') == 106)
+chk('H7 ivy clusters 36 pillars × 5 = 180 instances', r9.get('ivyN') == 180)
+chk('H7 tree canopies 106 trees × 2 = 212 instances', r9.get('canopyN') == 212)
 chk('H7 AO skirt instanced mesh present for 35 pillars', r9.get('aoCount') == 1)
 chk('H7 jersey median: 1 bars IM + 1 bases IM', r9.get('jerseyBars') == 1 and r9.get('jerseyBases') == 1)
 chk('H7 auto-instancing produced extra InstancedMesh groups', r9.get('autoIM', 0) >= 20)

@@ -489,8 +489,8 @@ v6_checks = [
     ('cafe west x=75.6 z=376.4', 'x: 75.6, z: 376.4' in html),
     ('cafe east x=108.3 z=407.1', 'x: 108.3, z: 407.1' in html),
     ('PARKING_LOT 128..196 / 130..174', 'const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };' in html),
-    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 96, z: 50" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
-    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 80, z: 54.5, w: 52, d: 15, h: 11, ry: 1.058" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v17: 이야기관 re-anchored to S-Map 2026 aerial (80,54.5) w52×d15 ry 1.058 (−60.6°)
+    ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 99, z: 48.5" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
+    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 88.6, z: 34.7, w: 52, d: 15, h: 11, ry: 1.014" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v18: 이야기관 re-anchored to S-Map 2026 실측 (88.6,34.7) w52×d15 ry 1.014 (−58.1°)
     ('OBS (-196,-100) topY 9.5', 'const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };' in html),
     ('Garden of Time', 'buildTimeGarden' in html),
     ('Metasequoia avenue', 'buildMetasequoia' in html),
@@ -734,7 +734,7 @@ chk('G72 generic OSM box for 방문자 안내소 skipped', "nm.includes('방문�
 chk('G73 카페테리아나루 timber-framed riverside glass + terrace overhang + tables', 'const timber=new THREE.MeshStandardMaterial' in html and 'const overhang=new THREE.Mesh' in html and 'outdoor tables & chairs' in html)
 chk('G74 greenhouse white steel mullion grid + pitched glass gable roof', 'buildGreenhouseV8' in html and 'const ridgeY = 0.5 + WH + RH' in html and 'pitched glass gable' in html)
 chk('G75 greenhouse black round aquatic plant bowls out front', 'black round aquatic plant bowls' in html and 'new THREE.CylinderGeometry(0.62, 0.42, 0.5, 12)' in html)
-chk('G76 twin greenhouses relocated adjacent to 수질정화원', V8D.get('greenhouses') == [[154.5, 68.0], [168.0, 46.0]])
+chk('G76 twin greenhouses relocated adjacent to 수질정화원', V8D.get('greenhouses') == [[210.6, 104.1], [219.9, 89.5]])
 chk('G77 선유정 pavilion: wooden pillars · maru platform · layered giwa roof', 'buildSeonyujeongV8' in html and 'const maru = new THREE.Mesh' in html and 'roof(14.9, 10.6, 1.15, 6.45, tileMat)' in html)
 chk('G78 선유정 skipped in generic ENTERABLE box loop', "if (b.name === '선유정') continue;" in html)
 chk('G79 이야기관 kept (red brick + solar canopy + 선유도 이야기 sign)', 'buildStoryHallV7' in html and "c.fillText('선유도 이야기', 10, 84)" in html)
@@ -758,7 +758,7 @@ chk('G96 black steel gate + stainless bollards + bus-stop pole + wooden bench', 
 chk('G97 brick walkway + wide low side steps + metasequoia trees', 'brick walkway descending from the sidewalk' in html and 'wide low side steps flanking' in html and 'metasequoia' in html)
 chk('G98 gate plaza sits on westDeck sidewalk just north of the merge', 244.0 < V8D['gatePlaza']['x'] < 246.0 and 114.0 < V8D['gatePlaza']['z'] < 117.0)
 chk('G99 recycling bins + extra benches + 우수 방류 밸브 stone feature', 'buildV8Props' in html and 'V8.bins.forEach' in html and '우수 방류 밸브' in html and 'v7Bench(bx, bz, ry)' in html)
-chk('G100 LANDMARKS relocated: 유리 온실 2동 (161.3,57.0) · 수질정화원 (187.2,76.6)', any('유리 온실' in n and abs(x-161.3) < 1e-6 and abs(z-57.0) < 1e-6 for n, x, z in LMS) and any('수질정화원' in n and abs(x-187.2) < 1e-6 and abs(z-76.6) < 1e-6 for n, x, z in LMS))
+chk('G100 LANDMARKS relocated: 유리 온실 2동 (215.3,96.8) · 수질정화원 (187.2,76.6)', any('유리 온실' in n and abs(x-215.3) < 1e-6 and abs(z-96.8) < 1e-6 for n, x, z in LMS) and any('수질정화원' in n and abs(x-187.2) < 1e-6 and abs(z-76.6) < 1e-6 for n, x, z in LMS))
 
 # --- G101–G110: runtime (quickjs) v8 scale / ramp / walkability assertions ---
 try:
