@@ -403,13 +403,11 @@
       const q = dl / M.r, env = _v10ss(u / M.envA) * _v10ss((1 - u) / M.envB);
       e = Math.max(e, M.h * Math.pow(1 - q*q, 1.5) * env);
     }
-    // v16: broaden/soften the east shoulder around 양화검문소 (282.4,134.6) — a restrained grass swell hugging the rotated podium rect
-    //      (4.2 × 5.4 m half-extents) on its low E/S plinth side so the gray foundation exposes ~1.5–1.8 m instead of a ~3 m boxy cliff
-    //      (photo 19478); blends back into the ridge mound to the west over 6.5 m
-    const _cpdx = x - 282.4, _cpdz = z - 134.6, _cpu = 0.81224 * _cpdx + 0.58331 * _cpdz, _cpv = -0.58331 * _cpdx + 0.81224 * _cpdz;
-    const _sdCp = Math.hypot(Math.max(Math.abs(_cpu) - 4.2, 0), Math.max(Math.abs(_cpv) - 5.4, 0));
-    const _domCp = _sdCp < 6.5 ? _v10ss((6.5 - _sdCp) / 6.5) : 0;
-    if (_domCp > 0) e = Math.max(e, 2.35 * _domCp);
+    // v19: 양화검문소 S-Map 실측 재배치 — 옛 자리(282.4,134.6)의 2.35 m 성토 swell 제거(v10 ridge·순환로가 깔끔한 잔디 사면으로 이어짐),
+    //      새 자리(260.2,173.5 · 8.4×34.4 m · ry −0.51)의 기단 아래로 뻗은 성토 꼬리는 평평히 깎아 건물이 사면을 뚫지 않게 한다
+    { const _bdx = x - 260.2, _bdz = z - 173.5, _bu = 0.87274 * _bdx + 0.48818 * _bdz, _bv = -0.48818 * _bdx + 0.87274 * _bdz;
+      const _sdB = Math.hypot(Math.max(Math.abs(_bu) - 4.2, 0), Math.max(Math.abs(_bv) - 17.2, 0));
+      if (_sdB < 2.2) e *= _v10ss(Math.max(0, (_sdB - 0.4) / 1.8)); }
     if (e <= 0.001) return 0.35;
     // never poke through the Yanghwa Bridge carriageway slabs (slab underside 7.9 m) — soft lip just outside the slab edge
     for (const deck of [westDeck, eastDeck]) {
@@ -431,18 +429,17 @@
     // v16: gently recess the mound strictly around the 조류관찰대 deck footprint (267..285 × 79..93, padded 0.7 m) with a 5 m blend
     //      so no grass slope cuts through the plank deck / railings / pilings
     { const ddx = Math.max(265.5 - x, 0, x - 286.5), ddz = Math.max(77.5 - z, 0, z - 94.5), dr = Math.hypot(ddx, ddz); if (dr < 5.0) e *= _v10ss(dr / 5.0); }
-    // v16: flatten the mound across the v14-east-loop corridor (ribbon half-width + 0.7 m, 2.4 m blend) → gentle cross-slope on the NE curve;
-    //      right beside the 양화검문소 shoulder swell the flat band tightens toward the ribbon edge so the grass bank rises up to the podium plinth
-    { const lpQ = v14LoopNear(x, z); const lf = lpQ.hw + 0.7 - 0.95 * _domCp; if (lpQ.d < lf + 2.4) e *= _v10ss((lpQ.d - lf) / 2.4); }
+    // v16: flatten the mound across the v14-east-loop corridor (ribbon half-width + 0.7 m, 2.4 m blend) → gentle cross-slope on the NE curve
+    { const lpQ = v14LoopNear(x, z); const lf = lpQ.hw + 0.7; if (lpQ.d < lf + 2.4) e *= _v10ss((lpQ.d - lf) / 2.4); }
     return 0.35 + e;
   };
 
   // ---- v14 Zone 5 pre-declared geometry (also read by the v10 embankment shrub scatter so the east 순환로 & 양화검문소 pad stay clear) ----
   //  · V14_LOOP / V14_LOOP_W: 동편 순환 산책로 centreline + half-width per control point (south bridge edge → east tip → north bridge landing)
-  //  · V14_CP: 양화검문소 (restrained gray checkpoint) centre / footprint / rotation on the mound beside the bridge east edge
+  //  · V14_CP: 수도양화검문소 (restrained white/gray checkpoint) — v19 S-Map 2026 실측: centre (260.2,173.5), 8.4×34.4 m, ry −0.51 (−29.2°), floor 0.44
   const V14_LOOP = [[220.2,208.8],[226.0,210.7],[233.1,212.3],[240.3,212.4],[247.5,211.7],[254.6,210.6],[261.6,208.6],[268.3,205.9],[274.5,202.2],[279.1,196.7],[282.2,190.2],[285.3,183.7],[288.4,177.1],[290.3,170.2],[291.1,163.0],[291.6,155.8],[292.0,148.5],[292.5,141.3],[292.8,135.5],[293.2,130.0],[293.2,125.0],[293.3,120.5],[291.8,116.2],[290.8,115.0]];
   const V14_LOOP_W = [2.2,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.6,2.4,2.1,1.9,1.7,1.6,1.5];
-  const V14_CP = { x: 282.4, z: 134.6, ry: -0.623, w: 7.4, d: 9.6, h: 9.6, floor: 4.44 };
+  const V14_CP = { x: 260.2, z: 173.5, ry: -0.51, w: 8.4, d: 34.4, h: 10.6, floor: 0.44 };
   const v14LoopNear = (x, z) => { let b = 1e9, hw = 2.6; for (let i = 0; i < V14_LOOP.length - 1; i++) { const a = V14_LOOP[i], c = V14_LOOP[i+1], dx = c[0]-a[0], dz = c[1]-a[1], l2 = dx*dx+dz*dz; const t = l2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) : 0; const d = Math.hypot(x-(a[0]+t*dx), z-(a[1]+t*dz)); if (d < b) { b = d; hw = V14_LOOP_W[i] + (V14_LOOP_W[i+1]-V14_LOOP_W[i]) * t; } } return { d: b, hw }; };
   const v14NearLoop = (x, z) => v14LoopNear(x, z).d;
 
@@ -592,10 +589,17 @@
     if (nearCafe) return true;
     return distToLine(x, z, EAST_WALK_LINE) <= 2.1 || distToLine(x, z, WEST_WALK_LINE) <= 2.1;
   };
-  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z));
+  const isPlayableForFoot = (x,z) => x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || v11ShoreY(x,z)!==null || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=10.5) || onBridgeSidewalk(x,z) || gateRampY(x,z)!==null || inParking(x,z) || inFerryDeck(x,z) || onSlipLane(x,z) || (syEmergency() && onCarBridge(x,z)));
   // Strictly exclude elevated Yanghwa Bridge roadway & admin ramps from park NPCs
   const nearBridgeRoad = (x,z) => PLAY_BRIDGE_CAR.some(i => MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=14.0);
-  const isPlayableForNpc = (x,z) => !nearBridgeRoad(x,z) && !onAdminRamp(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0));
+  // v19: 양화대교 보행 규칙 — 평소 NPC/보행자는 외곽 인도·보행자 도로(YANGHWA_FOOTWAYS = 동/서 가장자리 인도, EAST/WEST_WALK_LINE)만 걷고 차로에는 들어가지 않는다.
+  //      window.__SY_EMERGENCY === true (긴급 사건·이상현상)일 때만 차로로 뛰어들 수 있다 — 기본값 false(평소 규칙 유지).
+  const syEmergency = () => (typeof window !== 'undefined' && window.__SY_EMERGENCY === true);
+  const onBridgeFootway = (x,z) => !onCarBridge(x,z) && !onSlipLane(x,z) && (distToLine(x,z,EAST_WALK_LINE) <= 1.8 || distToLine(x,z,WEST_WALK_LINE) <= 1.8);
+  const onBridgeDeckWalk = (x,z) => distToLine(x,z,EAST_WALK_LINE) <= 2.1 || distToLine(x,z,WEST_WALK_LINE) <= 2.1 || (syEmergency() && onCarBridge(x,z));
+  const isPlayableForNpc = (x,z) => syEmergency()
+    ? (!onAdminRamp(x,z) && x>=PLAY_BOX.minX && x<=PLAY_BOX.maxX && z>=PLAY_BOX.minY && z<=PLAY_BOX.maxY && (onCarBridge(x,z) || onBridgeSidewalk(x,z) || (MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0)))
+    : (!onAdminRamp(x,z) && ((!nearBridgeRoad(x,z) && ((MAP.seonyudo_outline && pointInPoly(x,z,MAP.seonyudo_outline.pts)) || PLAY_BRIDGE_PED.some(i=>MAP.bridges[i] && distToLine(x,z,MAP.bridges[i].pts)<=9.0))) || onBridgeFootway(x,z)));
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2615,7 +2619,7 @@
         const h = entranceMoundY(x, z); if (h < 0.72) continue;
         if (promNear(x, z).d < GATE_PROM.hw + 0.95) continue;
         if (v14NearLoop(x, z) < 3.7) continue;                        // v14: keep the east 순환로 corridor clear of shrubs
-        if (Math.hypot(x - V14_CP.x, z - V14_CP.z) < 9.4) continue;    // v14: keep the 양화검문소 podium pad clear
+        { const _cdx = x - V14_CP.x, _cdz = z - V14_CP.z, _cu = Math.cos(V14_CP.ry) * _cdx - Math.sin(V14_CP.ry) * _cdz, _cv = Math.sin(V14_CP.ry) * _cdx + Math.cos(V14_CP.ry) * _cdz; if (Math.abs(_cu) < V14_CP.w / 2 + 3.4 && Math.abs(_cv) < V14_CP.d / 2 + 2.2) continue; }    // v19: keep the 양화검문소 footprint + apron pad clear
         if (h > 6.55 && (_v10PolyDist(x, z, westDeck) < 12.2 || _v10PolyDist(x, z, eastDeck) < 12.2)) continue;   // keep the crest clear of the bridge slabs (7.9 m underside)
         const s = 0.42 + vr() * 0.55, ci = Math.floor(vr() * 3), ry = vr() * 6.28;
         if (vr() < 0.45) { if (shr.length < 420) shr.push([x, h, z, s, ci, ry]); }
@@ -3160,7 +3164,7 @@
   // ===== v14 Zone 5: 동쪽 끝 — 양화검문소 · 조류관찰대 파일링/난간 · 동편 순환 산책로 (실사 항공 19478 · 19491 · 도로 19497 대조) =====
   //  2 new batches only: 'v14-east-loop' (ONE merged ribbon mesh — pale concrete 순환로 hugging the east tip shoreline,
   //  flush on the mound/plateau surface +0.045 m with a buried edge skirt) · 'v14-east-trim' (ONE InstancedMesh box batch —
-  //  양화검문소 podium/walls/glass/roof + terrace steps + 조류관찰대 timber piles down to -2.55 m & low flush railing).
+  //  양화검문소 podium/walls/glass/roof (v19: 수도양화검문소 S-Map 실측 재배치) + 조류관찰대 timber piles down to -2.55 m & low flush railing).
   //  No new landmarks / UI / anchor moves.
   (function buildEastTipV14(){
     const _c14 = new THREE.Color();
@@ -3237,58 +3241,53 @@
     const loopMesh = new THREE.Mesh(loopGeo, new THREE.MeshStandardMaterial({ map: pathTex, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
     loopMesh.name = 'v14-east-loop'; loopMesh.receiveShadow = true; world.add(loopMesh);
 
-    // ---------- 2) 양화검문소 (restrained gray checkpoint block on the mound beside the bridge east edge — 19478 / 19491) ----------
+    // ---------- 2) 수도양화검문소 (v19 S-Map 2026 실측 재배치: 8.4×34.4 m · ry −0.51 · centre 260.2,173.5 · floor 0.44 — 양화대교 동측·동편 안내데크/순환로 안쪽, 실사 19478) ----------
+    //  네이버/S-Map 지도 라벨 `수도양화검문소`가 가리키는 흰 지붕·청색 유리 긴 건물. 3층 띠창 + 남서쪽 청색 계단탑/지붕 유리섬광 + 동쪽 출입구.
     const B = V14_CP, csB = Math.cos(B.ry), snB = Math.sin(B.ry);
     const wx = (u, v) => B.x + u * csB + v * snB;
     const wz = (u, v) => B.z - u * snB + v * csB;
     const WALL = 0xd7dad7, WALL2 = 0xc4c9c7, POD = 0x9da19f, PODLO = 0x8b8f8d, SLAB = 0xc9c8c1, GL = 0x2c4a60, BLUE = 0x4d8fc6, ROOF = 0xc3c8c8;
-    // concrete podium / foundation skirt: top 4.30, rooted to y = 0.2 deep into the berm (corner ground 0.78–3.61 → downhill plinth on the loop side, uphill cut into the slope)
-    T(wx(0, 0), 2.25, wz(0, 0), 8.4, 4.10, 10.8, POD, B.ry);
-    T(wx(0, 0), 0.80, wz(0, 0), 8.52, 1.20, 10.92, PODLO, B.ry);            // darker base band 0.2..1.4
-    T(wx(0, 0), 4.37, wz(0, 0), 8.6, 0.14, 11.0, SLAB, B.ry);                // pale terrace top 4.30..4.44 (walk level = B.floor)
-    // podium service windows on the loop-facing east plinth face
-    [-2.2, 1.0].forEach(vc => T(wx(4.22, vc), 3.0, wz(4.22, vc), 0.12, 1.05, 1.7, GL, B.ry));
-    // main block 7.4 × 9.6 × 9.6, 4.44 → 14.04
-    T(wx(0, 0), 9.24, wz(0, 0), B.w, B.h, B.d, WALL, B.ry);
-    [7.70, 10.90].forEach(yb => T(wx(0, 0), yb, wz(0, 0), B.w + 0.16, 0.18, B.d + 0.16, WALL2, B.ry));   // pale string courses
-    // ribbon window bands — east (loop-facing) face
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(3.74, 0), yc, wz(3.74, 0), 0.12, 1.45, 7.2, GL, B.ry));
-    // south face (stairs / south loop arc)
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, 4.84), yc, wz(0, 4.84), 5.6, 1.45, 0.12, GL, B.ry));
-    // north face (mound side)
-    [6.10, 9.30, 12.50].forEach(yc => T(wx(0, -4.84), yc, wz(0, -4.84), 5.6, 1.45, 0.12, GL, B.ry));
-    // west face (toward the bridge; lower storey cut into the mound)
-    [9.30, 12.50].forEach(yc => T(wx(-3.74, 0), yc, wz(-3.74, 0), 0.12, 1.45, 7.2, GL, B.ry));
-    // blue glass stair tower on the SE corner (east + south faces, 4.6 → 13.1)
-    T(wx(3.78, 3.2), 8.85, wz(3.78, 3.2), 0.16, 8.5, 1.9, BLUE, B.ry);
-    T(wx(3.0, 4.86), 8.85, wz(3.0, 4.86), 1.9, 8.5, 0.15, BLUE, B.ry);
-    // entrance door + canopy on the east terrace
-    T(wx(3.80, -1.4), 5.55, wz(3.80, -1.4), 0.14, 2.2, 1.6, 0x384954, B.ry);
-    T(wx(4.55, -1.4), 7.05, wz(4.55, -1.4), 1.5, 0.14, 2.6, SLAB, B.ry);
-    // flat roof slab + parapet + rooftop unit + blue roof glazing strip
-    T(wx(0, 0), 14.20, wz(0, 0), B.w + 0.7, 0.32, B.d + 0.7, ROOF, B.ry);
-    const pw = B.w / 2 + 0.27, pd = B.d / 2 + 0.27;
-    T(wx(0, pd), 14.63, wz(0, pd), B.w + 0.7, 0.55, 0.22, WALL2, B.ry);
-    T(wx(0, -pd), 14.63, wz(0, -pd), B.w + 0.7, 0.55, 0.22, WALL2, B.ry);
-    T(wx(pw, 0), 14.63, wz(pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
-    T(wx(-pw, 0), 14.63, wz(-pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
-    T(wx(-0.8, 2.2), 15.0, wz(-0.8, 2.2), 2.4, 1.15, 2.8, 0xb3b8b9, B.ry);       // rooftop HVAC / louver unit
-    T(wx(1.4, -2.4), 14.42, wz(1.4, -2.4), 3.0, 0.12, 3.2, 0x4a97cf, B.ry);       // blue roof glazing (19478)
-    // white utility / barrier wall between the building and the bridge (19478 northmerge)
-    T(wx(-5.6, 2.8), 5.6, wz(-5.6, 2.8), 0.42, 4.2, 5.0, 0xdde0dd, B.ry);
-
-    // solid terrace staircase from the loop inner edge up to the SW terrace corner (loop surface ~0.40 → terrace 4.44, 12 risers)
-    {
-      const A = [289.9, 142.6], Bp = [282.8, 141.4];
-      const dx = Bp[0] - A[0], dz = Bp[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
-      const ryS = Math.atan2(ux, uz);
-      const y0 = moundMeshY(A[0], A[1]) + 0.045, nSt = 12, run = L / nSt, rise = (B.floor - y0) / nSt;
-      for (let k = 1; k < nSt; k++) {
-        const f = (k - 0.5) / nSt, x = A[0] + dx * f, z = A[1] + dz * f, top = y0 + k * rise;
-        T(x, (top - 0.2) / 2, z, 2.8, top + 0.2, run + 0.06, 0xbab9b2, ryS);       // box spans y −0.2 → top (solid, never floating)
-      }
-    }
-
+    const F = B.floor, hw = B.w / 2, hd = B.d / 2;
+    // low concrete plinth (top = walk floor 0.44, rooted 0.2 m below grade) + dark footing band + pale paved apron (S-Map: 동쪽으로 6–8 m 넓은 포장 마당)
+    T(wx(0, 0), F - 0.32, wz(0, 0), B.w + 1.4, 0.64, B.d + 1.4, POD, B.ry);
+    T(wx(0, 0), F - 0.62, wz(0, 0), B.w + 1.58, 0.24, B.d + 1.58, PODLO, B.ry);
+    T(wx(hw + 4.0, 0.5), 0.345, wz(hw + 4.0, 0.5), 8.0, 0.09, B.d + 6.0, SLAB, B.ry);     // east apron (loop side) top 0.39 ≈ 순환로 0.395
+    T(wx(0, hd + 1.7), 0.345, wz(0, hd + 1.7), B.w + 1.8, 0.09, 3.4, SLAB, B.ry);          // south apron
+    T(wx(0, -hd - 1.7), 0.345, wz(0, -hd - 1.7), B.w + 1.8, 0.09, 3.4, SLAB, B.ry);        // north apron (berm-cut side)
+    // main block 8.4 × 34.4 × 10.6, 0.44 → 11.04
+    T(wx(0, 0), F + B.h / 2, wz(0, 0), B.w, B.h, B.d, WALL, B.ry);
+    [F + 3.2, F + 6.9].forEach(yb => T(wx(0, 0), yb, wz(0, 0), B.w + 0.16, 0.18, B.d + 0.16, WALL2, B.ry));   // pale string courses (3 storeys)
+    // ribbon window bands — east (apron/loop-facing) face: 3 storeys × 5 bays
+    const VB = [-13.0, -6.5, 0, 6.5, 13.0];
+    [F + 1.85, F + 5.45, F + 9.05].forEach(yc => VB.forEach(vc => T(wx(hw + 0.06, vc), yc, wz(hw + 0.06, vc), 0.12, 1.45, 4.8, GL, B.ry)));
+    // west face (toward the bridge): upper two storeys × 5 bays
+    [F + 5.45, F + 9.05].forEach(yc => VB.forEach(vc => T(wx(-hw - 0.06, vc), yc, wz(-hw - 0.06, vc), 0.12, 1.45, 4.8, GL, B.ry)));
+    // north & south gable faces — 2 window bays per storey
+    [F + 1.85, F + 5.45, F + 9.05].forEach(yc => [-1.9, 1.9].forEach(uc => {
+      T(wx(uc, -hd - 0.06), yc, wz(uc, -hd - 0.06), 3.0, 1.45, 0.12, GL, B.ry);
+      T(wx(uc, hd + 0.06), yc, wz(uc, hd + 0.06), 3.0, 1.45, 0.12, GL, B.ry);
+    }));
+    // blue glass stair tower / glazed atrium on the SW third (east + south curtain wall 1.0 → 6.5, blue roof skylight v 6.6..12.4)
+    T(wx(hw + 0.09, 9.5), F + 3.3, wz(hw + 0.09, 9.5), 0.16, 5.6, 5.6, BLUE, B.ry);
+    T(wx(2.2, hd + 0.09), F + 3.3, wz(2.2, hd + 0.09), 3.6, 5.6, 0.16, BLUE, B.ry);
+    T(wx(1.0, 9.5), F + B.h + 0.10, wz(1.0, 9.5), 6.4, 0.16, 5.8, 0x4a97cf, B.ry);
+    // entrance door + canopy on the east apron (bay gap v = 3.25)
+    T(wx(hw + 0.08, 3.25), F + 1.35, wz(hw + 0.08, 3.25), 0.14, 2.2, 1.5, 0x384954, B.ry);
+    T(wx(hw + 0.95, 3.25), F + 2.75, wz(hw + 0.95, 3.25), 1.8, 0.14, 2.8, SLAB, B.ry);
+    // flat roof slab + parapet + rooftop units
+    T(wx(0, 0), F + B.h + 0.16, wz(0, 0), B.w + 0.7, 0.32, B.d + 0.7, ROOF, B.ry);
+    const pw = hw + 0.27, pd = hd + 0.27;
+    T(wx(0, pd), F + B.h + 0.59, wz(0, pd), B.w + 0.7, 0.55, 0.22, WALL2, B.ry);
+    T(wx(0, -pd), F + B.h + 0.59, wz(0, -pd), B.w + 0.7, 0.55, 0.22, WALL2, B.ry);
+    T(wx(pw, 0), F + B.h + 0.59, wz(pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
+    T(wx(-pw, 0), F + B.h + 0.59, wz(-pw, 0), 0.22, 0.55, B.d + 0.7, WALL2, B.ry);
+    T(wx(-1.5, -9.0), F + B.h + 0.95, wz(-1.5, -9.0), 2.6, 1.15, 3.2, 0xb3b8b9, B.ry);       // rooftop HVAC / louver unit
+    T(wx(1.2, -13.2), F + B.h + 0.90, wz(1.2, -13.2), 3.0, 1.0, 2.6, 0xb3b8b9, B.ry);       // second rooftop unit
+    // white retaining / barrier wall on the bridge (SW) side + low SW landing block (S-Map: pale block at the SW end, 19478 white wall)
+    T(wx(-hw - 1.3, 12.0), F + 1.6, wz(-hw - 1.3, 12.0), 0.44, 3.2, 10.4, 0xdde0dd, B.ry);
+    T(wx(-2.2, hd + 1.2), F + 1.0, wz(-2.2, hd + 1.2), 4.4, 2.0, 2.2, 0xdde0dd, B.ry);
+    // v19: 본체 충돌 OBB — 플레이어·NPC가 건물을 통과하지 못하게 한다
+    walls.push({ obb: { cx: B.x, cz: B.z, hl: B.w / 2 + 0.2, hw: B.d / 2 + 0.2, ang: -B.ry } });
     // ---------- 3) 조류관찰대 (existing 18×14 m timber deck @276,86, v16 top 1.125) — piles down to −2.55 m + low flush railing ----------
     //  timber piles on the perimeter + interior grid; the NE overhanging corner stands in the Han River (pile bottom −2.55 m)
     const PILE = 0x5a4633, RL = 0x3d3b37;
@@ -4023,14 +4022,14 @@
       if (slipY !== null) player.y = slipY + (player.inVeh ? 0.06 : 0);
       else if (gateY !== null) player.y = gateY;
       else if (player.inVeh) player.y = onCarBridge(player.x, player.z) ? DECK_TOP_Y + 0.05 : (inParking(player.x, player.z) ? 0.60 : 0.58);
-      else player.y = onBridgeSidewalk(player.x, player.z) ? DECK_TOP_Y + 0.05 : getFloorHeight(player.x, player.z);
+      else player.y = (onBridgeSidewalk(player.x, player.z) || (syEmergency() && onCarBridge(player.x, player.z))) ? DECK_TOP_Y + 0.05 : getFloorHeight(player.x, player.z);
       player.speed=Math.hypot(player.vx,player.vz);
       if(hit&&edgeWarn<=0){edgeWarn=2.6;showToast(player.inVeh?'🚗 차량은 양화대교·관리자 진출입로·주차장 전용이에요!':'🚶 보행자는 양화대교 차로가 아닌 보도·선유교만 이용하세요!',1.6);}
       if(player.inVeh){player.inVeh.x=player.x;player.inVeh.z=player.z;player.inVeh.ang=player.yaw;player.inVeh.mesh.position.set(player.x*WS,player.y*WS,player.z*WS);player.inVeh.mesh.rotation.y=-player.yaw+Math.PI;speedo.textContent=`${Math.round(player.speed*1.9)} km/h`;
         const vfw=player.inVeh.mesh.userData.frontWheels; if(vfw){ const st=Math.max(-0.5,Math.min(0.5, strafe*0.45)); for(const w of vfw) w.rotation.y=st; }
         const vbl=player.inVeh.mesh.userData.brakeLight; if(vbl) vbl.scale.setScalar(fwd < 0 ? 1.3 : 1.0); }
       else{const bob=player.speed>2?Math.abs(Math.sin(time*12))*0.55:0;playerMesh.position.set(player.x*WS,(player.y+bob)*WS,player.z*WS);playerMesh.rotation.y=-player.yaw+Math.PI;}
-      for(const n of npcs){const x2=n.x+Math.cos(n.a)*n.sp*dt,z2=n.z+Math.sin(n.a)*n.sp*dt;if(isPlayableForNpc(x2,z2)&&!hitsWall(x2,z2)){n.x=x2;n.z=z2;}else n.a+=2.0;n.mesh.position.set(n.x*WS,getFloorHeight(n.x,n.z)*WS,n.z*WS);n.mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));}
+      for(const n of npcs){const spE=n.sp*(syEmergency()?1.35:1), x2=n.x+Math.cos(n.a)*spE*dt, z2=n.z+Math.sin(n.a)*spE*dt;if(isPlayableForNpc(x2,z2)&&!hitsWall(x2,z2)){n.x=x2;n.z=z2;}else n.a+=2.0;n.mesh.position.set(n.x*WS,getFloorHeight(n.x,n.z)*WS,n.z*WS);if(onBridgeDeckWalk(n.x,n.z))n.mesh.position.y=(DECK_TOP_Y+0.05)*WS;n.mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));}
 
       // Nearest landmark indicator
       let near = LANDMARKS[0], nd = 1e9;
@@ -4081,6 +4080,8 @@
     }
     renderer.render(scene,camera);
   }
+  // v19: 긴급 사건·이상현상 상태 플래그(기본 false) — true일 때만 NPC·플레이어가 양화대교 차로로 뛰어들 수 있다. 평소에는 외곽 인도·보행자 도로만 이용.
+  if (typeof window !== 'undefined' && window.__SY_EMERGENCY === undefined) window.__SY_EMERGENCY = false;
   // v9: QA console helpers — __SY_STATS() logs FPS / draw calls / triangles / GPU memory; __SY_DISPOSE() frees textures, geometries & materials on teardown
   window.__SY_STATS = function () {
     const inf = renderer.info;
