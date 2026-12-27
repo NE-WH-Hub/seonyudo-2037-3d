@@ -677,7 +677,7 @@ def v8minR(P, n=200):
     return L, mr
 SP = SL.get('p', [[0,0]]*4)
 chk('G34 slip Bézier P0 at parking lot [152.0,157.9]', SP[0] == [152.0, 157.9])
-u_w = v8n((211.2-250.9, 177.2-122.2))    # westDeck southbound tangent at [234.1,145.6]
+u_w = v8n((218.4-255.1, 177.8-122.3))    # westDeck southbound tangent at [238.2,145.8] (v20 실측 재정렬)
 d1 = v8n(v8bezd(SP, 1.0))
 line_ang = math.degrees(math.acos(max(-1, min(1, abs(d1[0]*u_w[0] + d1[1]*u_w[1])))))
 chk(f'G35 slip tangent at t=1 matches westDeck tangent (<12°, got {line_ang:.2f}°)', line_ang < 12.0)
@@ -702,7 +702,7 @@ chk('G46 getFloorHeight includes slip ramp, loop ramp, parking lot 0.58', 'const
 chk('G47 animate uses v8SlipYAt for player height (v16: elevated V8 loop ramp removed)', 'const slipY = v8SlipYAt(player.x, player.z);' in html and 'const slipY = v8SlipYAt(player.x, player.z), loopY' not in html and 'else if (loopY !== null)' not in html)
 chk('G48 ADMIN_RAMPS: slip Bézier polyline + park road tail · loop ramp null (v16 removed)', 'SLIP_POLY.concat([[44.7,107.1]]),' in html and 'LOOP_POLY' not in html and 'const ADMIN_RAMPS = [\n    SLIP_POLY.concat([[44.7,107.1]]),\n    null\n  ];' in html)
 LPp = LP.get('p', [[0,0]]*4)
-u_e = v8n((304.2-263.1, 82.8-131.7))
+u_e = v8n((304.2-267.5, 82.8-131.4))    # v20 실측 재정렬 eastDeck[5]->[6]
 dl = v8n(v8bezd(LPp, 1.0))
 ang_e = math.degrees(math.acos(max(-1, min(1, dl[0]*u_e[0] + dl[1]*u_e[1]))))
 chk(f'G49 loop merge Bézier tangent at t=1 matches eastDeck (<3°, got {ang_e:.3f}°)', ang_e < 3.0)
@@ -756,7 +756,7 @@ chk('G94 animated shimmering water flow tint', 'userData.flow = k' in html and '
 chk('G95 main pedestrian gate plaza builder', 'buildGatePlazaV8' in html)
 chk('G96 black steel gate + stainless bollards + bus-stop pole + wooden bench', 'gateMat' in html and 'bsBoard' in html and 'busPole' in html)
 chk('G97 brick walkway + wide low side steps + metasequoia trees', 'brick walkway descending from the sidewalk' in html and 'wide low side steps flanking' in html and 'metasequoia' in html)
-chk('G98 gate plaza sits on westDeck sidewalk just north of the merge', 244.0 < V8D['gatePlaza']['x'] < 246.0 and 114.0 < V8D['gatePlaza']['z'] < 117.0)
+chk('G98 gate plaza sits on westDeck sidewalk just north of the merge', 247.3 < V8D['gatePlaza']['x'] < 249.3 and 113.1 < V8D['gatePlaza']['z'] < 116.1)
 chk('G99 recycling bins + extra benches + 우수 방류 밸브 stone feature', 'buildV8Props' in html and 'V8.bins.forEach' in html and '우수 방류 밸브' in html and 'v7Bench(bx, bz, ry)' in html)
 chk('G100 LANDMARKS relocated: 유리 온실 2동 (215.3,96.8) · 수질정화원 (187.2,76.6)', any('유리 온실' in n and abs(x-215.3) < 1e-6 and abs(z-96.8) < 1e-6 for n, x, z in LMS) and any('수질정화원' in n and abs(x-187.2) < 1e-6 and abs(z-76.6) < 1e-6 for n, x, z in LMS))
 
