@@ -461,7 +461,7 @@ v6_checks = [
     ('yellow barrier gate', 'gateBar' in html),
     ('green highway sign', 'greenSign' in html),
     ('farewell sign', 'fSignPanel' in html),
-    ('underpass loop r26 (smoothed merge)', 'const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];' in html),
+    ('underpass loop r26 removed in v16 (no elevated ramp / flat stub; OSM roads[26] alignment data kept)', 'const r26flat' not in html and "\"loop\":{\"p\":[[253.8,188.9]" in html),
     ('bus 602', "route: '602'" in html),
     ('bus 604', "route: '604'" in html),
     ('bus 5712', "route: '5712'" in html),
@@ -707,7 +707,7 @@ chk('G63 curved red clay-brick curb island at lower split', 'brickCurbIslandV8' 
 chk('G64 overhead 양화대교 green sign gantry + face', 'greenSignTex' in html and "c.fillText('양화대교'" in html and 'greenSignFace' in html)
 chk('G65 brown farewell sign kept (fSignPanel)', 'fSignPanel' in html and 'fSignFrame' in html)
 chk('G66 concrete piers under elevated slip lane', 'new THREE.CylinderGeometry(0.55, 0.7, py - 0.2, 8)' in html)
-chk('G67 v16: elevated V8.loop ramp slab removed (no LOOP_SEGS/loopW mesh; flat r26 connector stays)', 'const LOOP_SEGS = 26;' not in html and 'const loopW = t =>' not in html and 'const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];' in html and 'v16: the elevated black-asphalt V8.loop slab + piers are REMOVED' in html)
+chk('G67 v16: elevated V8.loop ramp slab + flat r26 stub removed (no LOOP_SEGS / loopW / r26flat meshes)', 'const LOOP_SEGS = 26;' not in html and 'const loopW = t =>' not in html and 'const r26flat' not in html and 'v16: the elevated black-asphalt V8.loop slab + piers AND its flat approach stub are REMOVED' in html)
 chk('G68 management office builder buildMgmtOfficeV8', 'buildMgmtOfficeV8' in html)
 chk('G69 MGMT warm red/tan brick + white roofline text', "c.fillText('선유도공원관리사무소', 16, 52)" in html and "c.fillText('Seonyudo Park Management office', 18, 118)" in html)
 chk('G70 MGMT recessed dark glass entrance + canopy + corner windows', 'doorGlass' in html and 'canopy' in html and 'cw1' in html)

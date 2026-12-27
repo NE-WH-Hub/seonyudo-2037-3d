@@ -1395,22 +1395,9 @@
   fSignPanel.position.set(ffx, ff.y + 2.1, ffz); fSignPanel.rotation.y = ff.yawR; world.add(fSignPanel);
   v8Pedestal(ffx, ffz, ff.y, 1.0, 3.3, ff.yawR);   // farewell sign pedestal reaching the ground
 
-  // --- B) Underpass loop (roads[26]) — v16: the elevated black-asphalt V8.loop slab + piers are REMOVED (19478 / 19491 show
-  //     no ramp on the east slope; only the flush pale concrete v14-east-loop walkway, grass mound and 양화검문소 remain).
-  //     The flat ground-level road from the parking lot to the foot of the east mound stays as a flush asphalt connector.
-  const r26flat = [[152.0,157.9],[209.8,189.6],[231.2,194.6],[253.8,188.9]];
-  for (let i = 0; i < r26flat.length - 1; i++) addSlopedRoad(r26flat[i][0], 0.36, r26flat[i][1], r26flat[i+1][0], 0.36, r26flat[i+1][1], 7.4, underAsphalt, true);
-  // yellow dashed guide line down the flat parking connector
-  for (let i = 0; i < r26flat.length - 1; i++) {
-    const [ax, az] = r26flat[i], [bx2, bz2] = r26flat[i + 1];
-    const len = Math.hypot(bx2 - ax, bz2 - az), ang = Math.atan2(bx2 - ax, bz2 - az);
-    const nDash = Math.max(2, Math.round(len / 7));
-    for (let k = 0; k < nDash; k++) {
-      const f = (k + 0.5) / nDash;
-      const yl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, (len / nDash) * 0.55), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-      yl.position.set(ax + (bx2 - ax) * f, 0.64, az + (bz2 - az) * f); yl.rotation.y = ang; world.add(yl);
-    }
-  }
+  // --- B) Underpass loop (roads[26]) — v16: the elevated black-asphalt V8.loop slab + piers AND its flat approach stub are REMOVED
+  //     (19478 / 19491 show no ramp or asphalt road on the east slope: only the flush pale concrete v14-east-loop walkway,
+  //     grass mound and 양화검문소 remain). The parking lot connects via the slip lane (north-east) and park road tail (south-west).
 
   // --- curved red clay-brick curb island splitting the slip lane and the lower underpass loop (19407) ---
   (function brickCurbIslandV8() {
