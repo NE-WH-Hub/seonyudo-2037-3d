@@ -472,7 +472,7 @@ v6_checks = [
     ('cafe east x=108.3 z=407.1', 'x: 108.3, z: 407.1' in html),
     ('PARKING_LOT 128..196 / 130..174', 'const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };' in html),
     ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 96, z: 50" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
-    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 84, z: 41, w: 26, d: 20, h: 11" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),
+    ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 80, z: 54.5, w: 52, d: 15, h: 11, ry: 1.058" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v17: 이야기관 re-anchored to S-Map 2026 aerial (80,54.5) w52×d15 ry 1.058 (−60.6°)
     ('OBS (-196,-100) topY 9.5', 'const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };' in html),
     ('Garden of Time', 'buildTimeGarden' in html),
     ('Metasequoia avenue', 'buildMetasequoia' in html),
