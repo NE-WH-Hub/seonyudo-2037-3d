@@ -372,7 +372,8 @@ if HARNESS:
     chk('D4 stairs mid height ~5 (3..7)', 3 < R_['f_stair_mid'] < 7)
     chk('D5 landing walkway mid height 8..9.5', 8 <= R_['f_landing'] <= 9.5)
     chk('D6 landing arrives at deck height 10', abs(R_['f_obsEdge'] - 10.0) < 1e-6)
-    chk('D7 arch span deck height == 6.9', abs(R_['f_span'] - 6.9) < 1e-6)
+    # v22 1:1 replacement (실측 원호 아치): f_span probe is 0.21 m off mid-span → crest 6.89993 (not exactly flat 6.9); tolerance 2 mm
+    chk('D7 arch crest deck height == 6.9 (v22 R=127.5 arc, s=-0.21m → 6.89993)', abs(R_['f_span'] - 6.9) < 0.002)
     chk('D8 apron floor == 0.5', abs(R_['f_apron'] - 0.5) < 1e-6)
     chk('D9 gangway mid floor between -0.65 and 0.5', -0.65 <= R_['f_gang'] <= 0.5)
     chk('D10 barge floor == -0.65', abs(R_['f_barge'] + 0.65) < 1e-6)
@@ -387,7 +388,8 @@ if HARNESS:
     for i, ok in enumerate(R_['lm_walk']):
         chk(f'D19 LANDMARK[{i}] reachable by foot', ok is True)
     chk('D20 landing continuity max jump <= 0.35m', R_['c_land'] <= 0.35)
-    chk('D21 span continuity flat (<=0.02m)', R_['c_span'] <= 0.02)
+    # v22 1:1 replacement: flat deck → circular-arc deck (R=127.5, L=120, f=15, kEL=0.42 → max grade 10.1%, 0.39 m per 3.9 m sample)
+    chk('D21 arch deck continuity max jump <= 0.45m per 3.9m sample (v22 원호 경사 <=10.1%)', R_['c_span'] <= 0.45)
     chk('D22 approach ramp continuity <= 0.30m', R_['c_app'] <= 0.30)
     chk('D23 barrier-free ramp continuity <= 0.80m', R_['c_ramp'] <= 0.80)
     chk('D24 stairs continuity <= 0.60m', R_['c_stairs'] <= 0.60)
@@ -528,7 +530,7 @@ v7_features = [
     ('pier: 3 blue 유/람/선 square panels', "['유','람','선'].forEach" in html and '0x1e5fc4' in html),
     ('pier: willow-lined embankment backdrop', 'willowLeaf' in html and 'P.willows.forEach' in html),
     ('pier: barge reachable (inFerryDeck wired to foot)', 'inFerryDeck(x,z)' in html),
-    ('선유교: parabolic concrete arch', 'concreteArch' in html and 'S.archRise*4*t*(1-t)' in html),
+    ('선유교: circular-arc arch R=127.5 v22 (parabolic formula replaced 1:1)', 'concreteArch' in html and 'S.archR - Math.sqrt(S.archR*S.archR - a*a)' in html),
     ('선유교: terracotta coral deck 0xc9715c', '0xc9715c' in html),
     ('선유교: silver cable railings', 'addCableRail' in html and 'for(const cy of [0.35,0.56,0.77,0.98])' in html),
     ('선유교: light-wood landing walkway 0xcfc3ad', '0xcfc3ad' in html and 'timberDeck' in html),
