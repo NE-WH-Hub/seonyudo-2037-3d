@@ -348,7 +348,7 @@ if HARNESS:
         o.f_stair_mid = fh(-199.79,-76.93);
         o.f_landing = fh(-236.62,-54.21);
         o.f_obsEdge = fh(-231.58,-61.28);
-        o.f_span = fh(-311,47);
+        o.f_span = fh(-274.16,-3.31);
         o.f_apron = fh(95,-66);
         o.f_gang = fh(98.6,-76.7);
         o.f_barge = fh(103.3,-86);
@@ -382,8 +382,8 @@ if HARNESS:
     chk('D4 stairs mid height ~5 (3..7)', 3 < R_['f_stair_mid'] < 7)
     chk('D5 landing walkway mid height 8..9.5', 8 <= R_['f_landing'] <= 9.5)
     chk('D6 landing arrives at deck height 10', abs(R_['f_obsEdge'] - 10.0) < 1e-6)
-    # v22 1:1 replacement (실측 원호 아치): f_span probe is 0.21 m off mid-span → crest 6.89993 (not exactly flat 6.9); tolerance 2 mm
-    chk('D7 arch crest deck height == 6.9 (v22 R=127.5 arc, s=-0.21m → 6.89993)', abs(R_['f_span'] - 6.9) < 0.002)
+    # v24 1:1 replacement (아치 중심을 수로 중앙으로 이동: archCenterS=+62.13m ↔ t=178.82m → 아치 정점 좌표 (-274.16,-3.31), 구 좌표(-311,47)는 이제 평탄 접속교량 구간)
+    chk('D7 arch crest deck height == 6.9 (v24 R=127.5 arc, crest at (-274.16,-3.31) · s′=0)', abs(R_['f_span'] - 6.9) < 0.002)
     chk('D8 apron floor == 0.5', abs(R_['f_apron'] - 0.5) < 1e-6)
     chk('D9 gangway mid floor between -0.65 and 0.5', -0.65 <= R_['f_gang'] <= 0.5)
     chk('D10 barge floor == -0.65', abs(R_['f_barge'] + 0.65) < 1e-6)
