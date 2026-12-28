@@ -2043,9 +2043,10 @@
     }
     addSlatRail(landLine, landYs, 2.2); addSlatRail(landLine, landYs, -2.2);   // v23: rails at ±2.2 meet the deck south rail gap posts (p -4.8..-0.4)
     for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t), top=lyAt(t)-0.36, hh=top-0.35; if(hh<0.6) continue; const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.55,hh,10), colMat); c.position.set(p[0], 0.35+hh/2, p[1]); c.castShadow=true; world.add(c); }
-    // 6) arch springing abutments at both banks — extend from below water to the arch-span deck underside (no floating gap)
+    // 6) arch springing abutments — v24: 남단 접속교량 교대(양화한강공원 둔치 t=0)만 유지, 북측 해안선(t=233.38) 구 교대 상자는 제거
+    //    (아치 스프링이 선유도 섬 땅 안쪽 t=238.82에 착지해 삼각 강관 프레임·목재 접속교 기둥이 받치므로 수면 쪽에서 착지부를 가리지 않게)
     const abTop=S.approachY-0.4, abH=abTop+2.6;
-    [[sx,sz],[nx,nz]].forEach(([x,z])=>{ const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,abH,3.2), colMat); ab.position.set(x, abTop-abH/2, z); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); world.add(ab); });
+    { const ab=new THREE.Mesh(new THREE.BoxGeometry(4.6,abH,3.2), colMat); ab.position.set(sx, abTop-abH/2, sz); ab.rotation.y=-Math.atan2(nz-sz,nx-sx); world.add(ab); }
   })();
 
   // 5) v8 수질정화원 (Water Purification Garden, photos 19427–19439) — REAL OSM garden polygon (MAP.gardens[0]):
