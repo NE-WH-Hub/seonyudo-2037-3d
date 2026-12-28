@@ -63,10 +63,11 @@ def near_seg(x, z, a, b):
     dx, dz = b[0]-a[0], b[1]-a[1]; l2 = dx*dx + dz*dz
     t = max(0, min(1, ((x-a[0])*dx + (z-a[1])*dz)/l2)) if l2 else 0
     return t, math.hypot(x - (a[0]+t*dx), z - (a[1]+t*dz))
-def bez(R, t):
+def bez(R, t):   # v23: cubic Bezier (p0..p3) — 실측 S-곡선 경사로
     u = 1 - t
-    return (u*u*R['p0'][0] + 2*u*t*R['p1'][0] + t*t*R['p2'][0],
-            u*u*R['p0'][1] + 2*u*t*R['p1'][1] + t*t*R['p2'][1])
+    a, b, c, d = u*u*u, 3*u*u*t, 3*u*t*t, t*t*t
+    return (a*R['p0'][0] + b*R['p1'][0] + c*R['p2'][0] + d*R['p3'][0],
+            a*R['p0'][1] + b*R['p1'][1] + c*R['p2'][1] + d*R['p3'][1])
 
 # ============================================================
 # A. JS integrity — strip comments & strings, exact balance
@@ -271,7 +272,12 @@ chk('C2 Yanghwa abutment outside outline', not pip(S_[0], S_[1], OUT))
 chk('C3 island abutment on shoreline (<=1m)', line_d(N_[0], N_[1], OUT) <= 1.0)
 chk('C4 landing polyline 3 pts', len(LP) == 3)
 chk('C5 landing start == island abutment', LP[0] == N_)
-chk('C6 landing end at deck west edge (x=OBS.x-14 ±1)', abs(LP[-1][0] - (-210.0)) <= 1.0)
+DECK = OBSR['deck']   # v23: 111.3×14.0 m 회전 장방형 (cx,cz,L,B,rot)
+def obs_local(x, z):
+    dx, dz = x - DECK['cx'], z - DECK['cz']; c, s = math.cos(DECK['rot']), math.sin(DECK['rot'])
+    return (dx*c - dz*s, dx*s + dz*c)
+_da, _dp = obs_local(LP[-1][0], LP[-1][1])
+chk('C6 landing end on observatory deck south edge (v23 OBB a=-55.65 · p=-2.56)', abs(_da + DECK['L']/2) <= 0.5 and abs(_dp + 2.56) <= 2.2)
 chk('C7 all 3 landing pts inside outline', all(pip(x, z, OUT) for x, z in LP))
 chk('C8 landing seg0 (25 samples) inside outline', all(pip(LP[0][0] + (LP[1][0]-LP[0][0])*(k/24), LP[0][1] + (LP[1][1]-LP[0][1])*(k/24), OUT) for k in range(25)))
 chk('C9 landing seg1 (25 samples) inside outline', all(pip(LP[1][0] + (LP[2][0]-LP[1][0])*(k/24), LP[1][1] + (LP[2][1]-LP[1][1])*(k/24), OUT) for k in range(25)))
@@ -291,25 +297,29 @@ chk('C17 observatory landing height == deck top 10.0', SG['obsY'] == 10.0)
 chk('C18 deck above arch crown', SG['deckY'] > SG['archBase'] + SG['archRise'] - 0.5)
 # observatory ramp (bezier) & stairs
 R = OBSR['ramp']
-chk('C19 ramp starts at deck east edge (|x+182|<=1)', abs(R['p0'][0] + 182.0) <= 1.0)
-chk('C20 ramp ends on ground inside outline', pip(R['p2'][0], R['p2'][1], OUT) and R['y1'] == 0.35)
+_p0a, _p0p = obs_local(R['p0'][0], R['p0'][1])
+chk('C19 ramp starts at deck east edge centre (v23 OBB p=+7 ±0.5 · a=-5.6)', abs(_p0p - DECK['B']/2) <= 0.5 and abs(_p0a + 5.6) <= 4.0)
+chk('C20 ramp ends on ground inside outline', pip(R['p3'][0], R['p3'][1], OUT) and R['y1'] == 0.35)
 chk('C21 ramp top y0 == deck 10.0', R['y0'] == 10.0)
 bezpts = [bez(R, k/30) for k in range(31)]
 chk('C22 all 31 ramp bezier samples inside outline', all(pip(x, z, OUT) for x, z in bezpts))
 rl = sum(math.hypot(bezpts[k+1][0]-bezpts[k][0], bezpts[k+1][1]-bezpts[k][1]) for k in range(30))
 chk('C23 ramp length >= 60m (gentle barrier-free)', rl >= 60.0)
 chk('C24 ramp slope <= 15%', (R['y0']-R['y1'])/rl <= 0.15)
-chk('C25 ramp heads toward circular basins (east/south-east)', R['p2'][0] > R['p0'][0] + 30 and R['p2'][1] > R['p0'][1] + 30)
+chk('C25 ramp heads toward circular basins (east/south-east)', R['p3'][0] > R['p0'][0] + 30 and R['p3'][1] > R['p0'][1] + 30)
 chk('C26 ramp clear of outline edge >= 15m', min(line_d(x, z, OUT) for x, z in bezpts) >= 15.0)
-chk('C27 stairs footprint edge (15 samples) inside outline', all(pip(-196 - 8 + 16*k/14, -88 + 20*k/14, OUT) or pip(-196 - 8 + 16*k/14, max(-88 + 20*k/14, -88), OUT) for k in range(15)))
-chk('C28 stairs inside island (x -204..-188, z -88..-68)', all(pip(x, z, OUT) for x in (-204, -196, -188) for z in (-88, -78, -68)))
-def on_deck(x, z): return (-210 <= x <= -182) and (-112 <= z <= -88)
+ST_ = OBSR['stair']   # v23: 데크 동측 가장자리 · 경사로 바로 옆 넓은 목재 계단 (top→foot 28.1 m)
+chk('C27 stairs run (15 samples) inside outline', all(pip(ST_['top'][0] + (ST_['foot'][0]-ST_['top'][0])*k/14, ST_['top'][1] + (ST_['foot'][1]-ST_['top'][1])*k/14, OUT) for k in range(15)))
+chk('C28 stairs inside island (v23 east-edge run top→foot)', all(pip(x, z, OUT) for x in (ST_['top'][0], ST_['foot'][0]) for z in (ST_['top'][1], ST_['foot'][1])))
+def on_deck(x, z):
+    a, p = obs_local(x, z); return abs(a) <= DECK['L']/2 + 0.05 and abs(p) <= DECK['B']/2 + 0.05
 for k, (px, pz) in enumerate(OBSR.get('pergolas', [])):
     chk(f'C29 pergola[{k}] stands on the observatory deck', on_deck(px, pz))
 for k, (lx, lz) in enumerate(OBSR.get('lamps', [])):
     chk(f'C30 twin-head lamp[{k}] stands on the observatory deck', on_deck(lx, lz))
 bx_, bz_ = OBSR.get('board', [0, 0])
-chk('C31 panorama board mounted on north deck railing (z=-111.2)', on_deck(bx_, bz_) and abs(bz_ - (-111.2)) < 0.2 and abs(bx_ - (-190)) < 0.5)
+_ba, _bp = obs_local(bx_, bz_)
+chk('C31 panorama board mounted on north deck railing (v23 OBB a=54.5 · p=0)', on_deck(bx_, bz_) and abs(_ba - 54.5) < 0.3 and abs(_bp) < 2.0)
 
 # ============================================================
 # D. Runtime checks via quickjs (THREE + DOM stubs)
@@ -334,17 +344,17 @@ if HARNESS:
       (function(){
         var G=__G, o={};
         function fh(x,z){ return G.getFloorHeight(x,z); }
-        o.f_deck = fh(-196,-100);
-        o.f_stair_mid = fh(-196,-78);
-        o.f_landing = fh(-222,-75);
-        o.f_obsEdge = fh(-198.5,-111.5);
+        o.f_deck = fh(-197.2,-105.11);
+        o.f_stair_mid = fh(-199.79,-76.93);
+        o.f_landing = fh(-236.62,-54.21);
+        o.f_obsEdge = fh(-231.58,-61.28);
         o.f_span = fh(-311,47);
         o.f_apron = fh(95,-66);
         o.f_gang = fh(98.6,-76.7);
         o.f_barge = fh(103.3,-86);
         o.f_wet = fh(-318,-158);
         o.f_jandi = fh(97,74);
-        o.f_rampmid = (function(){ var R=G.V7.obs.ramp, u=0.5, x=0.25*R.p0[0]+0.5*R.p1[0]+0.25*R.p2[0], z=0.25*R.p0[1]+0.5*R.p1[1]+0.25*R.p2[1]; return fh(x,z); })();
+        o.f_rampmid = (function(){ var R=G.V7.obs.ramp, N=64, cum=[0], pv=[R.p0[0],R.p0[1]], bez=function(t){ var u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t; return [a*R.p0[0]+b*R.p1[0]+c*R.p2[0]+d*R.p3[0], a*R.p0[1]+b*R.p1[1]+c*R.p2[1]+d*R.p3[1]]; }; for(var i=1;i<=N;i++){ var p=bez(i/N); cum.push(cum[i-1]+Math.hypot(p[0]-pv[0],p[1]-pv[1])); pv=p; } var half=cum[N]/2, j=0; while(j<N && cum[j]<half) j++; var f=(half-cum[j-1])/(cum[j]-cum[j-1]||1), pb=bez((j-1+f)/N); return fh(pb[0],pb[1]); })();
         o.w_barge = G.isPlayableForFoot(103.3,-86);
         o.w_gang = G.isPlayableForFoot(98.6,-76.7);
         o.w_apron = G.isPlayableForFoot(95,-66);
@@ -360,9 +370,9 @@ if HARNESS:
         o.c_land = cont(G.V7.seonyugyo.landPts, 80);
         o.c_span = cont([G.V7.seonyugyo.south,G.V7.seonyugyo.north], 60);
         o.c_app = cont([G.V7.seonyugyo.far,G.V7.seonyugyo.south], 60);
-        var R=G.V7.obs.ramp, bez=[]; for(var i=0;i<=40;i++){ var t=i/40,u=1-t; bez.push([u*u*R.p0[0]+2*u*t*R.p1[0]+t*t*R.p2[0], u*u*R.p0[1]+2*u*t*R.p1[1]+t*t*R.p2[1]]); }
+        var R=G.V7.obs.ramp, bez=[]; for(var i=0;i<=40;i++){ var t=i/40,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t; bez.push([a*R.p0[0]+b*R.p1[0]+c*R.p2[0]+d*R.p3[0], a*R.p0[1]+b*R.p1[1]+c*R.p2[1]+d*R.p3[1]]); }
         o.c_ramp = cont(bez, 80);
-        o.c_stairs = cont([[-196,-88],[-196,-68]], 40);
+        o.c_stairs = cont([G.V7.obs.stair.top, G.V7.obs.stair.foot], 40);
         o.c_gang = cont([[G.V7.pier.gangway.sx,G.V7.pier.gangway.sz],[G.V7.pier.gangway.ex,G.V7.pier.gangway.ez]], 30);
         return JSON.stringify(o);
       })()
@@ -475,7 +485,7 @@ v6_checks = [
     ('PARKING_LOT 128..196 / 130..174', 'const PARKING_LOT = { minX: 128, maxX: 196, minZ: 130, maxZ: 174 };' in html),
     ('RESTROOMS 3 entries', "name: '관리사무소 화장실', x: 146, z: 112" in html and "name: '이야기관 화장실', x: 99, z: 48.5" in html and "name: '환경교실 옆 화장실', x: -106, z: 11" in html),
     ('ENTERABLE 3 buildings', "name: '카페테리아나루', x: -49, z: -109, w: 28, d: 22, h: 12" in html and "name: '이야기관', x: 88.6, z: 34.7, w: 52, d: 15, h: 11, ry: 1.014" in html and "name: '선유정', x: 94, z: -14, w: 18, d: 18, h: 10" in html),   # v18: 이야기관 re-anchored to S-Map 2026 실측 (88.6,34.7) w52×d15 ry 1.014 (−58.1°)
-    ('OBS (-196,-100) topY 9.5', 'const OBS = { x: -196, z: -100, w: 28, d: 24, topY: 9.5 };' in html),
+    ('OBS (v23 111.3×14.0 장방형 · cx -197.2 cz -105.11 rot 0.95163 topY 9.5)', 'const OBS = { cx: -197.2, cz: -105.11, L: 111.3, B: 14.0, rot: 0.95163, topY: 9.5 };' in html),
     ('Garden of Time', 'buildTimeGarden' in html),
     ('Metasequoia avenue', 'buildMetasequoia' in html),
     ('bird observation deck', 'buildBirdDeck' in html),
@@ -541,15 +551,15 @@ v7_features = [
     ('선유교: slender concrete columns under landing', 'for(let k=1;k<=7;k++){ const t=k/8, p=lpAt(t)' in html),
     ('선유교: springing abutments', 'arch springing abutments' in html),
     ('v7 Seonyugyo ribbons skipped for 3/4/19', '[10,11,12].forEach(i => {' in html),
-    ('전망대: checkerboard wood-plank CanvasTexture', 'obsDeckTex' in html and 'obsDeckTex.repeat.set(3.5,3.0)' in html),
-    ('전망대: 3 pergolas', 'V7.obs.pergolas.forEach' in html and '"pergolas":[[-205,-104],[-196,-104],[-187,-104]]' in html),
+    ('전망대: checkerboard wood-plank CanvasTexture', 'obsDeckTex' in html and 'obsDeckTex.repeat.set(OBS.L/8, OBS.B/8)' in html),
+    ('전망대: 3 pergolas', 'V7.obs.pergolas.forEach' in html and '"pergolas":[[-193.11,-104.65],[-186.72,-113.61],[-180.34,-122.57]]' in html),
     ('전망대: umbrella/branch-frame arms', 'for(let k=0;k<6;k++){ const a=k*Math.PI/3; lTube(0,2.25,0' in html),
     ('전망대: curved wooden benches', 'for(let sgn=-1;sgn<=1;sgn++){ const bx=sgn*1.25' in html),
     ('전망대: square dark-wood planter boxes', 'const box=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.85,1.75)' in html),
     ('전망대: pink/yellow/red flowers', '0xff5f9e,0xffd23f,0xe23b4a' in html),
     ('전망대: slender silver twin-head lamps', 'V7.obs.lamps.forEach' in html and 'armL.position.set(-0.72,5.52,0)' in html),
     ('전망대: panoramic info board on north rail', 'buildPanoramaBoard' in html and '한강 파노라마' in html),
-    ('전망대: dark-brown slat deck railings w/ gaps', 'obsDeckRailings' in html and 'landing-walkway mouth' in html),
+    ('전망대: dark-brown slat deck railings w/ gaps', 'obsDeckRailings' in html and 'gap at the timber landing mouth' in html),
     ('전망대: wide wooden terraced staircase', 'color: 0xbfae92' in html and 'STAIR.halfW*2' in html),
     ('전망대: curved barrier-free ramp (경사로)', 'buildObsRamp' in html and 'const bez=t=>' in html),
     ('전망대: silver loop railings (TorusGeometry loops)', 'new THREE.TorusGeometry(0.28,0.045,6,14)' in html),
@@ -805,9 +815,9 @@ v9_static = [
   # accents
   ('H3 buildV9Accents present', 'function buildV9Accents()' in html or '(function buildV9Accents() {' in html),
   ('H3 drainage grates instanced with canvas texture', 'grateTex' in html and 'instBox(gx, gy, gz, 1.15, 0.035, 0.52, grateMat, false, ry)' in html),
-  ('H3 stair-edge curbstones', 'STAIR.x - STAIR.halfW - 0.36' in html and 'STAIR.x + STAIR.halfW + 0.36' in html),
+  ('H3 stair-edge curbstones (v23 rotated stair)', 'STAIR.halfW+0.36' in html and 'ax=-uz, az=ux' in html),
   ('H3 integrated smart streetlamps (13, restrained)', 'smartMetal' in html and 'smartCap' in html and "[[-206, -86], [-186, -86], [-176, -86]" in html and 'instTaper(lx, 0.35 + 2.7, lz, 0.06, 0.09, 5.4, smartMetal, 6, true)' in html),
-  ('H3 warm riverfront railing edge lighting', 'v9EdgeLightMat' in html and 'instBox(OBS.x, DECK_TOP + 1.19, OBS.z - OBS.d / 2, OBS.w, 0.05, 0.05, v9EdgeLightMat, false)' in html),
+  ('H3 warm riverfront railing edge lighting (v23 rotated 5 segments)', 'v9EdgeLightMat' in html and '[[-55.65,-7,55.65,-7],[55.65,-7,55.65,7],[55.65,7,-55.65,7],[-55.65,7,-15.0,7],[-3.9,7,55.65,7]].forEach' in html),
   ('H3 air/water-level info board', 'infoTex' in html and "'선유도 2037 · 환경 안내'" in html and "PM2.5  12" in html and "한강 수위  2.42 m" in html and 'ibPanel' in html),
   # seasons
   ('H4 SEASONS single unified config', 'const SEASONS = {' in html and 'fogDensity:' in html and 'sun: { elev:' in html and 'ambient: {' in html and 'foliage: {' in html and 'lights: { head:' in html),
@@ -1017,7 +1027,8 @@ if fails:
 # v12: 2 new InstancedMesh batches (v12-curb-rings, v12-paved-disks) -> H9 auto-adds 2 checks (119 -> 121 instanced meshes)
 # v13: 3 new InstancedMesh batches (v13-pv-panels, v13-zone4-trim, v13-stream-stones) -> H9 auto-adds 3 checks (121 -> 124 instanced meshes)
 # v14: 1 new InstancedMesh batch (v14-east-trim; the east 순환로 is one merged ribbon Mesh) -> H9 auto-adds 1 check (124 -> 125 instanced meshes)
-EXPECTED_TOTAL = 1013
+# v23: 4 new InstancedMesh batches (v9inst_c12 데크 하부 기둥 18 · v9inst_c7 플랜터 수간 3 · v23-obs-planter-canopy · v9inst_b 계단 40단 1배치; 구 4 기둥 메시+14 계단 메시 대체) -> H9 auto-adds 4 checks (125 -> 129 instanced meshes)
+EXPECTED_TOTAL = 1017
 print('TOTAL == %d:' % EXPECTED_TOTAL, total == EXPECTED_TOTAL)
 if total != EXPECTED_TOTAL:
     print('  current total =', total, ' (need delta', EXPECTED_TOTAL - total, ')')
