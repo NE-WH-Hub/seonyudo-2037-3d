@@ -244,7 +244,7 @@ export function buildSeonyugyoLayout() {
     const baseY = groundY - 1.5;                 // 지반 내부 매립 (≥ 0.5 m 이상)
     const capTopY = springBaseY + foundationSize.topCap;
     return {
-      id: f.id, label: f.label, center: f.center,
+      id: f.id, label: f.label, center: f.center, dir: f.dir,
       topY: springBaseY, capTopY, baseY, groundY,
       zone: s.zone, inRiver: s.inRiver,
       inPark: s.zone === 'B_yanghwa_park',
