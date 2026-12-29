@@ -20,9 +20,9 @@ v1~v24의 4,552줄 단일 `index.html` 누적 패치를 폐기하고, **단일 �
 ### 에셋 (100% CC0 · Poly Haven · `assets/credits.json`, `scripts/fetch_stage3_assets.py` 재생성)
 | 구분 | 내용 | 용량 |
 |---|---|---|
-| PBR 텍스처 8세트 × 3맵 (diff · normal GL · ARM) | 노출 콘크리트(`concrete_wall_006`) · 적벽돌(`red_brick_03`) · 코르텐(`rust_coarse_01`) · 목재(`weathered_planks`) · 아스팔트(`asphalt_02`) · 잔디(`aerial_grass_rock`) · 사면 흙(`forrest_ground_01`) · 화강암(`granite_tile`) — WebP 1024 px | 3.83 MB |
-| `.glb` 모델 7종 (내장 WebP 텍스처) | 공원 벤치 · 플랜터 박스 · 바위 · 관목 2종(알파 컷아웃) · 고사리 · 야외 테이블 세트 | 2.82 MB |
-| **합계** | 외부 CDN 핫링크 0 · 저장소 내부 번들 | **6.66 MB** |
+| PBR 텍스처 8세트 × 3맵 (diff · normal GL · ARM) | 노출 콘크리트(`concrete_wall_006`) · 적벽돌(`red_brick_03`) · 코르텐(`rust_coarse_01`) · 목재(`weathered_planks`) · 아스팔트(`asphalt_02`) · 잔디(`aerial_grass_rock`) · 사면 흙(`forrest_ground_01`) · 화강암(`granite_tile`) — WebP 1024 px | 4.05 MB |
+| `.glb` 모델 7종 (내장 WebP 텍스처 · 버텍스 클러스터링 경량화) | 공원 벤치 · 플랜터 박스 · 바위 · 관목 2종(알파 컷아웃) · 고사리 · 야외 테이블 세트 — 모델 합 2.7만 tris | 1.43 MB |
+| **합계** | 외부 CDN 핫링크 0 · 저장소 내부 번들 | **5.48 MB** |
 
 ### 건물·정원 (`src/buildings/`, 레이아웃 계산은 Three 의존 0 `buildingLayout.js`)
 | 시설 | 구현값 |
@@ -36,10 +36,10 @@ v1~v24의 4,552줄 단일 `index.html` 누적 패치를 폐기하고, **단일 �
 | 카페테리아 나루 · 화장실 · 원형공간 4 · 원형 수조 3 · 조류관찰대 | 사면 테라스 카페(EL 11.30) · 9×6 화장실 · 원형 기단 드럼 4개 · 하강로 끝 앞 원형 수조 3기(r 3.0) · 동측 수변 목재 말뚝 6기 위 데크(상면 y 0.70 = 산책로 단차 0) |
 
 ### 조경·식생·소품 (`src/landscape/`)
-교목 82그루(느티·단풍·소나무) · 강변 수양버들 10 · 호안 갈대 293클러스터 · `.glb` 관목·고사리 80 · 바위 16 · 벤치 21(전망대 데크 4) · 야외 테이블 3 · 플랜터 박스 6 · 가로등 16 · 한글 안내판 7 · **전망대 북쪽 절반 원형 수목 플랜터 3기(데크 y 17.00 착지)** · 퍼골라 3 — 전부 `getGroundHeight` 착지·부유 0.
+교목 82그루(느티·단풍·소나무) · 강변 수양버들 10 · 호안 갈대 293클러스터 · `.glb` 관목·고사리 62 · 바위 10 · 벤치 21(전망대 데크 4) · 야외 테이블 3 · 플랜터 박스 6 · 가로등 16 · 한글 안내판 7 · **전망대 북쪽 절반 원형 수목 플랜터 3기(데크 y 17.00 착지)** · 퍼골라 3 — 전부 `getGroundHeight` 착지·부유 0.
 
 ### 대기·조명 (`src/core/environment.js`)
-절차적 스카이돔 + **PMREM 환경맵**(하늘 IBL · `scene.environment`) + DirectionalLight/HemisphereLight/Fill + `ACESFilmicToneMapping` + 거리 적응형 `FogExp2`(근경 0.00034 ↔ 광역 0.000085). 지반 4개 지반과 2단계 교량·전망대·양화대교에도 CC0 PBR 재질을 적용(기하·앵커·검증 계약 불변).
+절차적 스카이돔 + **PMREM 환경맵**(유리·금속·PV·수면 재질의 `envMap` 반사에만 사용) + DirectionalLight/ HemisphereLight/Ambient + `ACESFilmicToneMapping` + 거리 적응형 `FogExp2`(근경 0.00034 ↔ 광역 0.000085) + **적응형 해상도**(프레임 시간 EMA > 46 ms 이면 내부 렌더 픽셀비 0.5까지 자동 하향, `window.__SY_QUALITY(scale, lock)`로 고정 가능). 지반 4개 지반과 2단계 교량·전망대·양화대교에도 CC0 PBR 재질을 적용(기하·앵커·검증 계약 불변).
 
 ### 3단계 검증 (`python3 scripts/verify_stage3_buildings.py`, `--offline`으로 라이브 검사 생략)
 - **A1** 에셋 로컬 파싱 7/7 — 텍스처 24장 WebP(1024 px) · GLB 7종 구조·내장 WebP·유한 min/max · MASK 3종 · credits CC0 · 5~25 MB

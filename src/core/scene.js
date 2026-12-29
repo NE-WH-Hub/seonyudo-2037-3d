@@ -490,6 +490,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     };
   };
 
+  window.__SY_QUALITY = (scale, lock) => {
+    if (typeof scale === 'number' && Number.isFinite(scale)) qualityScale = Math.max(0.35, Math.min(1, scale));
+    adaptiveLocked = lock !== false;
+    applyPixelRatio();
+    return { qualityScale, adaptiveLocked, pixelRatio: renderer.getPixelRatio() };
+  };
+
   window.__SY_PRESET = (id) => setPreset(id, false);
   window.__SY_TOGGLE = (id, value) => {
     if (!(id in state)) return state;
@@ -507,13 +514,14 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   let lastFrameAt = performance.now();
   let frameEma = 16;
   let perfCheck = performance.now() + 2600;
+  let adaptiveLocked = false;
   function animate(now) {
     requestAnimationFrame(animate);
     // 적응형 해상도 — EMA 프레임 시간이 무거우면 내부 렌더 해상도를 단계적으로 낮춘다
     const frameDt = now - lastFrameAt;
     lastFrameAt = now;
     if (frameDt > 0 && frameDt < 4000) frameEma = frameEma * 0.8 + frameDt * 0.2;
-    if (now > perfCheck) {
+    if (!adaptiveLocked && now > perfCheck) {
       perfCheck = now + 1800;
       if (frameEma > 46 && qualityScale > 0.5) {
         qualityScale = Math.max(0.5, qualityScale * 0.8);
