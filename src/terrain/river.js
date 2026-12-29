@@ -29,14 +29,16 @@ const WATER_FRAG = /* glsl */`
     float fres = pow(clamp(1.0 - max(V.y, 0.0), 0.0, 1.0), 2.6);
     vec2 p = vWorldPos.xz;
     float t = uTime;
-    float w1 = sin(p.x * 0.032 + p.y * 0.010 + t * 0.28);
-    float w2 = sin(p.y * 0.047 - p.x * 0.011 - t * 0.20);
-    float w3 = sin((p.x + p.y) * 0.115 + t * 0.50);
-    float rip = w1 * 0.55 + w2 * 0.30 + w3 * 0.15;
-    vec3 base = mix(uDeep, uShallow, clamp(0.46 + 0.20 * rip, 0.0, 1.0));
-    base += uSky * smoothstep(0.55, 1.0, rip) * 0.05;
-    vec3 col = mix(base, uSky, clamp(fres * 0.50, 0.0, 0.50));
-    float alpha = mix(uOpacity, uOpacity + 0.06, fres);
+    float dist = length(cameraPosition - vWorldPos);
+    float fade = exp(-dist * 0.0008); // 원경에서는 잔물결을 평탄화해 타일 무늬를 없앤다
+    float w1 = sin(p.x * 0.018 + p.y * 0.006 + t * 0.22);
+    float w2 = sin(p.y * 0.026 - p.x * 0.007 - t * 0.17);
+    float w3 = sin((p.x + p.y) * 0.061 + t * 0.35);
+    float rip = (w1 * 0.55 + w2 * 0.30 + w3 * 0.15) * fade;
+    vec3 base = mix(uDeep, uShallow, clamp(0.52 + 0.10 * rip, 0.0, 1.0));
+    base += uSky * smoothstep(0.45, 1.0, rip) * 0.035;
+    vec3 col = mix(base, uSky, clamp(fres * 0.45, 0.0, 0.45));
+    float alpha = mix(uOpacity, uOpacity + 0.05, fres);
     gl_FragColor = vec4(col, alpha);
     #include <fog_fragment>
   }
@@ -50,10 +52,10 @@ export function buildRiver() {
     THREE.UniformsLib.fog,
     {
       uTime: { value: 0 },
-      uDeep: { value: new THREE.Color('#6f9bb0') },
-      uShallow: { value: new THREE.Color('#9ec2d0') },
-      uSky: { value: new THREE.Color('#e9f0f4') },
-      uOpacity: { value: 0.86 },
+      uDeep: { value: new THREE.Color('#7ea6b8') },
+      uShallow: { value: new THREE.Color('#a8c7d3') },
+      uSky: { value: new THREE.Color('#eef4f7') },
+      uOpacity: { value: 0.88 },
     },
   ]);
 

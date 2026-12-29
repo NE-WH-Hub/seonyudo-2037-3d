@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  DATUM, KEL, MWL_EL, HWL_EL, WATER_Y, RIVER_BED_Y, elFromY,
+  DATUM, KEL, MWL_EL, HWL_EL, WATER_Y, RIVER_BED_Y, elFromY, inWorld,
 } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
 import {
@@ -20,11 +20,11 @@ import { createGrid, createContours, createMarkers, updateLabelScale } from './g
 import { createHud } from '../ui/hud.js';
 
 export const CAMERA_PRESETS = [
-  { id: 'topdown', label: '전체 탑다운', position: [50, 3900, 27], target: [50, 0, 25], fov: 38 },
-  { id: 'iso', label: '아이소메트릭', position: [1220, 980, 1300], target: [-20, 0, -90], fov: 42 },
-  { id: 'shore', label: '선유도 호안·단면', position: [120, 34, 365], target: [40, 8, 130], fov: 38 },
-  { id: 'park', label: '양화한강공원', position: [-690, 330, 1030], target: [-220, 5, 470], fov: 42 },
-  { id: 'north', label: '북측 수변', position: [140, 380, 170], target: [300, 4, -690], fov: 42 },
+  { id: 'topdown', label: '전체 탑다운', position: [50, 3520, 27], target: [50, 0, 25], fov: 38 },
+  { id: 'iso', label: '아이소메트릭', position: [640, 560, 830], target: [-40, 0, 10], fov: 42 },
+  { id: 'shore', label: '선유도 호안·단면', position: [-85, 28, 330], target: [40, 7, 136], fov: 36 },
+  { id: 'park', label: '양화한강공원', position: [-240, 98, 610], target: [-70, 6, 375], fov: 38 },
+  { id: 'north', label: '북측 수변', position: [210, 120, -250], target: [462, 4, -562], fov: 40 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
@@ -37,18 +37,18 @@ const ZONE_LABEL_KO = {
 function buildAnnotations() {
   const SG = ANCHORS.seonyugyo, YB = ANCHORS.yanghwaBridge, OB = ANCHORS.observatory, CP = ANCHORS.checkpoint;
   return [
-    { x: SG.far[0], z: SG.far[1], label: '선유교 접근로 끝 (far)', kind: 'bridge' },
-    { x: SG.south[0], z: SG.south[1], label: '선유교 남단', kind: 'bridge' },
-    { x: SG.archSpringSouth[0], z: SG.archSpringSouth[1], label: '아치 남측 스프링', kind: 'bridge' },
-    { x: SG.archCenter[0], z: SG.archCenter[1], label: '아치 중심 (수로)', kind: 'bridge' },
-    { x: SG.archSpringNorth[0], z: SG.archSpringNorth[1], label: '아치 북측 스프링', kind: 'bridge' },
-    { x: SG.north[0], z: SG.north[1], label: '선유교 북단', kind: 'bridge' },
-    { x: OB.center[0], z: OB.center[1], label: '선유도전망대', kind: 'facility' },
-    { x: CP.center[0], z: CP.center[1], label: '수도양화검문소', kind: 'facility' },
-    { x: YB.osmNorthEnd[0], z: YB.osmNorthEnd[1], label: '양화대교 북단 (OSM)', kind: 'bridge' },
-    { x: YB.southEastEnd[0], z: YB.southEastEnd[1], label: '양화대교 남단 (동측)', kind: 'bridge' },
-    { x: YB.subway2North[0], z: YB.subway2North[1], label: '지하철2호선 북안', kind: 'bridge' },
-    { x: ANCHORS.origin[0], z: ANCHORS.origin[1], label: '원점 (0,0) · 37.5435°N 126.9000°E', kind: 'origin', height: 6.0 },
+    { x: SG.far[0], z: SG.far[1], label: '선유교 far', kind: 'bridge', priority: 62 },
+    { x: SG.south[0], z: SG.south[1], label: '선유교 남단', kind: 'bridge', priority: 72 },
+    { x: SG.archSpringSouth[0], z: SG.archSpringSouth[1], label: '아치 남 스프링', kind: 'bridge', priority: 78 },
+    { x: SG.archCenter[0], z: SG.archCenter[1], label: '아치 중심 (수로)', kind: 'bridge', priority: 100 },
+    { x: SG.archSpringNorth[0], z: SG.archSpringNorth[1], label: '아치 북 스프링', kind: 'bridge', priority: 76 },
+    { x: SG.north[0], z: SG.north[1], label: '선유교 북단', kind: 'bridge', priority: 74 },
+    { x: OB.center[0], z: OB.center[1], label: '선유도전망대', kind: 'facility', priority: 88 },
+    { x: CP.center[0], z: CP.center[1], label: '수도양화검문소', kind: 'facility', priority: 92 },
+    { x: YB.osmNorthEnd[0], z: YB.osmNorthEnd[1], label: '양화대교 북단', kind: 'bridge', priority: 66 },
+    { x: YB.southEastEnd[0], z: YB.southEastEnd[1], label: '양화대교 남단', kind: 'bridge', priority: 64 },
+    { x: YB.subway2North[0], z: YB.subway2North[1], label: '2호선 북안', kind: 'bridge', priority: 60 },
+    { x: ANCHORS.origin[0], z: ANCHORS.origin[1], label: '원점 (0,0)', kind: 'origin', height: 12.0, priority: 86 },
   ];
 }
 
@@ -98,12 +98,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   controls.update();
 
   // ── Lights ──────────────────────────────────────────────────────────────
-  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 1.15);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 0.95);
   hemi.position.set(0, 600, 0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight('#fff3df', 2.35);
-  sun.position.set(-760, 1080, -520);
+  const sun = new THREE.DirectionalLight('#fff3df', 2.7);
+  sun.position.set(-620, 820, 420);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -117,7 +117,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   sun.shadow.normalBias = 0.9;
   scene.add(sun, sun.target);
 
-  scene.add(new THREE.AmbientLight('#ffffff', 0.16));
+  scene.add(new THREE.AmbientLight('#ffffff', 0.12));
 
   // ── Terrain (지반 A · B · B′ · C) ────────────────────────────────────────
   const defs = getAllGroundDefs();
@@ -254,7 +254,9 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     ndc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(pickables, false);
-    if (hits.length > 0) updateReadout(hits[0].point.x, hits[0].point.z);
+    if (hits.length > 0 && inWorld(hits[0].point.x, hits[0].point.z)) {
+      updateReadout(hits[0].point.x, hits[0].point.z);
+    }
   }
   renderer.domElement.addEventListener('pointermove', onPointerMove);
   updateReadout(ANCHORS.origin[0], ANCHORS.origin[1]);
@@ -401,7 +403,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     }
 
     controls.update();
-    if (markers.visible) updateLabelScale(markers.userData.labels, camera);
+    if (markers.visible) updateLabelScale(markers.userData.labels, camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight);
     renderer.render(scene, camera);
     frames++;
     if (frames % 30 === 0) {

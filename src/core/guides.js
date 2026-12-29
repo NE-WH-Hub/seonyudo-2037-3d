@@ -111,15 +111,15 @@ const FONT_STACK = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-
 
 function makeLabelSprite(text, opts = {}) {
   const {
-    color = '#2c3438', border = 'rgba(60,75,85,0.45)', bg = 'rgba(255,255,255,0.90)',
-    fontSize = 46, padX = 26, padY = 16, heightFactor = 0.032, accent = null,
+    color = '#2c3438', border = 'rgba(60,75,85,0.45)', bg = 'rgba(255,255,255,0.92)',
+    fontSize = 40, padX = 20, padY = 12, heightFactor = 0.024, accent = null,
   } = opts;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const font = `600 ${fontSize}px ${FONT_STACK}`;
   ctx.font = font;
   const tw = Math.ceil(ctx.measureText(text).width);
-  canvas.width = tw + padX * 2 + (accent ? 26 : 0);
+  canvas.width = tw + padX * 2 + (accent ? 20 : 0);
   canvas.height = fontSize + padY * 2;
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, canvas.width, canvas.height);
@@ -158,45 +158,67 @@ export function createMarkers(annotations) {
   const stemMat = new THREE.LineBasicMaterial({ color: '#7a5a44', transparent: true, opacity: 0.75 });
 
   const addPin = (x, z, label, opts = {}) => {
-    const { kind = 'bridge', height = 9.0 } = opts;
+    const { kind = 'bridge', height = 15.0, priority = 50 } = opts;
     const gy = getZoneAt(x, z) === ZONE_RIVER ? WATER_Y : getGroundHeight(x, z);
     const mat = kind === 'origin' || kind === 'facility' ? pinMatSlate : pinMat;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), mat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(3.0, 12, 10), mat);
     head.position.set(x, gy + height, z);
     head.renderOrder = 4;
     group.add(head);
     const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute([x, gy + 0.15, z, x, gy + height - 1.0, z], 3));
+    sg.setAttribute('position', new THREE.Float32BufferAttribute([x, gy + 0.15, z, x, gy + height - 2.0, z], 3));
     const stem = new THREE.Line(sg, stemMat);
     stem.renderOrder = 4;
     group.add(stem);
     // 바닥 링
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.2, 3.2, 24),
-      new THREE.MeshBasicMaterial({ color: kind === 'origin' ? '#3d5664' : '#b4512c', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(4.6, 6.4, 28),
+      new THREE.MeshBasicMaterial({ color: kind === 'origin' ? '#3d5664' : '#b4512c', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, gy + 0.25, z);
     ring.renderOrder = 4;
     group.add(ring);
 
-    const sp = makeLabelSprite(label, { accent: kind === 'origin' ? '#3d5664' : '#b4512c', heightFactor: 0.030 });
-    sp.position.set(x, gy + height + 7.5, z);
+    const sp = makeLabelSprite(label, { accent: kind === 'origin' ? '#3d5664' : '#b4512c', heightFactor: 0.021 });
+    sp.position.set(x, gy + height + 8.0, z);
     sp.center.set(0.5, 0.0);
+    sp.userData.priority = priority;
     group.add(sp);
     labels.push(sp);
   };
 
-  for (const a of annotations) addPin(a.x, a.z, a.label, { kind: a.kind, height: a.height });
+  for (const a of annotations) addPin(a.x, a.z, a.label, { kind: a.kind, height: a.height, priority: a.priority });
   group.userData = { labels };
   return group;
 }
 
-// 라벨 스프라이트를 카메라 거리에 비례해 스케일 (화면상 크기 일정)
-export function updateLabelScale(labels, camera) {
-  for (const sp of labels) {
+// 라벨 스프라이트: 카메라 거리 비례 스케일 + 화면 겹침 시 우선순위 낮은 라벨 숨김
+const _proj = new THREE.Vector3();
+export function updateLabelScale(labels, camera, viewportW, viewportH) {
+  camera.updateMatrixWorld();
+  const order = labels.slice().sort((a, b) => (b.userData.priority || 0) - (a.userData.priority || 0));
+  const placed = [];
+  const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+  for (const sp of order) {
     const d = camera.position.distanceTo(sp.position);
     const h = Math.max(4.0, d * sp.userData.heightFactor);
     sp.scale.set(h * sp.userData.aspect, h, 1);
+    _proj.copy(sp.position).project(camera);
+    if (_proj.z < -1 || _proj.z > 1 || Math.abs(_proj.x) > 1.08 || Math.abs(_proj.y) > 1.12) {
+      sp.visible = false; continue;
+    }
+    const sx = (_proj.x * 0.5 + 0.5) * viewportW;
+    const sy = (-_proj.y * 0.5 + 0.5) * viewportH;
+    const pxH = (h / (2 * d * tanHalf)) * viewportH;
+    const pxW = pxH * sp.userData.aspect;
+    const rect = { x0: sx - pxW * 0.5 - 4, x1: sx + pxW * 0.5 + 4, y0: sy - pxH - 2, y1: sy + 2 };
+    let hit = false;
+    for (const r of placed) {
+      if (rect.x0 < r.x1 && rect.x1 > r.x0 && rect.y0 < r.y1 && rect.y1 > r.y0) { hit = true; break; }
+    }
+    if (hit) { sp.visible = false; continue; }
+    sp.visible = true;
+    placed.push(rect);
   }
 }
