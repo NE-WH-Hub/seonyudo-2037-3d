@@ -2,8 +2,8 @@
  "generator": "scripts/fetch_stage3_assets.py",
  "license": "CC0 1.0 Universal (Poly Haven — https://polyhaven.com/license)",
  "note": "100% CC0 / 퍼블릭 도메인 · 외부 CDN 핫링크 없이 저장소 내부 번들",
- "total_bytes": 5746780,
- "total_mb": 5.48,
+ "total_bytes": 5712176,
+ "total_mb": 5.45,
  "assets": [
   {
    "id": "concrete_wall_006",
@@ -14,7 +14,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/concrete_diff.webp",
-     "bytes": 156862,
+     "bytes": 176750,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_diff_1k.jpg"
     },
@@ -41,7 +41,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/brick_diff.webp",
-     "bytes": 320520,
+     "bytes": 309428,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_diff_1k.jpg"
     },
@@ -68,7 +68,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/corten_diff.webp",
-     "bytes": 203252,
+     "bytes": 188824,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_diff_1k.jpg"
     },
@@ -95,7 +95,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/wood_diff.webp",
-     "bytes": 79096,
+     "bytes": 75188,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg"
     },
@@ -149,7 +149,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/grass_diff.webp",
-     "bytes": 237356,
+     "bytes": 226838,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg"
     },
@@ -176,7 +176,7 @@
    "files": {
     "diff": {
      "path": "assets/textures/soil_diff.webp",
-     "bytes": 344346,
+     "bytes": 329800,
      "px": 1024,
      "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg"
     },

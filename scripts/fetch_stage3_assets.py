@@ -40,6 +40,9 @@ TEXTURE_SETS = [
     ('granite', 'granite_tile', 1024, 1024),        # 화강암 보도석·광장
 ]
 
+# 텍스처 세트별 알베도 밝기 보정
+DIFF_BOOST = {'concrete': 1.30, 'brick': 1.10, 'corten': 1.12, 'wood': 1.12, 'asphalt': 1.16, 'grass': 1.10, 'soil': 1.10, 'granite': 1.16}
+
 # ── GLB 모델: 이름 → (Poly Haven asset id, 텍스처 px, alpha 합성 여부) ─────────
 MODELS = [
     ('bench', 'painted_wooden_bench', 512, False),            # 공원 목재 벤치
@@ -100,7 +103,7 @@ def fetch_textures(credits):
         for key, api_key, px, q in [('diff', 'Diffuse', diff_px, 82), ('nor', 'nor_gl', aux_px, 80), ('arm', 'arm', aux_px, 78)]:
             url = files[api_key]['1k']['jpg']['url']
             raw = http_get(url)
-            webp = to_webp(raw, px, q, 'RGB', 1.16 if key == 'diff' else 1.0)
+            webp = to_webp(raw, px, q, 'RGB', DIFF_BOOST.get(name, 1.16) if key == 'diff' else 1.0)
             rel = f'assets/textures/{name}_{key}.webp'
             with open(os.path.join(ROOT, rel), 'wb') as f:
                 f.write(webp)

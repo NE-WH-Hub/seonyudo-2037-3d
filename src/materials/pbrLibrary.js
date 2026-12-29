@@ -78,7 +78,7 @@ export function createStage3Materials(textures, envTexture) {
     concretePale: pbr(textures, 'concrete', { color: '#fcfbf8', normalScale: 0.8 }),
     concreteDark: pbr(textures, 'concrete', { color: '#c9c7c0', normalScale: 0.9 }),
     concreteBlue: pbr(textures, 'concrete', { color: '#e3eaed', normalScale: 0.9 }),   // 검문소 회백 콘크리트
-    concreteWarm: pbr(textures, 'concrete', { color: '#efe9df', normalScale: 0.9 }),
+    concreteWarm: pbr(textures, 'concrete', { color: '#f4efe6', normalScale: 0.9 }),
     // 화강암
     granite: pbr(textures, 'granite', { color: '#f6f4ef', normalScale: 0.7 }),
     graniteDark: pbr(textures, 'granite', { color: '#cfccc5', normalScale: 0.7 }),
@@ -113,7 +113,7 @@ export function createStage3Materials(textures, envTexture) {
     leafA: flat('#4b743c', 0.88, 0.0, { flatShading: true }),
     leafB: flat('#628b46', 0.88, 0.0, { flatShading: true }),
     leafPine: flat('#3e5c40', 0.9, 0.0, { flatShading: true }),
-    leafWillow: flat('#7a9353', 0.86, 0.0, { side: THREE.DoubleSide }),
+    leafWillow: flat('#6d8749', 0.86, 0.0, { side: THREE.DoubleSide }),
     leafIvy: flat('#467040', 0.9, 0.0, { side: THREE.DoubleSide }),
     leafReed: flat('#9aa062', 0.88, 0.0, { side: THREE.DoubleSide }),
     reedPlume: flat('#dccfa8', 0.9, 0.0, { side: THREE.DoubleSide }),

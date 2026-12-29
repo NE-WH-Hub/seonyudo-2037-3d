@@ -103,8 +103,8 @@ export function buildWillows(L, M) {
   ws.forEach((w, i) => {
     const topY = w.baseY + w.trunkH + 0.4;
     setInst(trunkInst, i, w.x, w.baseY, w.z, w.trunkR, w.trunkH + 0.5, w.trunkR, w.leanX, w.rotY, w.leanZ);
-    setInst(crownInst, i * 2, w.x + w.leanX * 2, topY + 0.5, w.z + w.leanZ * 2, w.crownR, w.crownR * 0.34, w.crownR, 0, w.rotY, 0);
-    setInst(crownInst, i * 2 + 1, w.x + w.leanX * 2, topY + 1.1, w.z + w.leanZ * 2, w.crownR * 0.62, w.crownR * 0.26, w.crownR * 0.62, 0, w.rotY + 1, 0);
+    setInst(crownInst, i * 2, w.x + w.leanX * 2, topY + 0.55, w.z + w.leanZ * 2, w.crownR, w.crownR * 0.52, w.crownR, 0, w.rotY, 0);
+    setInst(crownInst, i * 2 + 1, w.x + w.leanX * 2, topY + 1.25, w.z + w.leanZ * 2, w.crownR * 0.68, w.crownR * 0.42, w.crownR * 0.68, 0, w.rotY + 1, 0);
     const cx = w.x + w.leanX * 2, cz = w.z + w.leanZ * 2;
     for (let ring = 0; ring < 2; ring++) {
       const rr = w.crownR * (ring === 0 ? 0.92 : 0.62);
@@ -112,7 +112,7 @@ export function buildWillows(L, M) {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2 + ring * 0.35 + i;
         const sx = cx + Math.cos(a) * rr, sz = cz + Math.sin(a) * rr;
-        strands.push({ x: sx, y: topY + 0.4 - ring * 0.2, z: sz, ry: -a + Math.PI / 2, h: w.droop * (0.8 + 0.3 * ((k + ring) % 3) / 2), w: 0.85 });
+        strands.push({ x: sx, y: topY + 0.55 - ring * 0.2, z: sz, ry: -a + Math.PI / 2, h: w.droop * (0.95 + 0.35 * ((k + ring) % 3) / 2), w: 1.15 });
       }
     }
   });

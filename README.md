@@ -20,9 +20,9 @@ v1~v24의 4,552줄 단일 `index.html` 누적 패치를 폐기하고, **단일 �
 ### 에셋 (100% CC0 · Poly Haven · `assets/credits.json`, `scripts/fetch_stage3_assets.py` 재생성)
 | 구분 | 내용 | 용량 |
 |---|---|---|
-| PBR 텍스처 8세트 × 3맵 (diff · normal GL · ARM) | 노출 콘크리트(`concrete_wall_006`) · 적벽돌(`red_brick_03`) · 코르텐(`rust_coarse_01`) · 목재(`weathered_planks`) · 아스팔트(`asphalt_02`) · 잔디(`aerial_grass_rock`) · 사면 흙(`forrest_ground_01`) · 화강암(`granite_tile`) — WebP 1024 px | 4.05 MB |
+| PBR 텍스처 8세트 × 3맵 (diff · normal GL · ARM) | 노출 콘크리트(`concrete_wall_006`) · 적벽돌(`red_brick_03`) · 코르텐(`rust_coarse_01`) · 목재(`weathered_planks`) · 아스팔트(`asphalt_02`) · 잔디(`aerial_grass_rock`) · 사면 흙(`forrest_ground_01`) · 화강암(`granite_tile`) — WebP 1024 px | 4.02 MB |
 | `.glb` 모델 7종 (내장 WebP 텍스처 · 버텍스 클러스터링 경량화) | 공원 벤치 · 플랜터 박스 · 바위 · 관목 2종(알파 컷아웃) · 고사리 · 야외 테이블 세트 — 모델 합 2.7만 tris | 1.43 MB |
-| **합계** | 외부 CDN 핫링크 0 · 저장소 내부 번들 | **5.48 MB** |
+| **합계** | 외부 CDN 핫링크 0 · 저장소 내부 번들 | **5.45 MB** |
 
 ### 건물·정원 (`src/buildings/`, 레이아웃 계산은 Three 의존 0 `buildingLayout.js`)
 | 시설 | 구현값 |
