@@ -44,7 +44,7 @@ export const CAMERA_PRESETS = [
   { id: 's3story', label: '이야기관·녹색기둥', position: [172, 64, 96], target: [80, 15.5, 29], fov: 42 },
   { id: 's3purify', label: '수질정화원·온실', position: [266, 88, 156], target: [182, 14.5, 86], fov: 42 },
   { id: 's3checkpoint', label: '검문소·양화대교', position: [236.0, 40.0, 152.0], target: [256.5, 19.5, 173.5], fov: 46 },
-  { id: 's3hero', label: 'S3 히어로(선유교·전망대)', position: [-372, 58, 96], target: [-228, 12, -72], fov: 44 },
+  { id: 's3hero', label: 'S3 히어로(선유교·전망대)', position: [-340, 26, 42], target: [-226, 11, -62], fov: 44 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
