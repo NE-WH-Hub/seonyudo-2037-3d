@@ -231,9 +231,9 @@ function layoutShrubs(ex, trees, rand) {
   for (const p of ring) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1]; }
   const out = [];
   const kinds = [
-    { model: 'shrub_a', count: 30, scale: [0.75, 1.25], field: [6.5, 110] },
-    { model: 'shrub_b', count: 28, scale: [1.5, 2.8], field: [6.5, 110] },
-    { model: 'fern', count: 22, scale: [1.2, 2.1], field: [8.0, 110] },
+    { model: 'shrub_a', count: 26, scale: [0.75, 1.25], field: [6.5, 110] },
+    { model: 'shrub_b', count: 24, scale: [1.5, 2.8], field: [6.5, 110] },
+    { model: 'fern', count: 12, scale: [1.2, 2.1], field: [8.0, 110] },
   ];
   for (const kd of kinds) {
     let placed = 0, tries = 0;

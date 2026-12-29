@@ -5,10 +5,10 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { STAGE3_TEXTURE_SETS, STAGE3_MODEL_FILES, STAGE3_CREDITS_URL } from './assetManifest.js';
+import { STAGE3_TEXTURE_SETS, STAGE3_MODEL_FILES, STAGE3_CREDITS_URL, STAGE3_ASSET_VERSION } from './assetManifest.js';
 
 function resolveUrl(baseUrl, rel) {
-  return new URL(rel, baseUrl).href;
+  return new URL(rel, baseUrl).href + '?v=' + encodeURIComponent(STAGE3_ASSET_VERSION);
 }
 
 function loadTexture(loader, url, srgb, anisotropy) {

@@ -2,8 +2,8 @@
  "generator": "scripts/fetch_stage3_assets.py",
  "license": "CC0 1.0 Universal (Poly Haven — https://polyhaven.com/license)",
  "note": "100% CC0 / 퍼블릭 도메인 · 외부 CDN 핫링크 없이 저장소 내부 번들",
- "total_bytes": 5701420,
- "total_mb": 5.44,
+ "total_bytes": 5510156,
+ "total_mb": 5.25,
  "assets": [
   {
    "id": "concrete_wall_006",
@@ -259,7 +259,7 @@
    "files": {
     "planter": {
      "path": "assets/models/planter.glb",
-     "bytes": 332428,
+     "bytes": 141164,
      "px": 512,
      "alpha": false
     }

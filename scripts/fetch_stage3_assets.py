@@ -57,6 +57,7 @@ DECIMATE = {
     'shrub_b': 30.0,
     'fern': 20.0,
     'rock': 46.0,
+    'planter': 34.0,
 }
 
 
