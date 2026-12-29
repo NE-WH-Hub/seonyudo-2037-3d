@@ -43,7 +43,7 @@ export const CAMERA_PRESETS = [
   { id: 's3top', label: 'S3 전체 탑다운', position: [24, 780, 64], target: [24, 0, 6], fov: 38 },
   { id: 's3story', label: '이야기관·녹색기둥', position: [172, 64, 96], target: [80, 15.5, 29], fov: 42 },
   { id: 's3purify', label: '수질정화원·온실', position: [266, 88, 156], target: [182, 14.5, 86], fov: 42 },
-  { id: 's3checkpoint', label: '검문소·양화대교', position: [226, 30, 199], target: [257.5, 21.5, 171], fov: 46 },
+  { id: 's3checkpoint', label: '검문소·양화대교', position: [247.5, 24.6, 176.0], target: [256.5, 22.4, 171.5], fov: 46 },
   { id: 's3hero', label: 'S3 히어로(선유교·전망대)', position: [-372, 58, 96], target: [-228, 12, -72], fov: 44 },
 ];
 
