@@ -1,0 +1,81 @@
+// 선유도 v2 — 1단계 뼈대 검수 HUD (작고 깔끔하게)
+// 카메라 프리셋 5개 · 가이드 토글 4개 · 현재 좌표/EL/지반 표시
+
+export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange }) {
+  root.innerHTML = `
+    <section class="hud-card" aria-label="선유도 v2 1단계 검수 HUD">
+      <header class="hud-head">
+        <div class="hud-title">선유도 v2 <span>1단계 · 지형·좌표 뼈대</span></div>
+        <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
+      </header>
+      <div class="hud-sec">카메라</div>
+      <div class="hud-grid" data-role="presets"></div>
+      <div class="hud-sec">가이드</div>
+      <div class="hud-chips" data-role="toggles"></div>
+      <div class="hud-readout">
+        <div><b>X</b> <span data-role="x">+0.0</span> <b>Z</b> <span data-role="z">+0.0</span></div>
+        <div><b>EL</b> <span data-role="el">+16.30</span> · <b>y</b> <span data-role="y">+13.80</span></div>
+        <div class="hud-zone" data-role="zone">지반 A · 선유도 섬</div>
+      </div>
+      <div class="hud-foot" data-role="stats"></div>
+    </section>`;
+
+  const $ = (sel) => root.querySelector(sel);
+  const presetWrap = $('[data-role="presets"]');
+  const toggleWrap = $('[data-role="toggles"]');
+  const presetBtns = new Map();
+  const toggleBtns = new Map();
+
+  for (const p of presets) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hud-btn';
+    b.dataset.preset = p.id;
+    b.textContent = p.label;
+    b.addEventListener('click', () => onPreset(p.id));
+    presetWrap.appendChild(b);
+    presetBtns.set(p.id, b);
+  }
+  for (const t of toggles) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hud-chip';
+    b.dataset.toggle = t.id;
+    b.textContent = t.label;
+    b.addEventListener('click', () => onToggle(t.id));
+    toggleWrap.appendChild(b);
+    toggleBtns.set(t.id, b);
+  }
+  if (onHoverChange) {
+    const card = root.querySelector('.hud-card');
+    let hovering = false;
+    card.addEventListener('pointerenter', () => { hovering = true; onHoverChange(true); });
+    card.addEventListener('pointerleave', () => { hovering = false; onHoverChange(false); });
+  }
+
+  const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+  const fmt2 = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+
+  return {
+    setActivePreset(id) {
+      for (const [pid, btn] of presetBtns) btn.classList.toggle('active', pid === id);
+    },
+    setToggleState(map) {
+      for (const [tid, btn] of toggleBtns) {
+        const on = !!map[tid];
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    },
+    setReadout(r) {
+      $('[data-role="x"]').textContent = fmt(r.x);
+      $('[data-role="z"]').textContent = fmt(r.z);
+      $('[data-role="el"]').textContent = fmt2(r.el);
+      $('[data-role="y"]').textContent = fmt2(r.y);
+      $('[data-role="zone"]').textContent = r.label;
+    },
+    setStatsText(t) {
+      $('[data-role="stats"]').textContent = t;
+    },
+  };
+}

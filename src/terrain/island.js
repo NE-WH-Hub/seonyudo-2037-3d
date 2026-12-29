@@ -1,0 +1,59 @@
+// 지반 A — 선유도 섬 (1:1 실측 표고)
+// 수면(y=0.00) → 호안 벽 → 수변 산책로 EL+3.20 (y+0.70, 폭 4.6 m) → 식생 사면(폭 30 m) → 공원 상부 EL+16.30 (y+13.80)
+
+import * as THREE from 'three';
+import { DESIGN_EL } from '../config/datum.js';
+import { PROFILE_CONST, getFieldAt, getHeightInZone } from './heightQuery.js';
+import {
+  buildAdaptiveGround, buildSkirt, createSurfaceMaterial, createSkirtMaterial,
+} from './terrainCore.js';
+
+export const ISLAND_PROFILE = Object.freeze({
+  walkwayEL: DESIGN_EL.walkway,          // +3.20 → y +0.70
+  topEL: DESIGN_EL.parkTop,              // +16.30 → y +13.80
+  walkwayWidth: PROFILE_CONST.ISLAND_WALKWAY_WIDTH, // 4.6 m
+  slopeWidth: PROFILE_CONST.ISLAND_SLOPE_WIDTH,     // 30.0 m
+});
+
+export const ISLAND_PALETTE = Object.freeze({
+  zone: { walkway: '#eae2cf', slope: '#a9b98c', plateau: '#c7d3a5', skirt: '#b3ab9c' },
+  clay: { walkway: '#f0ebe0', slope: '#ddd5c5', plateau: '#e7e0d2', skirt: '#c5bfb2' },
+});
+
+export function buildIsland(groundDef) {
+  const group = new THREE.Group();
+  group.name = 'ground-A-seonyudo';
+  const fieldFn = (x, z) => getFieldAt(x, z, groundDef.id);
+  const heightFn = (x, z) => getHeightInZone(x, z, groundDef.id);
+
+  const surface = buildAdaptiveGround(groundDef, {
+    fieldFn, heightFn,
+    colors: { zone: ISLAND_PALETTE.zone, clay: ISLAND_PALETTE.clay },
+  });
+  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial());
+  top.name = 'A_top_seonyudo';
+  top.castShadow = true;
+  top.receiveShadow = true;
+  top.userData = {
+    kind: 'ground', groundId: groundDef.id, code: 'A', label: '선유도 섬',
+    colZone: surface.colZone, colClay: surface.colClay,
+    skirtZone: ISLAND_PALETTE.zone.skirt, skirtClay: ISLAND_PALETTE.clay.skirt,
+    stats: surface.stats,
+  };
+  group.add(top);
+
+  const skirt = buildSkirt(groundDef, heightFn);
+  const skirtMesh = new THREE.Mesh(skirt.geometry, createSkirtMaterial(ISLAND_PALETTE.zone.skirt));
+  skirtMesh.name = 'A_skirt_seawall';
+  skirtMesh.castShadow = true;
+  skirtMesh.receiveShadow = true;
+  skirtMesh.userData = {
+    kind: 'skirt', groundId: groundDef.id, code: 'A',
+    skirtZone: ISLAND_PALETTE.zone.skirt, skirtClay: ISLAND_PALETTE.clay.skirt,
+    triangles: skirt.triangles,
+  };
+  group.add(skirtMesh);
+
+  group.userData = { groundId: groundDef.id, surfaces: [top], skirts: [skirtMesh], stats: [surface.stats] };
+  return group;
+}
