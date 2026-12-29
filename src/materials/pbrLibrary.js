@@ -72,12 +72,19 @@ export function createStage3Materials(textures, envTexture) {
     });
   };
 
+  // 알베도 텍스처 없이 색 + 노멀 + ARM(거칠기) 만 쓰는 틴트 재질 (쿨그레이 콘크리트 등)
+  const tinted = (key, color) => {
+    const set = textures && textures[key] && textures[key].maps ? textures[key].maps : null;
+    if (!set || !set.nor || !set.arm) return new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.02 });
+    return new THREE.MeshStandardMaterial({ color, normalMap: set.nor, roughnessMap: set.arm, metalnessMap: set.arm, roughness: 1.0, metalness: 1.0, normalScale: new THREE.Vector2(0.85, 0.85) });
+  };
+
   const M = {
     // 콘크리트 계열 (노출 콘크리트)
     concrete: pbr(textures, 'concrete', { color: '#f2f0ea', normalScale: 0.9 }),
     concretePale: pbr(textures, 'concrete', { color: '#fcfbf8', normalScale: 0.8 }),
     concreteDark: pbr(textures, 'concrete', { color: '#c9c7c0', normalScale: 0.9 }),
-    concreteBlue: pbr(textures, 'granite', { color: '#d9e3e9', normalScale: 0.8 }),   // 검문소 회백 콘크리트 (화강암 프리캐스트 패널 톤)
+    concreteBlue: tinted('concrete', '#c8d2d8'),   // 검문소 회백 콘크리트 (쿨그레이 프리캐스트 — 노멀·ARM 만 사용)
     concreteWarm: pbr(textures, 'concrete', { color: '#f4efe6', normalScale: 0.9 }),
     // 화강암
     granite: pbr(textures, 'granite', { color: '#f6f4ef', normalScale: 0.7 }),
