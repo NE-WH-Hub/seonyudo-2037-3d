@@ -47,9 +47,9 @@ const WATER_FRAG = /* glsl */`
     vec3 col = mix(base, uSky, clamp(fres * 0.45, 0.0, 0.45));
     // 좌표 그리드 (20 m / 100 m) — 수면 위에만 그려지고 픽셀 파생 AA 로 선명하게
     if (uGrid > 0.5) {
-      float gmaj = syGrid(p, 100.0) * exp(-dist * 0.00004);
-      float gmin = syGrid(p, 20.0) * exp(-dist * 0.00010);
-      col = mix(col, uGridColor, clamp(0.30 * gmaj + 0.12 * gmin, 0.0, 0.8));
+      float gmaj = syGrid(p, 100.0) * exp(-dist * 0.00005);
+      float gmin = syGrid(p, 20.0) * exp(-dist * 0.00016);
+      col = mix(col, uGridColor, clamp(0.22 * gmaj + 0.07 * gmin, 0.0, 0.8));
     }
     float alpha = mix(uOpacity, uOpacity + 0.05, fres);
     gl_FragColor = vec4(col, alpha);
@@ -68,7 +68,7 @@ export function buildRiver() {
       uDeep: { value: new THREE.Color('#7ea6b8') },
       uShallow: { value: new THREE.Color('#a8c7d3') },
       uSky: { value: new THREE.Color('#eef4f7') },
-      uGridColor: { value: new THREE.Color('#46657a') },
+      uGridColor: { value: new THREE.Color('#547282') },
       uGrid: { value: 1 },
       uOpacity: { value: 0.88 },
     },

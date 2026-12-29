@@ -22,9 +22,9 @@ import { createHud } from '../ui/hud.js';
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3520, 27], target: [50, 0, 25], fov: 38 },
   { id: 'iso', label: '아이소메트릭', position: [760, 700, 960], target: [0, 0, -70], fov: 44 },
-  { id: 'shore', label: '선유도 호안·단면', position: [-50, 50, 272], target: [40, 7, 136], fov: 36 },
-  { id: 'park', label: '양화한강공원', position: [-146, 45, 479], target: [-55, 5.5, 362], fov: 36 },
-  { id: 'north', label: '북측 수변', position: [356, 42, -453], target: [461, 6, -567], fov: 38 },
+  { id: 'shore', label: '선유도 호안·단면', position: [-36, 115, 253], target: [40, 7, 136], fov: 38 },
+  { id: 'park', label: '양화한강공원', position: [-141, 112, 471], target: [-62, 5, 360], fov: 40 },
+  { id: 'north', label: '북측 수변', position: [366, 78, -466], target: [466, 7, -572], fov: 40 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
@@ -99,12 +99,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   controls.update();
 
   // ── Lights ──────────────────────────────────────────────────────────────
-  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 0.95);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 1.0);
   hemi.position.set(0, 600, 0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight('#fff3df', 2.6);
-  sun.position.set(-620, 820, 420);
+  const sun = new THREE.DirectionalLight('#fff3df', 2.75);
+  sun.position.set(-700, 620, 320);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = false;
   scene.add(sun, sun.target);
