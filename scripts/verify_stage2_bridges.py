@@ -364,8 +364,9 @@ JSON.stringify(out);
     chk('S5', '검문소 기준 풋프린트 플레이트 — 8.4 × 34.4 m · rot −0.51 · center (260.2, 173.5) · 지반 A 공원 상부 위 얇은 슬래브',
         abs(PL['center'][0] - 260.2) < 1e-9 and abs(PL['center'][1] - 173.5) < 1e-9
         and PL['size'] == [8.4, 34.4] and abs(PL['rot'] - (-0.51)) < 1e-9
-        and PL['zone'] == 'A_seonyudo' and PL['thickness'] < 0.4 and PL['topY'] > PL['groundY'],
-        f"center={PL['center']} size={PL['size']} rot={PL['rot']} topY={PL['topY']:.2f} groundY={PL['groundY']:.2f} zone={PL['zone']}")
+        and PL['zone'] == 'A_seonyudo' and 0.15 < PL['thickness'] <= 1.0 and PL['topY'] > PL['groundY']
+        and PL.get('embedded') is True and PL['baseY'] <= PL['minCornerGroundY'] + 1e-6,
+        f"center={PL['center']} size={PL['size']} rot={PL['rot']} topY={PL['topY']:.2f} baseY={PL['baseY']:.2f} thickness={PL['thickness']:.2f} minCornerGround={PL['minCornerGroundY']:.2f} zone={PL['zone']}")
     # 동측 순환로 연결선 + 동편 순환로
     cl = YB['cpLink']; el = YB['eastLoop']
     cl_ok = len(cl['points']) >= 4 and all(p['zone'] == 'A_seonyudo' for p in cl['points']) and cl['length'] > 15

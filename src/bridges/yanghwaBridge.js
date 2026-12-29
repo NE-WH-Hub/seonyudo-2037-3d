@@ -125,7 +125,7 @@ export function buildYanghwaBridge() {
     g.add(latStripMesh(deck, allS, -cwHalf, cwHalf, deckY + tSurf, M.asphalt, `yanghwa-asphalt-${deck.id}`));
     // 버스전용차선 바깥 1차선 (+3.5 … +7.0) 푸른 회색 면 + 파란 경계선
     g.add(latStripMesh(deck, allS, 3.5, cwHalf, deckY + tSurf + 0.01, M.asphaltBus, `yanghwa-buslane-${deck.id}`));
-    g.add(latStripMesh(deck, allS, 3.5 - 0.11, 3.5 + 0.11, deckY + tSurf + 0.04, M.paintBlue, `yanghwa-busline-${deck.id}`));
+    g.add(latStripMesh(deck, allS, 3.5 - 0.17, 3.5 + 0.17, deckY + tSurf + 0.04, M.paintBlue, `yanghwa-busline-${deck.id}`));
     // 길어깨(7.0…7.75) · 바깥 인도(7.75…11.3) · 안쪽 연석(−7.3…−7.0)
     g.add(latStripMesh(deck, allS, cwHalf, 7.75, deckY + tSurf, M.shoulder, `yanghwa-shoulder-${deck.id}`));
     g.add(latStripMesh(deck, allS, 7.75, outerEdge, deckY + tSurf + 0.005, M.sidewalk, `yanghwa-sidewalk-${deck.id}`));

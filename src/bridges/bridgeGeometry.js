@@ -635,10 +635,17 @@ export function buildYanghwaLayout() {
   const cpUV = (u, v) => [cpCenter[0] + u * Math.cos(cpRot) + v * Math.sin(cpRot), cpCenter[1] - u * Math.sin(cpRot) + v * Math.cos(cpRot)];
   const cpCorners = [cpUV(-cpSize[0] / 2, -cpSize[1] / 2), cpUV(cpSize[0] / 2, -cpSize[1] / 2), cpUV(cpSize[0] / 2, cpSize[1] / 2), cpUV(-cpSize[0] / 2, cpSize[1] / 2)];
   const cpPlateGroundY = getGroundHeight(cpCenter[0], cpCenter[1]);
+  const cpCornerGrounds = cpCorners.map((c) => getGroundHeight(c[0], c[1]));
+  const cpMinCornerGround = Math.min(...cpCornerGrounds);
+  const cpPlateTopY = cpPlateGroundY + 0.12;
+  const cpPlateBaseY = Math.min(cpPlateTopY - ((YB.checkpointPlate && YB.checkpointPlate.thickness) || 0.25), cpMinCornerGround - 0.25);
   const checkpointPlate = {
     id: 'checkpointFootprintPlate', center: cpCenter, rot: cpRot, size: cpSize.slice(),
-    thickness: (YB.checkpointPlate && YB.checkpointPlate.thickness) || 0.25,
-    topY: cpPlateGroundY + 0.12, groundY: cpPlateGroundY, corners: cpCorners,
+    thickness: cpPlateTopY - cpPlateBaseY,
+    topY: cpPlateTopY, baseY: cpPlateBaseY, groundY: cpPlateGroundY,
+    minCornerGroundY: cpMinCornerGround, cornerGrounds: cpCornerGrounds,
+    embedded: cpPlateBaseY <= cpMinCornerGround + 1e-6,
+    corners: cpCorners,
     zone: getZoneAt(cpCenter[0], cpCenter[1]),
     purpose: '3단계 수도양화검문소 건물 본체 전 기준 풋프린트 슬래브',
   };
@@ -855,7 +862,7 @@ export function buildBridgeSummary() {
       },
       pockets: yb.pockets.map((pk) => ({ id: pk.id, deck: pk.deck, s0: pk.s0, s1: pk.s1, s2: pk.s2, s3: pk.s3, latIn: pk.latIn, latOut: pk.latOut, nose: pk.nose, center: r2(pk.center) })),
       cpAccess: { s0: rnd(yb.cpAccess.s0), s1: rnd(yb.cpAccess.s1), latIn: yb.cpAccess.latIn, latOut: rnd(yb.cpAccess.latOut), y: rnd(yb.cpAccess.y), columns: yb.cpAccess.columns.length },
-      checkpointPlate: { center: r2(yb.checkpointPlate.center), rot: yb.checkpointPlate.rot, size: yb.checkpointPlate.size, topY: rnd(yb.checkpointPlate.topY), groundY: rnd(yb.checkpointPlate.groundY), zone: yb.checkpointPlate.zone },
+      checkpointPlate: { center: r2(yb.checkpointPlate.center), rot: yb.checkpointPlate.rot, size: yb.checkpointPlate.size, topY: rnd(yb.checkpointPlate.topY), baseY: rnd(yb.checkpointPlate.baseY), groundY: rnd(yb.checkpointPlate.groundY), minCornerGroundY: rnd(yb.checkpointPlate.minCornerGroundY), thickness: rnd(yb.checkpointPlate.thickness), embedded: yb.checkpointPlate.embedded, zone: yb.checkpointPlate.zone },
       cpLink: { length: rnd(yb.cpLink.length), width: yb.cpLink.width, points: yb.cpLink.points.map((p) => ({ x: rnd(p.x), z: rnd(p.z), y: rnd(p.y), zone: p.zone })) },
       eastLoop: { length: rnd(yb.eastLoop.length), width: yb.eastLoop.width },
       gateRamp: {

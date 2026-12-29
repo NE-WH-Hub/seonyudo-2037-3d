@@ -30,9 +30,9 @@ export const CAMERA_PRESETS = [
   { id: 'park', label: '양화한강공원', position: [45, 42, 330], target: [-77, 7, 381], fov: 40 },
   { id: 'north', label: '북측 수변', position: [366, 78, -466], target: [466, 7, -572], fov: 40 },
   // ── 2단계 교량·전망대 검수 프리셋 ──
-  { id: 'seonyugyo', label: '선유교 아치', position: [-405, 42, -98], target: [-272, 8, -3], fov: 40 },
-  { id: 'observatory', label: '전망대·하강로', position: [-100, 58, -35], target: [-192, 12, -92], fov: 40 },
-  { id: 'yanghwa', label: '양화대교·포켓', position: [70, 150, 340], target: [235, 16, 140], fov: 42 },
+  { id: 'seonyugyo', label: '선유교 아치', position: [-392, 28, -78], target: [-274, 8.5, -3], fov: 40 },
+  { id: 'observatory', label: '전망대·하강로', position: [-118, 74, -42], target: [-196, 15, -98], fov: 42 },
+  { id: 'yanghwa', label: '양화대교·포켓', position: [298, 168, 300], target: [243, 12, 140], fov: 40 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
