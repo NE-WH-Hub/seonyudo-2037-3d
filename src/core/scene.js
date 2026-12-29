@@ -22,7 +22,7 @@ import { createHud } from '../ui/hud.js';
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
   { id: 'iso', label: '아이소메트릭', position: [690, 600, 880], target: [-15, 0, -35], fov: 40 },
-  { id: 'shore', label: '선유도 호안·단면', position: [-80, 82, 320], target: [40, 8, 136], fov: 40 },
+  { id: 'shore', label: '선유도 호안·단면', position: [-25, 42, 237], target: [40, 7, 136], fov: 38 },
   { id: 'park', label: '양화한강공원', position: [45, 42, 330], target: [-77, 7, 381], fov: 40 },
   { id: 'north', label: '북측 수변', position: [366, 78, -466], target: [466, 7, -572], fov: 40 },
 ];
