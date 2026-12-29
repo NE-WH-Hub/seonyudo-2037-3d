@@ -2,8 +2,8 @@
  "generator": "scripts/fetch_stage3_assets.py",
  "license": "CC0 1.0 Universal (Poly Haven — https://polyhaven.com/license)",
  "note": "100% CC0 / 퍼블릭 도메인 · 외부 CDN 핫링크 없이 저장소 내부 번들",
- "total_bytes": 6981740,
- "total_mb": 6.66,
+ "total_bytes": 5701420,
+ "total_mb": 5.44,
  "assets": [
   {
    "id": "concrete_wall_006",
@@ -288,7 +288,7 @@
    "files": {
     "rock": {
      "path": "assets/models/rock.glb",
-     "bytes": 545720,
+     "bytes": 221296,
      "px": 512,
      "alpha": false
     }
@@ -317,7 +317,7 @@
    "files": {
     "shrub_a": {
      "path": "assets/models/shrub_a.glb",
-     "bytes": 844976,
+     "bytes": 188756,
      "px": 512,
      "alpha": true
     }
@@ -346,7 +346,7 @@
    "files": {
     "shrub_b": {
      "path": "assets/models/shrub_b.glb",
-     "bytes": 338952,
+     "bytes": 146852,
      "px": 512,
      "alpha": true
     }
@@ -375,7 +375,7 @@
    "files": {
     "fern": {
      "path": "assets/models/fern.glb",
-     "bytes": 274208,
+     "bytes": 166632,
      "px": 512,
      "alpha": true
     }

@@ -19,6 +19,7 @@ import sys
 import time
 import urllib.request
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +50,14 @@ MODELS = [
     ('fern', 'fern_02', 512, True),                           # 고사리 (알파 컷아웃)
     ('picnic_set', 'outdoor_table_chair_set_01', 512, False), # 야외 테이블·의자 세트
 ]
+
+# 모델별 버텍스 클러스터링 데시메이션 세기 (bbox 최대변 / cell). 0/미지정 = 원본 유지.
+DECIMATE = {
+    'shrub_a': 34.0,   # 27k tris/군락 → 수백 클러스터 카드로 경량화
+    'shrub_b': 30.0,
+    'fern': 20.0,
+    'rock': 46.0,
+}
 
 
 def http_get(url, timeout=120):
@@ -131,6 +140,110 @@ def pack_glb(gltf, bin_bytes, images):
     return bytes(out)
 
 
+# ── GLB 메시 경량화 (버텍스 클러스터링 데시메이션, numpy) ───────────────────────
+_COMP = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}
+_NCOMP = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+
+
+def _read_accessor(gltf, bin_bytes, idx):
+    acc = gltf['accessors'][idx]
+    bv = gltf['bufferViews'][acc['bufferView']]
+    dt = np.dtype(_COMP[acc['componentType']])
+    n = _NCOMP[acc['type']]
+    off = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+    stride = bv.get('byteStride', 0) or (dt.itemsize * n)
+    count = acc['count']
+    if stride == dt.itemsize * n:
+        arr = np.frombuffer(bin_bytes, dtype=dt, count=count * n, offset=off).reshape(count, n)
+    else:
+        arr = np.zeros((count, n), dtype=dt)
+        for i in range(count):
+            arr[i] = np.frombuffer(bin_bytes, dtype=dt, count=n, offset=off + i * stride)
+    return arr.astype(np.float64 if dt == np.float32 else dt)
+
+
+def decimate_gltf(gltf, bin_bytes, cell_ratio):
+    """모든 mesh primitive 를 버텍스 클러스터링으로 경량화한 새 (gltf, bin) 반환"""
+    gltf = json.loads(json.dumps(gltf))
+    new_bin = bytearray()
+    new_views = []
+    new_accs = []
+
+    def add_view(data, target=None):
+        while len(new_bin) % 4:
+            new_bin.append(0)
+        off = len(new_bin)
+        new_bin.extend(data)
+        v = {'buffer': 0, 'byteOffset': off, 'byteLength': len(data)}
+        if target:
+            v['target'] = target
+        new_views.append(v)
+        return len(new_views) - 1
+
+    def add_acc(arr, ctype, atype, target, minmax=False):
+        data = np.ascontiguousarray(arr).tobytes()
+        view = add_view(data, target)
+        a = {'bufferView': view, 'componentType': ctype, 'count': int(len(arr)), 'type': atype}
+        if minmax:
+            a['min'] = [float(x) for x in np.min(arr, axis=0)]
+            a['max'] = [float(x) for x in np.max(arr, axis=0)]
+        new_accs.append(a)
+        return len(new_accs) - 1
+
+    report = []
+    for mesh in gltf.get('meshes', []):
+        for prim in mesh.get('primitives', []):
+            attr = prim['attributes']
+            pos = _read_accessor(gltf, bin_bytes, attr['POSITION']).astype(np.float32)
+            nor = _read_accessor(gltf, bin_bytes, attr['NORMAL']).astype(np.float32) if 'NORMAL' in attr else np.zeros_like(pos)
+            uv = _read_accessor(gltf, bin_bytes, attr['TEXCOORD_0']).astype(np.float32) if 'TEXCOORD_0' in attr else np.zeros((len(pos), 2), dtype=np.float32)
+            idx_dt = _read_accessor(gltf, bin_bytes, prim['indices'])
+            idx = idx_dt.reshape(-1).astype(np.int64)
+            span = float(np.max(pos.max(axis=0) - pos.min(axis=0))) or 1.0
+            cell = span / cell_ratio
+            keys = np.floor((pos - pos.min(axis=0)) / cell).astype(np.int64)
+            _, first_idx, inv = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+            # 클러스터 대표 버텍스 = first_idx (정렬 순서 무관)
+            tris = inv[idx.reshape(-1, 3)]
+            keep = (tris[:, 0] != tris[:, 1]) & (tris[:, 1] != tris[:, 2]) & (tris[:, 0] != tris[:, 2])
+            tris = tris[keep]
+            # 사용되지 않는 클러스터 제거 & 재인덱싱
+            used = np.unique(tris)
+            remap = np.full(len(first_idx), -1, dtype=np.int64)
+            remap[used] = np.arange(len(used))
+            tris = remap[tris]
+            src = first_idx[used]
+            npos = pos[src]
+            nnor = nor[src]
+            nuv = uv[src]
+            # 노멀 재정규화
+            ln = np.linalg.norm(nnor, axis=1, keepdims=True)
+            ln[ln == 0] = 1.0
+            nnor = (nnor / ln).astype(np.float32)
+            new_attr = {
+                'POSITION': add_acc(npos.astype(np.float32), 5126, 'VEC3', 34962, minmax=True),
+                'NORMAL': add_acc(nnor, 5126, 'VEC3', 34962),
+                'TEXCOORD_0': add_acc(nuv.astype(np.float32), 5126, 'VEC2', 34962),
+            }
+            for k, v in attr.items():
+                if k not in new_attr:
+                    new_attr[k] = v  # (TEXCOORD_1 등은 이번 모델에 없음)
+            prim['attributes'] = new_attr
+            max_i = int(tris.max()) if len(tris) else 0
+            if max_i < 65535:
+                prim['indices'] = add_acc(tris.reshape(-1, 1).astype(np.uint16), 5123, 'SCALAR', 34963)
+            else:
+                prim['indices'] = add_acc(tris.reshape(-1, 1).astype(np.uint32), 5125, 'SCALAR', 34963)
+            prim.pop('mode', None)
+            report.append((len(pos), len(npos), len(idx) // 3, len(tris)))
+    gltf['bufferViews'] = new_views
+    gltf['accessors'] = new_accs
+    gltf['buffers'] = [{'byteLength': len(new_bin)}]
+    for a in gltf.get('accessors', []):
+        a.pop('normalized', None)
+    return gltf, bytes(new_bin), report
+
+
 def fetch_models(credits):
     os.makedirs(MODEL_DIR, exist_ok=True)
     for name, asset_id, px, use_alpha in MODELS:
@@ -141,6 +254,9 @@ def fetch_models(credits):
         inc = g.get('include', {})
         bin_uri = gltf['buffers'][0]['uri']
         bin_bytes = http_get(inc[bin_uri]['url'])
+        if DECIMATE.get(name):
+            gltf, bin_bytes, rep = decimate_gltf(gltf, bin_bytes, DECIMATE[name])
+            print(f'    decimated ×{DECIMATE[name]}: tris {sum(r[2] for r in rep)} → {sum(r[3] for r in rep)} · verts {sum(r[0] for r in rep)} → {sum(r[1] for r in rep)}')
         alpha_map = None
         if use_alpha and 'Alpha' in files:
             alpha_map = http_get(files['Alpha']['1k']['jpg']['url'])
