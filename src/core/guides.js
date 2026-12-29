@@ -161,7 +161,7 @@ export function createMarkers(annotations) {
     const { kind = 'bridge', height = 15.0, priority = 50 } = opts;
     const gy = getZoneAt(x, z) === ZONE_RIVER ? WATER_Y : getGroundHeight(x, z);
     const mat = kind === 'origin' || kind === 'facility' ? pinMatSlate : pinMat;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(3.0, 12, 10), mat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(4.0, 12, 10), mat);
     head.position.set(x, gy + height, z);
     head.renderOrder = 4;
     group.add(head);
@@ -172,7 +172,7 @@ export function createMarkers(annotations) {
     group.add(stem);
     // 바닥 링
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(4.6, 6.4, 28),
+      new THREE.RingGeometry(6.0, 8.4, 28),
       new THREE.MeshBasicMaterial({ color: kind === 'origin' ? '#3d5664' : '#b4512c', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
     );
     ring.rotation.x = -Math.PI / 2;

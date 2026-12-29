@@ -21,10 +21,10 @@ import { createHud } from '../ui/hud.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3520, 27], target: [50, 0, 25], fov: 38 },
-  { id: 'iso', label: '아이소메트릭', position: [640, 560, 830], target: [-40, 0, 10], fov: 42 },
-  { id: 'shore', label: '선유도 호안·단면', position: [-85, 28, 330], target: [40, 7, 136], fov: 36 },
-  { id: 'park', label: '양화한강공원', position: [-240, 98, 610], target: [-70, 6, 375], fov: 38 },
-  { id: 'north', label: '북측 수변', position: [210, 120, -250], target: [462, 4, -562], fov: 40 },
+  { id: 'iso', label: '아이소메트릭', position: [760, 700, 960], target: [0, 0, -70], fov: 44 },
+  { id: 'shore', label: '선유도 호안·단면', position: [-50, 50, 272], target: [40, 7, 136], fov: 36 },
+  { id: 'park', label: '양화한강공원', position: [-146, 45, 479], target: [-55, 5.5, 362], fov: 36 },
+  { id: 'north', label: '북측 수변', position: [356, 42, -453], target: [461, 6, -567], fov: 38 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
@@ -73,9 +73,10 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMappingExposure = 1.02;
+  // 그림자 맵은 2 km 월드에서 texel 간섭(대형 삼각형 아티팩트)이 생겨 비활성화 —
+  // 부감·단면의 입체감은 방향광 법선 셰이딩과 등고선으로 살린다.
+  renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
   const SKY = new THREE.Color('#e9eef2');
@@ -102,22 +103,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   hemi.position.set(0, 600, 0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight('#fff3df', 2.7);
+  const sun = new THREE.DirectionalLight('#fff3df', 2.6);
   sun.position.set(-620, 820, 420);
   sun.target.position.set(0, 0, 0);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -1250;
-  sun.shadow.camera.right = 1250;
-  sun.shadow.camera.top = 1250;
-  sun.shadow.camera.bottom = -1250;
-  sun.shadow.camera.near = 100;
-  sun.shadow.camera.far = 3600;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.9;
+  sun.castShadow = false;
   scene.add(sun, sun.target);
 
-  scene.add(new THREE.AmbientLight('#ffffff', 0.12));
+  scene.add(new THREE.AmbientLight('#ffffff', 0.14));
 
   // ── Terrain (지반 A · B · B′ · C) ────────────────────────────────────────
   const defs = getAllGroundDefs();

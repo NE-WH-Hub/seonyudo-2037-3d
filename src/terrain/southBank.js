@@ -19,7 +19,7 @@ export const CITY_PROFILE = Object.freeze({
 });
 
 export const PARK_PALETTE = Object.freeze({
-  zone: { walkway: '#f2e4bd', park: '#e2c684', skirt: '#c0b6a4' },
+  zone: { walkway: '#f2e4bd', park: '#e4cc93', skirt: '#c0b6a4' },
   clay: { walkway: '#f2ede2', park: '#e8e2d5', skirt: '#c6c0b3' },
 });
 
