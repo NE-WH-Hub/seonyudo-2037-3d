@@ -67,10 +67,10 @@ seonyudo-2037-3d/
 │  │  ├─ island.js                   # 지반 A 선유도 섬
 │  │  ├─ southBank.js                # 지반 B 둔치 + B′ 남측 도심
 │  │  ├─ northBank.js                # 지반 C 북측 수변
-│  │  └─ river.js                    # 한강 수면 셰이더(y=0) + 수저면(y=-6.5)
+│  │  └─ river.js                    # 한강 수면 셰이더(y=0 · 20/100 m 좌표 그리드) + 수저면(y=-6.5)
 │  ├─ core/
 │  │  ├─ scene.js                    # Renderer·조명·안개·OrbitControls·프리셋·해시·디버그 훅
-│  │  └─ guides.js                   # 그리드 · 등고선(marching squares) · 앵커 검수 핀·라벨
+│  │  └─ guides.js                   # 등고선(marching squares) · 앵커 검수 핀·라벨(화면 겹침 숨김)
 │  └─ ui/
 │     └─ hud.js                      # 뼈대 검수 HUD (프리셋 5 · 토글 4 · 좌표/EL/지반 표시)
 ├─ scripts/
