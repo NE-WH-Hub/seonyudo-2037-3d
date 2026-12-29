@@ -1,50 +1,9 @@
-// 검수 가이드 — 좌표 그리드(20 m / 100 m) · 등고선 · 실측 앵커 검수 핀(라벨)
-// 모두 토글 가능한 보조 레이어. 지형·수면 본체와 분리.
+// 검수 가이드 — 등고선 · 실측 앵커 검수 핀(라벨)
+// (20 m / 100 m 좌표 그리드는 수면 셰이더(src/terrain/river.js)가 직접 그린다)
 
 import * as THREE from 'three';
-import { DATUM, WATER_Y, yFromEL } from '../config/datum.js';
+import { WATER_Y, yFromEL } from '../config/datum.js';
 import { getZoneAt, getHeightInZone, getGroundHeight, ZONE_RIVER } from '../terrain/heightQuery.js';
-
-export function createGrid() {
-  const group = new THREE.Group();
-  group.name = 'guide-grid';
-  const W = DATUM.world;
-  const y = WATER_Y + 0.06;
-  const major = [], minor = [];
-  const x0 = Math.ceil(W.xmin / 20) * 20, z0 = Math.ceil(W.zmin / 20) * 20;
-  for (let x = x0; x <= W.xmax; x += 20) {
-    const arr = x % 100 === 0 ? major : minor;
-    arr.push(x, y, W.zmin, x, y, W.zmax);
-  }
-  for (let z = z0; z <= W.zmax; z += 20) {
-    const arr = z % 100 === 0 ? major : minor;
-    arr.push(W.xmin, y, z, W.xmax, y, z);
-  }
-  const mk = (arr, opacity) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    const m = new THREE.LineBasicMaterial({ color: '#5f7f8f', transparent: true, opacity, depthWrite: false });
-    const l = new THREE.LineSegments(g, m);
-    l.renderOrder = 2;
-    return l;
-  };
-  const minorLines = mk(minor, 0.14);
-  const majorLines = mk(major, 0.34);
-  minorLines.name = 'grid_minor_20m';
-  majorLines.name = 'grid_major_100m';
-  group.add(minorLines, majorLines);
-
-  // 원점(0,0) 십자 강조
-  const cg = new THREE.BufferGeometry();
-  cg.setAttribute('position', new THREE.Float32BufferAttribute([
-    -18, y + 0.04, 0, 18, y + 0.04, 0,
-    0, y + 0.04, -18, 0, y + 0.04, 18,
-  ], 3));
-  const cross = new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: '#9a4b2c', transparent: true, opacity: 0.7, depthWrite: false }));
-  cross.renderOrder = 2;
-  group.add(cross);
-  return group;
-}
 
 // 등고선 (marching squares) — 지반별 5 m 격자, EL 5.0 / 7.5 / 10.0 / 12.5 / 15.0 m
 export function createContours(groundDefs) {

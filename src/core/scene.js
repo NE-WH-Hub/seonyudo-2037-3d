@@ -16,7 +16,7 @@ import { buildIsland } from '../terrain/island.js';
 import { buildSouthBank } from '../terrain/southBank.js';
 import { buildNorthBank } from '../terrain/northBank.js';
 import { buildRiver } from '../terrain/river.js';
-import { createGrid, createContours, createMarkers, updateLabelScale } from './guides.js';
+import { createContours, createMarkers, updateLabelScale } from './guides.js';
 import { createHud } from '../ui/hud.js';
 
 export const CAMERA_PRESETS = [
@@ -126,11 +126,10 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   scene.add(river);
 
   // ── Guides ──────────────────────────────────────────────────────────────
-  const grid = createGrid();
   const contours = createContours(defs);
   const annotations = buildAnnotations();
   const markers = createMarkers(annotations);
-  scene.add(grid, contours, markers);
+  scene.add(contours, markers);
 
   const groundMeshes = [], skirtMeshes = [];
   terrain.traverse((o) => {
@@ -156,7 +155,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     }
   }
   function applyVisibility() {
-    grid.visible = state.grid;
+    river.userData.setGrid(state.grid); // 20m/100m 격자는 수면 셰이더가 직접 그린다
     contours.visible = state.contours;
     markers.visible = state.markers;
   }
@@ -348,7 +347,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       grounds,
       skirts,
       guides: {
-        grid: grid.visible,
+        grid: state.grid,
         contours: contours.visible,
         contourCells: contours.userData.cells,
         markers: markers.visible,

@@ -21,9 +21,16 @@ const WATER_FRAG = /* glsl */`
   uniform vec3 uDeep;
   uniform vec3 uShallow;
   uniform vec3 uSky;
+  uniform vec3 uGridColor;
+  uniform float uGrid;
   uniform float uOpacity;
   varying vec3 vWorldPos;
   #include <fog_pars_fragment>
+  float syGrid(vec2 coord, float scale) {
+    vec2 c = coord / scale;
+    vec2 g = abs(fract(c - 0.5) - 0.5) / fwidth(c);
+    return 1.0 - min(min(g.x, g.y), 1.0);
+  }
   void main() {
     vec3 V = normalize(cameraPosition - vWorldPos);
     float fres = pow(clamp(1.0 - max(V.y, 0.0), 0.0, 1.0), 2.6);
@@ -38,6 +45,12 @@ const WATER_FRAG = /* glsl */`
     vec3 base = mix(uDeep, uShallow, clamp(0.52 + 0.06 * rip, 0.0, 1.0));
     base += uSky * smoothstep(0.45, 1.0, rip) * 0.02;
     vec3 col = mix(base, uSky, clamp(fres * 0.45, 0.0, 0.45));
+    // 좌표 그리드 (20 m / 100 m) — 수면 위에만 그려지고 픽셀 파생 AA 로 선명하게
+    if (uGrid > 0.5) {
+      float gmaj = syGrid(p, 100.0) * exp(-dist * 0.00004);
+      float gmin = syGrid(p, 20.0) * exp(-dist * 0.00010);
+      col = mix(col, uGridColor, clamp(0.30 * gmaj + 0.12 * gmin, 0.0, 0.8));
+    }
     float alpha = mix(uOpacity, uOpacity + 0.05, fres);
     gl_FragColor = vec4(col, alpha);
     #include <fog_fragment>
@@ -55,6 +68,8 @@ export function buildRiver() {
       uDeep: { value: new THREE.Color('#7ea6b8') },
       uShallow: { value: new THREE.Color('#a8c7d3') },
       uSky: { value: new THREE.Color('#eef4f7') },
+      uGridColor: { value: new THREE.Color('#46657a') },
+      uGrid: { value: 1 },
       uOpacity: { value: 0.88 },
     },
   ]);
@@ -92,6 +107,7 @@ export function buildRiver() {
     water, bed,
     waterY: WATER_Y, bedY: RIVER_BED_Y,
     update(time) { uniforms.uTime.value = time; },
+    setGrid(on) { uniforms.uGrid.value = on ? 1 : 0; },
   };
   return group;
 }
