@@ -16,8 +16,8 @@ export const ISLAND_PROFILE = Object.freeze({
 });
 
 export const ISLAND_PALETTE = Object.freeze({
-  zone: { walkway: '#efe5cf', slope: '#8fae7b', plateau: '#b6cd9c', skirt: '#b7ae9e' },
-  clay: { walkway: '#f2ede2', slope: '#dcd4c3', plateau: '#e8e2d5', skirt: '#c6c0b3' },
+  zone: { walkway: '#efe5cf', slope: '#7fa36c', plateau: '#a9c48e', skirt: '#b7ae9e' },
+  clay: { walkway: '#f2ede2', slope: '#d6cebc', plateau: '#e4ded1', skirt: '#c6c0b3' },
 });
 
 export function buildIsland(groundDef) {

@@ -19,13 +19,13 @@ export const CITY_PROFILE = Object.freeze({
 });
 
 export const PARK_PALETTE = Object.freeze({
-  zone: { walkway: '#f2e4bd', park: '#e4cc93', skirt: '#c0b6a4' },
-  clay: { walkway: '#f2ede2', park: '#e8e2d5', skirt: '#c6c0b3' },
+  zone: { walkway: '#f2e4bd', park: '#dfc383', skirt: '#c0b6a4' },
+  clay: { walkway: '#f2ede2', park: '#e4ded1', skirt: '#c6c0b3' },
 });
 
 export const CITY_PALETTE = Object.freeze({
-  zone: { embankment: '#a8c08e', city: '#cfc2b2', skirt: '#b0a99c' },
-  clay: { embankment: '#dcd4c3', city: '#e8e2d5', skirt: '#c6c0b3' },
+  zone: { embankment: '#9fba85', city: '#c4b5a2', skirt: '#b0a99c' },
+  clay: { embankment: '#d6cebc', city: '#e4ded1', skirt: '#c6c0b3' },
 });
 
 function makeGroundMesh(groundDef, palette, label) {

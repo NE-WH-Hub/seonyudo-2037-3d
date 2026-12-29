@@ -20,10 +20,10 @@ import { createContours, createMarkers, updateLabelScale } from './guides.js';
 import { createHud } from '../ui/hud.js';
 
 export const CAMERA_PRESETS = [
-  { id: 'topdown', label: '전체 탑다운', position: [50, 3520, 27], target: [50, 0, 25], fov: 38 },
+  { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
   { id: 'iso', label: '아이소메트릭', position: [760, 700, 960], target: [0, 0, -70], fov: 44 },
-  { id: 'shore', label: '선유도 호안·단면', position: [-36, 115, 253], target: [40, 7, 136], fov: 38 },
-  { id: 'park', label: '양화한강공원', position: [-141, 112, 471], target: [-62, 5, 360], fov: 40 },
+  { id: 'shore', label: '선유도 호안·단면', position: [-80, 82, 320], target: [40, 8, 136], fov: 40 },
+  { id: 'park', label: '양화한강공원', position: [4, 36, 267], target: [-77, 7, 381], fov: 38 },
   { id: 'north', label: '북측 수변', position: [366, 78, -466], target: [466, 7, -572], fov: 40 },
 ];
 
@@ -73,7 +73,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.0;
   // 그림자 맵은 2 km 월드에서 texel 간섭(대형 삼각형 아티팩트)이 생겨 비활성화 —
   // 부감·단면의 입체감은 방향광 법선 셰이딩과 등고선으로 살린다.
   renderer.shadowMap.enabled = false;
@@ -99,17 +99,17 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   controls.update();
 
   // ── Lights ──────────────────────────────────────────────────────────────
-  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 1.0);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 0.82);
   hemi.position.set(0, 600, 0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight('#fff3df', 2.75);
+  const sun = new THREE.DirectionalLight('#fff3df', 2.5);
   sun.position.set(-700, 620, 320);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = false;
   scene.add(sun, sun.target);
 
-  scene.add(new THREE.AmbientLight('#ffffff', 0.14));
+  scene.add(new THREE.AmbientLight('#ffffff', 0.10));
 
   // ── Terrain (지반 A · B · B′ · C) ────────────────────────────────────────
   const defs = getAllGroundDefs();

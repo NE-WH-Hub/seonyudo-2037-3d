@@ -18,11 +18,11 @@ export const NORTH_PROFILE = Object.freeze({
 
 export const NORTH_PALETTE = Object.freeze({
   zone: {
-    walkway: '#f2e4bd', waterfront: '#e7d29d', slope: '#a8c08e', plateau: '#c4d0b8',
+    walkway: '#f2e4bd', waterfront: '#dfc98f', slope: '#9fba85', plateau: '#b4c6ab',
     skirt: '#b3ab9c',
   },
   clay: {
-    walkway: '#f2ede2', waterfront: '#e8e2d5', slope: '#dcd4c3', plateau: '#e8e2d5',
+    walkway: '#f2ede2', waterfront: '#e4ded1', slope: '#d6cebc', plateau: '#e4ded1',
     skirt: '#c6c0b3',
   },
 });
