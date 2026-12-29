@@ -3,7 +3,7 @@
 > **프로젝트**: 2037 서울 선유도 GTA 3D — 리빌드 v2
 > **단계**: 1단계 (좌표계 · EL 표고 · 3개 지반 · 모듈 구조 · 4단계 게이트)
 > **작성**: 2026-12-28 (KST) · 배경 작업 `📐 선유도 v2 1단계: archive 보관 및 좌표·지형 설계도`
-> **상태**: **사용자 승인 대기** — 이 문서는 1단계 설계도이며, 승인 전에는 코드/`main`을 변경하지 않는다.
+> **상태**: **2단계(지형·좌표 뼈대 구현) 완료 — 사용자 검수 대기** (2026-12-29, `f2db3bc`→`0242a3c`)
 > **보관**: 기존 v24는 `archive/v1-v24` 브랜치에 푸시 완료 (`4b72dee69ba05c369236020355858aeca854a467`), `main`은 그대로 유지
 > **도식**: `/workspace/screenshots-blueprint/01_stage1_topdown_plan.png` · `/workspace/screenshots-blueprint/02_stage1_elevation_profile.png`
 > **초안 데이터**: `/workspace/seonyudo-blueprint/stage1_grounds.json` (지반 폴리곤·datum 상수, 2단계 구현용 초안)
@@ -431,7 +431,7 @@ seonyudo-2037-3d/
 - [x] 3개 지반 설계 + 설계 폴리곤 초안 `stage1_grounds.json` + 검증(G1~G7) 기준
 - [x] 모듈 파일 구조 + 4단계 게이트 기준
 - [x] 도식 PNG 2장 생성·육안 확인 (`01_stage1_topdown_plan.png`, `02_stage1_elevation_profile.png`)
-- [ ] 2단계(지형 구현) — **사용자 승인 후 착수**
+- [x] 2단계(지형 구현) — 2026-12-29 모듈형 v2 구조로 구현 (`src/` ES 모듈 · `scripts/verify_stage1_ground.py` G1~G7 21/21 PASS) — 사용자 검수 대기
 
 ---
 
