@@ -77,7 +77,7 @@ export function createStage3Materials(textures, envTexture) {
     concrete: pbr(textures, 'concrete', { color: '#f2f0ea', normalScale: 0.9 }),
     concretePale: pbr(textures, 'concrete', { color: '#fcfbf8', normalScale: 0.8 }),
     concreteDark: pbr(textures, 'concrete', { color: '#c9c7c0', normalScale: 0.9 }),
-    concreteBlue: pbr(textures, 'concrete', { color: '#c9dce9', normalScale: 0.9 }),   // 검문소 회백 콘크리트 (쿨그레이)
+    concreteBlue: pbr(textures, 'granite', { color: '#d9e3e9', normalScale: 0.8 }),   // 검문소 회백 콘크리트 (화강암 프리캐스트 패널 톤)
     concreteWarm: pbr(textures, 'concrete', { color: '#f4efe6', normalScale: 0.9 }),
     // 화강암
     granite: pbr(textures, 'granite', { color: '#f6f4ef', normalScale: 0.7 }),
