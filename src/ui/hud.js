@@ -3,9 +3,9 @@
 
 export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange }) {
   root.innerHTML = `
-    <section class="hud-card" aria-label="선유도 v2 1단계 검수 HUD">
+    <section class="hud-card" aria-label="선유도 v2 2단계 검수 HUD">
       <header class="hud-head">
-        <div class="hud-title">선유도 v2 <span>1단계 · 지형·좌표 뼈대</span></div>
+        <div class="hud-title">선유도 v2 <span>2단계 · 교량·전망대·동선</span></div>
         <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
       </header>
       <div class="hud-sec">카메라</div>

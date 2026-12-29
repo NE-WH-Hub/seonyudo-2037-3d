@@ -1,0 +1,871 @@
+// 선유도 v2 — 2단계 교량·동선 순수 기하 모듈 (Three.js 의존 0)
+// · 모든 좌표·표고·경사의 단일 계산원 — Three 빌더(src/bridges/*.js)와
+//   검증 스크립트(scripts/verify_stage2_bridges.py)가 이 모듈을 그대로 실행한다.
+// · 높이는 datum.js의 yFromEL()로만 계산한다. 지반 높이는 heightQuery.getGroundHeight().
+// · 교각·기둥·기초의 하단은 수중이면 수저면(RIVER_BED_Y), 육지면 getGroundHeight(x,z) − 0.5.
+
+import {
+  yFromEL, DESIGN_EL, OBSERVATORY_DECK_EL, RIVER_BED_Y, WATER_Y,
+} from '../config/datum.js';
+import { ANCHORS } from '../config/anchors.js';
+import {
+  getZoneAt, getGroundHeight, getFieldAt, ZONE_RIVER,
+} from '../terrain/heightQuery.js';
+
+const DEG = Math.PI / 180;
+const EPS = 1e-6;
+
+// ── 2D vector helpers ────────────────────────────────────────────────────────
+export const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+export const vSub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+export const vScale = (a, k) => [a[0] * k, a[1] * k];
+export const vDot = (a, b) => a[0] * b[0] + a[1] * b[1];
+export const vLen = (a) => Math.hypot(a[0], a[1]);
+export const vNorm = (a) => { const l = vLen(a) || 1; return [a[0] / l, a[1] / l]; };
+export const vLerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+export const vRotate = (a, rad) => {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [a[0] * c - a[1] * s, a[0] * s + a[1] * c];
+};
+export const vRight = (dir) => [-dir[1], dir[0]];   // 진행 방향 오른쪽(+lat)
+export const vAt = (seg, t, lat = 0) => {
+  const dir = vNorm(vSub(seg[1], seg[0]));
+  const r = vRight(dir);
+  return vAdd(vLerp(seg[0], seg[1], t), vScale(r, lat));
+};
+
+export function polylineCum(pts) {
+  const c = [0];
+  for (let i = 0; i < pts.length - 1; i++) c.push(c[i] + vLen(vSub(pts[i + 1], pts[i])));
+  return c;
+}
+
+// 폴리라인 위 station(호장, 시작점 0) + 횡오프셋 lat → [x,z] (오른쪽 +lat)
+export function polylineAt(pts, cum, s, lat = 0) {
+  const S = cum[cum.length - 1];
+  const cs = Math.max(0, Math.min(S, s));
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (cs <= cum[i + 1] + 1e-9) {
+      const L = cum[i + 1] - cum[i];
+      const f = L > 0 ? (cs - cum[i]) / L : 0;
+      const dir = vNorm(vSub(pts[i + 1], pts[i]));
+      const r = vRight(dir);
+      return vAdd(vLerp(pts[i], pts[i + 1], f), vScale(r, lat));
+    }
+  }
+  const last = pts[pts.length - 1];
+  const dir = vNorm(vSub(pts[pts.length - 1], pts[pts.length - 2]));
+  return vAdd(last, vScale(vRight(dir), lat));
+}
+
+export function polylineDirAt(pts, cum, s) {
+  const S = cum[cum.length - 1];
+  const cs = Math.max(0, Math.min(S, s));
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (cs <= cum[i + 1] + 1e-9) return vNorm(vSub(pts[i + 1], pts[i]));
+  }
+  return vNorm(vSub(pts[pts.length - 1], pts[pts.length - 2]));
+}
+
+// 점 → 폴리라인 최근접 투영 { s, lat, d, point, dir }
+export function projectToPolyline(pts, cum, p) {
+  let best = { s: 0, lat: 0, d: Infinity, point: pts[0], dir: [1, 0] };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const ab = vSub(b, a);
+    const L2 = vDot(ab, ab);
+    const t = L2 > 0 ? Math.max(0, Math.min(1, vDot(vSub(p, a), ab) / L2)) : 0;
+    const q = vAdd(a, vScale(ab, t));
+    const d = vLen(vSub(p, q));
+    if (d < best.d) {
+      const dir = vNorm(ab);
+      const r = vRight(dir);
+      best = { s: cum[i] + t * Math.sqrt(L2), lat: vDot(vSub(p, q), r), d, point: q, dir };
+    }
+  }
+  return best;
+}
+
+// ── ground / support helpers ────────────────────────────────────────────────
+export function supportBaseY(x, z) {
+  const zone = getZoneAt(x, z);
+  if (zone === ZONE_RIVER) return RIVER_BED_Y;
+  return getGroundHeight(x, z) - 0.5;
+}
+
+export function sampleSupport(x, z) {
+  const zone = getZoneAt(x, z);
+  const inRiver = zone === ZONE_RIVER;
+  const groundY = inRiver ? WATER_Y : getGroundHeight(x, z);
+  const baseY = inRiver ? RIVER_BED_Y : groundY - 0.5;
+  return {
+    x, z, zone, groundY, baseY, inRiver,
+    embedded: inRiver ? Math.abs(baseY - RIVER_BED_Y) < 1e-9 : baseY <= groundY - 0.5 + 1e-9,
+  };
+}
+
+// 중심 + 축 방향(along)·직각 반폭으로 회전 사각형 4모서리
+export function boxCorners(center, dir, halfAlong, halfAcross) {
+  const d = vNorm(dir);
+  const r = vRight(d);
+  const a = vScale(d, halfAlong), b = vScale(r, halfAcross);
+  return [
+    vAdd(vAdd(center, a), b),
+    vAdd(vSub(center, a), b),
+    vSub(vSub(center, a), b),
+    vSub(vAdd(center, a), b),
+  ];
+}
+
+// cubic Bézier + 호장 테이블
+export function cubicBezier(p0, p1, p2, p3, n = 64) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, mt = 1 - t;
+    const x = mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0];
+    const z = mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1];
+    pts.push([x, z]);
+  }
+  const cum = polylineCum(pts);
+  return { pts, cum, length: cum[cum.length - 1] };
+}
+
+// 호장 기준 t(0..1)에서의 [x,z]와 누적거리 비율
+export function bezierAtArc(b, u) {
+  const target = Math.max(0, Math.min(1, u)) * b.length;
+  const cum = b.cum, pts = b.pts;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (target <= cum[i + 1] + 1e-9) {
+      const L = cum[i + 1] - cum[i];
+      const f = L > 0 ? (target - cum[i]) / L : 0;
+      return { p: vLerp(pts[i], pts[i + 1], f), dir: vNorm(vSub(pts[i + 1], pts[i])), s: target };
+    }
+  }
+  return { p: pts[pts.length - 1], dir: vNorm(vSub(pts[pts.length - 1], pts[pts.length - 2])), s: b.length };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 1. 선유교 — 원호 아치 R127.5 · L120 · f15 + 평면 교차각 7° + 남측 접근·램프·북측 목재 접속교
+// ═════════════════════════════════════════════════════════════════════════════
+export function buildSeonyugyoLayout() {
+  const SG = ANCHORS.seonyugyo;
+  const OB = ANCHORS.observatory;
+  const south = SG.south.slice();
+  const north = SG.north.slice();
+  const far = SG.far.slice();
+  const C = SG.archCenter.slice();
+  const span = vLen(vSub(north, south));
+  const ua = vNorm(vSub(north, south));            // 접근로 축(남→북) 단위벡터
+  const ra = vRight(ua);
+  const rotationDeg = SG.archRotationDeg != null ? SG.archRotationDeg : -SG.skewDeg;
+  const ur = vRotate(ua, rotationDeg * DEG);       // 아치 주경간 축(접근로 축에서 7° 회전)
+  const rr = vRight(ur);
+  const tC = vDot(vSub(C, south), ua);             // 아치 중심의 접근로 축 호장 (178.82 m)
+
+  const R = SG.archR;
+  const L = SG.archSpan;
+  const rise = SG.archRise;
+  const crestEL = SG.crestEL;
+  const approachEL = SG.approachEL;
+  const springBaseEL = SG.springBaseEL;
+  const arcStartEL = SG.arcStartEL;
+  const crestY = yFromEL(crestEL);
+  const approachY = yFromEL(approachEL);
+  const springBaseY = yFromEL(springBaseEL);
+  const archStartY = yFromEL(arcStartEL);
+
+  // 원호: EL(s) = crest − R + sqrt(R² − s²), s=0 정점, s=±60 스프링
+  const archEL = (s) => crestEL - R + Math.sqrt(Math.max(0, R * R - s * s));
+  const archY = (s) => yFromEL(archEL(s));
+  const halfSpan = L / 2; // 60
+  // 접속교량 평탄 데크(EL approachEL)와 원호가 만나는 |s| — 설계 분할 59.337/2 = 29.669
+  const archDeckHalf = Math.sqrt(R * R - Math.pow(R - (crestEL - approachEL), 2));
+
+  const springSouth = vAdd(C, vScale(ur, -halfSpan));
+  const springNorth = vAdd(C, vScale(ur, halfSpan));
+  const archEndSouth = vAdd(C, vScale(ur, -archDeckHalf));
+  const archEndNorth = vAdd(C, vScale(ur, archDeckHalf));
+
+  // ── 남측 접근: 시내 램프(far→south) · 기존 육교(south→P_appS) · 접속교량(P_appS→archEndSouth)
+  const approachLen = SG.approachLength != null ? SG.approachLength : 44.7;
+  // 접속교량은 아치 끝(회전축)에서 접근로 축까지 44.7 m 로 되돌아온다.
+  const latOffsetAtArchEnd = vDot(vSub(archEndSouth, C), ra); // +3.62 m (오른쪽)
+  const tArchEndSouthOnApproach = vDot(vSub(archEndSouth, south), ua);
+  const tApproachSouth = tArchEndSouthOnApproach - Math.sqrt(Math.max(0, approachLen * approachLen - latOffsetAtArchEnd * latOffsetAtArchEnd));
+  const appSouth = vAdd(south, vScale(ua, tApproachSouth));
+  const southApproachLen = vLen(vSub(archEndSouth, appSouth));
+
+  const farY = getGroundHeight(far[0], far[1]);
+  const cityRampLen = vLen(vSub(south, far));
+  const cityRamp = {
+    id: 'cityRamp', start: far, end: south, axis: vNorm(vSub(south, far)),
+    startY: farY, endY: approachY, length: cityRampLen,
+    slope: (approachY - farY) / cityRampLen,
+    startZone: getZoneAt(far[0], far[1]), endZone: getZoneAt(south[0], south[1]),
+  };
+
+  const existingBridge = {
+    id: 'existingBridge', start: south, end: appSouth, y: approachY,
+    length: vLen(vSub(appSouth, south)),
+  };
+  const southApproach = {
+    id: 'southApproach', start: appSouth, end: archEndSouth, y: approachY,
+    length: southApproachLen, width: SG.deckWidth,
+  };
+
+  // ── 북측 접속 목재교: archEndNorth → 전망대 남단 서측 모서리(접합면 u=−L/2, v=−2.5)
+  const OR = OB.rot, OC = OB.center;
+  const obsUV = (u, v) => [
+    OC[0] + u * Math.cos(OR) + v * Math.sin(OR),
+    OC[1] - u * Math.sin(OR) + v * Math.cos(OR),
+  ];
+  const connUV = OB.northConnectionUV || [-OB.length / 2, -2.5];
+  const obsConn = obsUV(connUV[0], connUV[1]);
+  const obsDeckY = yFromEL(OBSERVATORY_DECK_EL);
+  const northLen = vLen(vSub(obsConn, archEndNorth));
+  const northSlope = (obsDeckY - approachY) / northLen;
+  const northDir = vNorm(vSub(obsConn, archEndNorth));
+  const northBridge = {
+    id: 'northTimberBridge', start: archEndNorth, end: obsConn, dir: northDir,
+    startY: approachY, endY: obsDeckY, length: northLen, slope: northSlope,
+    width: SG.deckWidth, obsConnectionUV: connUV.slice(),
+  };
+
+  // ── 스프링라인 콘크리트 기초 2기 (남: 지반 B 내부 / 북: 지반 A 내부)
+  const foundationSize = { along: 4.4, across: 3.8, topCap: 0.45 };
+  const foundations = [
+    { id: 'springSouth', label: '선유교 남측 스프링 기초', center: springSouth, dir: ur },
+    { id: 'springNorth', label: '선유교 북측 스프링 기초', center: springNorth, dir: ur },
+  ].map((f) => {
+    const s = sampleSupport(f.center[0], f.center[1]);
+    const corners = boxCorners(f.center, f.dir, foundationSize.along / 2, foundationSize.across / 2);
+    const cornerZones = corners.map((c) => getZoneAt(c[0], c[1]));
+    const groundY = s.groundY;
+    const baseY = groundY - 1.5;                 // 지반 내부 매립 (≥ 0.5 m 이상)
+    const capTopY = springBaseY + foundationSize.topCap;
+    return {
+      id: f.id, label: f.label, center: f.center,
+      topY: springBaseY, capTopY, baseY, groundY,
+      zone: s.zone, inRiver: s.inRiver,
+      inPark: s.zone === 'B_yanghwa_park',
+      inIsland: s.zone === 'A_seonyudo',
+      inNorthBank: s.zone === 'C_north_bank',
+      embedded: baseY <= groundY - 0.5 + EPS,
+      corners, cornerZones,
+      cornersOnLand: cornerZones.every((z) => z === s.zone),
+      size: foundationSize,
+    };
+  });
+
+  // ── 흰 원형강관 삼각 지지대 (스프링 파일캡 위: 수직 1 + 경사 2)
+  function makeFrame(id, spring, capTopY, bridgeSeg, bridgeY0, bridgeY1) {
+    const seg = [bridgeSeg[0], bridgeSeg[1]];
+    const segLen = vLen(vSub(seg[1], seg[0]));
+    const dir = vNorm(vSub(seg[1], seg[0]));
+    const proj = projectToPolyline(seg, [0, segLen], spring);
+    const yAt = (sAlong) => bridgeY0 + (bridgeY1 - bridgeY0) * Math.max(0, Math.min(1, sAlong / segLen));
+    const structDepth = 1.3;
+    const attach = (sAlong) => {
+      const p = vAdd(seg[0], vScale(dir, Math.max(0, Math.min(segLen, sAlong))));
+      return [p[0], yAt(sAlong) - structDepth, p[1]];
+    };
+    const base = [spring[0], capTopY, spring[1]];
+    const d1 = Math.max(6, proj.s - 10.5);
+    const d2 = Math.min(segLen - 1, proj.s + 10.5);
+    const pipes = [
+      { from: base, to: attach(proj.s), kind: 'vertical' },
+      { from: base, to: attach(d1), kind: 'inclined' },
+      { from: base, to: attach(d2), kind: 'inclined' },
+    ].map((p) => ({ ...p, radius: 0.22, length: Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1], p.to[2] - p.from[2]) }));
+    return { id, spring, capTopY, pipes, projectionS: proj.s, segLen };
+  }
+  const frames = [
+    makeFrame('frameSouth', springSouth, foundations[0].capTopY, [appSouth, archEndSouth], approachY, approachY),
+    makeFrame('frameNorth', springNorth, foundations[1].capTopY, [archEndNorth, obsConn], approachY, obsDeckY),
+  ];
+
+  // ── 교각 목록 (남측 램프·육교·접속교량·북측 목재교)
+  const piers = [];
+  const addPier = (bridgeId, x, z, topY, idx) => {
+    const s = sampleSupport(x, z);
+    piers.push({
+      id: `${bridgeId}_${idx}`, bridge: bridgeId, x, z, topY,
+      baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
+      height: topY - s.baseY,
+    });
+  };
+  // 시내 램프: 5기
+  [0.10, 0.28, 0.46, 0.64, 0.82].forEach((t, i) => {
+    const p = vLerp(far, south, t);
+    addPier('cityRamp', p[0], p[1], farY + (approachY - farY) * t - 0.6, i);
+  });
+  // 기존 육교: 20 m 간격 5기
+  for (let k = 1; k <= 5; k++) {
+    const s = Math.min(existingBridge.length - 4, k * 20 * (existingBridge.length / 105));
+    const p = vAdd(south, vScale(ua, s));
+    addPier('existingBridge', p[0], p[1], approachY - 0.6, k - 1);
+  }
+  // 남측 접속교량: 3기 (육지 1 + 수중 2)
+  [0.22, 0.52, 0.80].forEach((t, i) => {
+    const p = vLerp(appSouth, archEndSouth, t);
+    addPier('southApproach', p[0], p[1], approachY - 0.6, i);
+  });
+  // 북측 목재교: 4기
+  [0.14, 0.38, 0.62, 0.84].forEach((t, i) => {
+    const p = vLerp(archEndNorth, obsConn, t);
+    const y = approachY + (obsDeckY - approachY) * t;
+    addPier('northTimberBridge', p[0], p[1], y - 0.5, i);
+  });
+
+  // 아치 거더 샘플 (s ∈ [−60, +60])
+  const archSamples = [];
+  const NS = 60;
+  for (let i = 0; i <= NS; i++) {
+    const s = -halfSpan + (2 * halfSpan * i) / NS;
+    archSamples.push({ s, x: C[0] + s * ur[0], z: C[1] + s * ur[1], EL: archEL(s), y: archY(s) });
+  }
+  const archWalkSamples = [];
+  const NW = 40;
+  for (let i = 0; i <= NW; i++) {
+    const s = -archDeckHalf + (2 * archDeckHalf * i) / NW;
+    archWalkSamples.push({ s, x: C[0] + s * ur[0], z: C[1] + s * ur[1], EL: archEL(s), y: archY(s) });
+  }
+
+  return {
+    meta: {
+      name: SG.name,
+      approachAxisUnit: ua, rightAxisUnit: ra,
+      archAxisUnit: ur, archRightUnit: rr,
+      archCenter: C, tCenterAlongApproach: tC,
+      approachSpan: span,
+      skewDeg: SG.skewDeg, archRotationDeg: rotationDeg,
+      archR: R, archSpan: L, archRise: rise,
+      crestEL, crestY, approachEL, approachY,
+      springBaseEL, springBaseY, arcStartEL, arcStartY: archStartY,
+      archDeckHalfSpan: archDeckHalf,
+      archWalkLength: 2 * archDeckHalf,
+      deckWidth: SG.deckWidth, deckHeight: SG.deckHeight, walkWidth: SG.walkWidth,
+      springSouth, springNorth, archEndSouth, archEndNorth,
+    },
+    arcStartEL, archDeckHalf,
+    archEL, archY, // 검증 스크립트가 직접 호출
+    cityRamp, existingBridge, southApproach, northBridge,
+    foundations, frames, piers, archSamples, archWalkSamples,
+  };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 2. 선유도 전망대 (111.30 × 14.0 m) + 하강로 2개 (무장애 경사로 · 목재 계단)
+// ═════════════════════════════════════════════════════════════════════════════
+export function buildObservatoryLayout() {
+  const OB = ANCHORS.observatory;
+  const YB = ANCHORS.yanghwaBridge;
+  const C = OB.center.slice();
+  const L = OB.length;
+  const W = OB.width;
+  const rot = OB.rot;
+  const deckEL = OBSERVATORY_DECK_EL;
+  const deckY = yFromEL(deckEL);
+  const plateauY = getGroundHeight(C[0], C[1]);
+  const slopeDir = [Math.cos(rot), -Math.sin(rot)];   // 로컬 +u (남서→북동)
+  const crossDir = [Math.sin(rot), Math.cos(rot)];    // 로컬 +v (동남쪽 가장자리)
+  const uv = (u, v) => [
+    C[0] + u * Math.cos(rot) + v * Math.sin(rot),
+    C[1] - u * Math.sin(rot) + v * Math.cos(rot),
+  ];
+
+  const corners = {
+    SW: uv(-L / 2, -W / 2), SE: uv(-L / 2, W / 2),
+    NW: uv(L / 2, -W / 2), NE: uv(L / 2, W / 2),
+  };
+  const edgeMidE = uv(0, W / 2);
+  const edgeMidW = uv(0, -W / 2);
+
+  // ── 지지 기둥 (데크 양쪽 가장자리, 약 12 m 간격) — 모두 지반 − 0.5 까지
+  const columns = [];
+  let colIdx = 0;
+  for (let u = -L / 2 + 5.5; u <= L / 2 - 5.5 + 1e-6; u += 11.2) {
+    for (const v of [-(W / 2 - 2.0), (W / 2 - 2.0)]) {
+      const p = uv(u, v);
+      const s = sampleSupport(p[0], p[1]);
+      columns.push({
+        id: `obsCol_${colIdx++}`, owner: 'deck', u, v, x: p[0], z: p[1],
+        topY: deckY - 0.55, baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver,
+        embedded: s.embedded, height: deckY - 0.55 - s.baseY,
+      });
+    }
+  }
+
+  // ── 하강로 1: 무장애 경사로 (동측 정중앙 → 남동 방향 S-곡선 → 공원 상부)
+  const p0 = uv(OB.rampStartUV[0], OB.rampStartUV[1]);
+  const outN = crossDir;                                 // 동측 가장자리 바깥 법선
+  const p1 = vAdd(p0, vScale(outN, 9.0));
+  const p3 = [-171.0, -80.0];
+  const dSE = vNorm([1, 1]);
+  const p2 = vSub(p3, vScale(dSE, 10.0));
+  const rampBez = cubicBezier(p0, p1, p2, p3, 64);
+  const rampLen = rampBez.length;
+  const rampDrop = deckY - plateauY;
+  const rampGrade = rampDrop / rampLen;
+  const rampWidth = 3.0;
+  const rampPts = rampBez.pts.map((p, i) => {
+    const u = i / (rampBez.pts.length - 1);
+    const sArc = rampBez.cum[i] / rampLen;
+    return { u, x: p[0], z: p[1], y: deckY - rampDrop * sArc, s: rampBez.cum[i] };
+  });
+  const rampEnd = rampPts[rampPts.length - 1];
+  const rampEndGroundY = getGroundHeight(rampEnd.x, rampEnd.z);
+  const rampColumns = [];
+  [0.16, 0.38, 0.60, 0.82].forEach((t, i) => {
+    const u = t;
+    const q = bezierAtArc(rampBez, u);
+    const s = sampleSupport(q.p[0], q.p[1]);
+    rampColumns.push({
+      id: `rampCol_${i}`, owner: 'ramp', x: q.p[0], z: q.p[1],
+      topY: deckY - rampDrop * u - 0.35, baseY: s.baseY, groundY: s.groundY,
+      zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
+      height: deckY - rampDrop * u - 0.35 - s.baseY,
+    });
+  });
+  const ramp = {
+    id: 'descentRamp', kind: 'accessible-ramp',
+    bezier: { p0, p1, p2, p3 }, pts: rampPts, width: rampWidth,
+    start: p0, end: [rampEnd.x, rampEnd.z], startY: deckY, endY: rampEnd.y,
+    endGroundY: rampEndGroundY, length: rampLen, drop: rampDrop,
+    averageGrade: rampGrade, maxGrade: rampGrade, // 호장 선형 배분 → 최대 = 평균
+    columns: rampColumns,
+    allPlateau: rampPts.every((q) => getZoneAt(q.x, q.z) === 'A_seonyudo' && getFieldAt(q.x, q.z, 'A_seonyudo') >= 34.6 - 1e-6),
+  };
+
+  // ── 하강로 2: 넓은 목재 계단 (경사로 바로 옆 동측 가장자리에서 직선 하강)
+  const stairUV = OB.stairTopUV || [-8.0, W / 2];
+  const stairTop = uv(stairUV[0], stairUV[1]);
+  const stairDir = dSE;
+  const stairW = OB.stairWidth || 5.2;
+  const stairN = OB.stairSteps || 20;
+  const totalDrop = deckY - plateauY;                // 3.20
+  const riser = totalDrop / stairN;                  // 0.16
+  const tread = 0.32;
+  const topLanding = 1.5;
+  const bottomLanding = 1.6;
+  const stairRun = stairN * tread;                   // 6.40
+  const stairTotal = topLanding + stairRun + bottomLanding; // 9.50
+  const stepTopY = (k) => deckY - riser * (k + 1);
+  const stairFoot = vAdd(stairTop, vScale(stairDir, stairTotal));
+  const stairFootGroundY = getGroundHeight(stairFoot[0], stairFoot[1]);
+  const stair = {
+    id: 'descentStair', kind: 'timber-stair',
+    top: stairTop, foot: stairFoot, dir: stairDir, width: stairW,
+    topY: deckY, bottomY: plateauY, bottomGroundY: stairFootGroundY,
+    steps: stairN, riser, tread, topLanding, bottomLanding, run: stairRun, totalRun: stairTotal,
+    stepTopY, // 함수 (검증용)
+    // 계단 지지대: 상단·중간·하단 (양쪽)
+    columns: [1.2, topLanding + stairRun * 0.5, stairTotal - 1.0].flatMap((dAlong, i) => {
+      const yTop = deckY - Math.min(totalDrop, Math.max(0, (dAlong - topLanding) / stairRun) * totalDrop) - 0.35;
+      return [-1, 1].map((side) => {
+        const c = vAdd(vAdd(stairTop, vScale(stairDir, dAlong)), vScale(vRight(stairDir), side * (stairW / 2 - 0.35)));
+        const s = sampleSupport(c[0], c[1]);
+        return {
+          id: `stairCol_${i}_${side}`, owner: 'stair', x: c[0], z: c[1], topY: yTop,
+          baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver,
+          embedded: s.embedded, height: yTop - s.baseY,
+        };
+      });
+    }),
+    allPlateau: true,
+  };
+  for (let k = 0; k <= stairN; k++) {
+    const d = topLanding + k * tread;
+    const p = vAdd(stairTop, vScale(stairDir, d));
+    const f = getFieldAt(p[0], p[1], 'A_seonyudo');
+    if (getZoneAt(p[0], p[1]) !== 'A_seonyudo' || f < 34.6 - 1e-6) stair.allPlateau = false;
+  }
+  const footCheck = getFieldAt(stairFoot[0], stairFoot[1], 'A_seonyudo');
+  if (getZoneAt(stairFoot[0], stairFoot[1]) !== 'A_seonyudo' || footCheck < 34.6 - 1e-6) stair.allPlateau = false;
+
+  const allColumns = columns.concat(rampColumns, stair.columns);
+  const connection = {
+    uv: (OB.northConnectionUV || [-L / 2, -2.5]).slice(),
+    point: uv((OB.northConnectionUV || [-L / 2, -2.5])[0], (OB.northConnectionUV || [-L / 2, -2.5])[1]),
+    y: deckY,
+  };
+
+  // 라일링 개구부(데크 가장자리에서 열리는 구간): 동측 경사로 시작 · 동측 계단 상단 · 남서 접합면
+  const gaps = {
+    east: [
+      { u0: OB.rampStartUV[0] - rampWidth / 2 - 0.05, u1: OB.rampStartUV[0] + rampWidth / 2 + 0.05, kind: 'ramp' },
+      { u0: stairUV[0] - stairW / 2, u1: stairUV[0] + stairW / 2, kind: 'stair' },
+    ],
+    south: [{ v0: connection.uv[1] - 2.3, v1: connection.uv[1] + 2.3, kind: 'timberBridge' }],
+  };
+
+  return {
+    meta: {
+      name: OB.name, center: C, length: L, width: W, rot,
+      deckEL, deckY, plateauY, clearance: deckY - plateauY,
+      slopeDir, crossDir,
+      corners, edgeMidE, edgeMidW, connection,
+    },
+    uv, corners, edgeMidE, edgeMidW,
+    ramp, stair, columns, gaps, connection,
+    allColumns,
+    yaw: rot,
+  };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 3. 양화대교 — 8차선(4+4) + 포켓 2곳 + 진입·순환로 동선 + 북단 연장·교각
+// ═════════════════════════════════════════════════════════════════════════════
+export function buildYanghwaLayout() {
+  const YB = ANCHORS.yanghwaBridge;
+  const CP = ANCHORS.checkpoint;
+  const deckEL = YB.deckEL != null ? YB.deckEL : YB.deckELProvisional;
+  const deckY = yFromEL(deckEL);
+  const plateauY = getGroundHeight(CP.center[0], CP.center[1]); // 선유도 공원 상부 y +13.80
+
+  // 북측 연장: 마지막 구간 방향으로 진행하며 지반 C field ≥ target(10 m) 되는 지점까지
+  function extendToLand(pts, atStart, targetField) {
+    const a = atStart ? pts[0] : pts[pts.length - 1];
+    const b = atStart ? pts[1] : pts[pts.length - 2];
+    const dir = vNorm(vSub(a, b)); // 끝에서 바깥 방향
+    let ext = 0;
+    for (; ext <= 600; ext += 0.5) {
+      const p = vAdd(a, vScale(dir, ext));
+      if (getZoneAt(p[0], p[1]) === 'C_north_bank' && getFieldAt(p[0], p[1], 'C_north_bank') >= targetField) {
+        return { point: p, ext, dir };
+      }
+    }
+    return { point: vAdd(a, vScale(dir, ext)), ext, dir };
+  }
+
+  const targetField = YB.northLandingField != null ? YB.northLandingField : 10.0;
+  const eastPtsBase = YB.eastDeck.map((p) => p.slice());   // 남→북
+  const westPtsBase = YB.westDeck.map((p) => p.slice());   // 북→남
+  const eastExt = extendToLand(eastPtsBase, false, targetField);
+  const westExt = extendToLand(westPtsBase, true, targetField);
+  const eastPts = eastPtsBase.concat([eastExt.point]);
+  const westPts = [westExt.point].concat(westPtsBase);
+  const eastCum = polylineCum(eastPts);
+  const westCum = polylineCum(westPts);
+  const ew = { eastPtsBase, westPtsBase, eastExt, westExt };
+
+  // 기준 정점(포켓 station 0) 찾기
+  function makeDeck(id, pts, cum, refPoint, ext) {
+    let refIdx = 0, best = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const d = vLen(vSub(pts[i], refPoint));
+      if (d < best) { best = d; refIdx = i; }
+    }
+    const refS = cum[refIdx];
+    const length = cum[cum.length - 1];
+    const southEnd = id === 'east' ? pts[0] : pts[pts.length - 1];
+    const northEnd = id === 'east' ? pts[pts.length - 1] : pts[0];
+    const sZone = getZoneAt(southEnd[0], southEnd[1]);
+    const nZone = getZoneAt(northEnd[0], northEnd[1]);
+    return {
+      id, pts, cum, refIdx, refS, refPoint, length,
+      stationToAbs: (s) => refS + s,
+      absToStation: (sa) => sa - refS,
+      southEnd, northEnd, southZone: sZone, northZone: nZone,
+      southField: getFieldAt(southEnd[0], southEnd[1], sZone),
+      northField: nZone === 'C_north_bank' ? getFieldAt(northEnd[0], northEnd[1], nZone) : 0,
+      extension: ext,
+      at: (s, lat = 0) => polylineAt(pts, cum, refS + s, lat),
+      dirAt: (s) => polylineDirAt(pts, cum, refS + s),
+    };
+  }
+  const east = makeDeck('east', eastPts, eastCum, YB.eastDeck[YB.deckRefEastIndex], eastExt);
+  const west = makeDeck('west', westPts, westCum, YB.westDeck[YB.deckRefWestIndex], westExt);
+
+  // ── 차로·횡단면 상수
+  const laneW = YB.laneWidth || 3.5;
+  const lanesPerDeck = YB.lanesPerDeck || 4;
+  const cwHalf = YB.carriagewayHalfWidth || laneW * lanesPerDeck / 2; // 7.0
+  const outerEdge = YB.outerEdgeLat || 11.3;
+  const innerEdge = YB.innerEdgeLat || -7.3;
+  const pocketLatOut = YB.pocketLatOut || 10.45;
+  const pocketNose = YB.pocketNoseLat || 8.5;
+  const medianLat = -(YB.deckCenterGap || 15.4) / 2; // −7.7 (동측 덱 기준 중앙분리대 중심)
+
+  // ── 포켓 2곳 (+1차선 테이퍼드)
+  const pocketSpecs = [
+    { id: 'gate', deck: 'west', s0: YB.pocketWest[0], s1: YB.pocketWest[1] - 11.0, s2: YB.pocketWest[1] - 4.5, s3: YB.pocketWest[1], latIn: cwHalf, latOut: pocketLatOut, nose: pocketNose },
+    { id: 'cp', deck: 'east', s0: YB.pocketEast[0], s1: YB.pocketEast[0] + 10.0, s2: YB.pocketEast[1] - 12.0, s3: YB.pocketEast[1], latIn: cwHalf, latOut: pocketLatOut, nose: pocketNose },
+  ];
+  const ss = (t) => { const a = Math.max(0, Math.min(1, t)); return a * a * (3 - 2 * a); };
+  const pocketEdge = (pk, s) => {
+    if (s < pk.s0 || s > pk.s3) return null;
+    if (s < pk.s1) return pk.nose + (pk.latOut - pk.nose) * ss((s - pk.s0) / (pk.s1 - pk.s0));
+    if (s <= pk.s2) return pk.latOut;
+    return pk.latOut - (pk.latOut - pk.nose) * ss((s - pk.s2) / (pk.s3 - pk.s2));
+  };
+  const pockets = pocketSpecs.map((pk) => {
+    const deck = pk.deck === 'east' ? east : west;
+    const midS = (pk.s1 + pk.s2) / 2;
+    const pMid = deck.at(midS, pk.latOut);
+    const pIn = deck.at(midS, pk.latIn);
+    return { ...pk, midStation: midS, center: deck.at(midS, (pk.latIn + pk.latOut) / 2), edge: (s) => pocketEdge(pk, s) };
+  });
+
+  // ── 검문소 접근 데크 · 풋프린트 플레이트 · 순환로 연결
+  const cpProj = projectToPolyline(east.pts, east.cum, CP.center);
+  const cpStation = east.absToStation(cpProj.s);       // ≈ −11.38
+  const cpLat = cpProj.lat;                            // ≈ +17.89
+  const cpCenter = CP.center.slice();
+  const cpRot = CP.rot;
+  const cpSize = CP.size;                              // [8.4 (u, 데크쪽), 34.4 (v, 데크 평행)]
+  const cpNearLat = cpLat - cpSize[0] / 2;             // ≈ 13.69 (건물 가까운 면)
+  const cpAccess = {
+    id: 'checkpointAccessDeck',
+    openingHalf: (YB.checkpointAccess && YB.checkpointAccess.openingHalf) || 2.5,
+    s0: cpStation - ((YB.checkpointAccess && YB.checkpointAccess.openingHalf) || 2.5),
+    s1: cpStation + ((YB.checkpointAccess && YB.checkpointAccess.openingHalf) || 2.5),
+    latIn: (YB.checkpointAccess && YB.checkpointAccess.latIn) || 9.7,
+    latOut: cpNearLat,
+    y: deckY,
+    stations: [cpStation - 2.5, cpStation, cpStation + 2.5],
+    endpoints: [east.at(cpStation - 2.5, cpNearLat), east.at(cpStation + 2.5, cpNearLat)],
+  };
+  // 지원 기둥 2기 (바깥 모서리)
+  cpAccess.columns = [-1, 1].map((side, i) => {
+    const p = east.at(cpStation + side * 2.2, cpNearLat - 0.4);
+    const s = sampleSupport(p[0], p[1]);
+    return { id: `cpAccessCol_${i}`, owner: 'checkpointAccess', x: p[0], z: p[1], topY: deckY - 0.45, baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver, embedded: s.embedded, height: deckY - 0.45 - s.baseY };
+  });
+  const cpUV = (u, v) => [cpCenter[0] + u * Math.cos(cpRot) + v * Math.sin(cpRot), cpCenter[1] - u * Math.sin(cpRot) + v * Math.cos(cpRot)];
+  const cpCorners = [cpUV(-cpSize[0] / 2, -cpSize[1] / 2), cpUV(cpSize[0] / 2, -cpSize[1] / 2), cpUV(cpSize[0] / 2, cpSize[1] / 2), cpUV(-cpSize[0] / 2, cpSize[1] / 2)];
+  const cpPlateGroundY = getGroundHeight(cpCenter[0], cpCenter[1]);
+  const checkpointPlate = {
+    id: 'checkpointFootprintPlate', center: cpCenter, rot: cpRot, size: cpSize.slice(),
+    thickness: (YB.checkpointPlate && YB.checkpointPlate.thickness) || 0.25,
+    topY: cpPlateGroundY + 0.12, groundY: cpPlateGroundY, corners: cpCorners,
+    zone: getZoneAt(cpCenter[0], cpCenter[1]),
+    purpose: '3단계 수도양화검문소 건물 본체 전 기준 풋프린트 슬래브',
+  };
+
+  // 동측 순환로 연결선: CP-local u,v → 지반 높이를 따라가는 ribbon (검문소 동측 → 동편 순환로)
+  const cpLinkUV = YB.cpLinkUV || [[4.2, 6.6], [11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]];
+  const cpLinkPts = cpLinkUV.map((uvp) => {
+    const p = cpUV(uvp[0], uvp[1]);
+    const zone = getZoneAt(p[0], p[1]);
+    return { u: uvp[0], v: uvp[1], x: p[0], z: p[1], zone, y: zone === ZONE_RIVER ? WATER_Y : getGroundHeight(p[0], p[1]) };
+  });
+  const cpLink = {
+    id: 'checkpointEastLoopLink', points: cpLinkPts, width: YB.cpLinkWidth || 4.6,
+    length: (() => { let L = 0; for (let i = 0; i < cpLinkPts.length - 1; i++) L += Math.hypot(cpLinkPts[i + 1].x - cpLinkPts[i].x, cpLinkPts[i + 1].z - cpLinkPts[i].z); return L; })(),
+  };
+
+  // 동편 순환로 (지반 높이를 따라가는 ribbon, V14_LOOP 참조 정렬을 1:1 지형에 맞춰 drape)
+  const loopBase = YB.eastLoop || [];
+  const eastLoopPts = loopBase.map((p) => {
+    const zone = getZoneAt(p[0], p[1]);
+    return { x: p[0], z: p[1], zone, y: zone === ZONE_RIVER ? WATER_Y : getGroundHeight(p[0], p[1]) };
+  });
+  const eastLoop = {
+    id: 'eastLoopWalk', points: eastLoopPts, width: YB.eastLoopWidth || 4.6,
+    length: (() => { let L = 0; for (let i = 0; i < eastLoopPts.length - 1; i++) L += Math.hypot(eastLoopPts[i + 1].x - eastLoopPts[i].x, eastLoopPts[i + 1].z - eastLoopPts[i].z); return L; })(),
+  };
+
+  // ── 정문 진출입 경사로: westDeck 게이트 포켓(버스베이) → 공원 상부(관리사무소 북동 광장)
+  const GR = YB.gateRamp || { deck: 'W', station: -35.06, lat: 10.9, width: 3.0, landing: [180.5, 94.5] };
+  const gateDeck = GR.deck === 'W' ? west : east;
+  const gateStart = gateDeck.at(GR.station, GR.lat);
+  const gateStartDir = gateDeck.dirAt(GR.station);
+  const gateStartRight = vRight(gateStartDir);
+  const gateLanding = GR.landing.slice();
+  const gateP0 = gateStart;
+  const gateP1 = vAdd(gateP0, vScale(gateStartRight, 20.0));
+  const gateP3 = gateLanding;
+  const gateP2 = [gateP3[0] + 15.5, gateP3[1] + 10.0];
+  const gateBez = cubicBezier(gateP0, gateP1, gateP2, gateP3, 72);
+  const gateLen = gateBez.length;
+  const gateDrop = deckY - plateauY;
+  const gateGrade = gateDrop / gateLen;
+  const gatePts = gateBez.pts.map((p, i) => {
+    const u = i / (gateBez.pts.length - 1);
+    const sArc = gateBez.cum[i] / gateLen;
+    return { u, x: p[0], z: p[1], y: deckY - gateDrop * sArc, s: gateBez.cum[i] };
+  });
+  const gateEnd = gatePts[gatePts.length - 1];
+  const gateEndGroundY = getGroundHeight(gateEnd.x, gateEnd.z);
+  const gateWidth = GR.width || 3.0;
+  const gateColumns = [];
+  [0.15, 0.35, 0.55, 0.75, 0.93].forEach((t, i) => {
+    const q = bezierAtArc(gateBez, t);
+    const s = sampleSupport(q.p[0], q.p[1]);
+    gateColumns.push({
+      id: `gateRampCol_${i}`, owner: 'gateRamp', x: q.p[0], z: q.p[1],
+      topY: deckY - gateDrop * t - 0.35, baseY: s.baseY, groundY: s.groundY,
+      zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
+      height: deckY - gateDrop * t - 0.35 - s.baseY,
+    });
+  });
+  const gateRamp = {
+    id: 'gateAccessRamp', kind: 'park-gate-ramp',
+    deck: gateDeck.id, station: GR.station, start: gateStart, end: gateLanding,
+    bezier: { p0: gateP0, p1: gateP1, p2: gateP2, p3: gateP3 }, pts: gatePts,
+    width: gateWidth, startY: deckY, endY: gateEnd.y, endGroundY: gateEndGroundY,
+    length: gateLen, drop: gateDrop, averageGrade: gateGrade, maxGrade: gateGrade,
+    columns: gateColumns,
+    crossesRiver: gatePts.some((q) => getZoneAt(q.x, q.z) === ZONE_RIVER),
+  };
+
+  // ── 교각: 두 덱 본선을 따라 약 46 m 간격 + 양단 교대(abutment)
+  const piers = [];
+  const addPier = (deckId, x, z, topY, idx) => {
+    const s = sampleSupport(x, z);
+    piers.push({
+      id: `${deckId}_pier_${idx}`, bridge: deckId, x, z, topY,
+      baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
+      height: topY - s.baseY,
+    });
+  };
+  const PIER_SPACING = 46.0;
+  for (const deck of [east, west]) {
+    let k = 0;
+    for (let sa = 24; sa <= deck.length - 18; sa += PIER_SPACING) {
+      const p = polylineAt(deck.pts, deck.cum, sa, 0);
+      addPier(deck.id, p[0], p[1], deckY - 1.2, k++);
+    }
+  }
+  // 양단 교대(abutment): 남단·북단 (지반에 박힘)
+  const abutments = [];
+  const addAbut = (deck, endPt, endDirOut, id) => {
+    const center = vAdd(endPt, vScale(endDirOut, -1.5)); // 덱 안쪽 1.5 m
+    const s = sampleSupport(center[0], center[1]);
+    abutments.push({
+      id, bridge: deck.id, center, topY: deckY - 1.2, baseY: s.groundY - 0.5,
+      groundY: s.groundY, zone: s.zone, inRiver: s.inRiver,
+      embedded: s.groundY - 0.5 <= s.groundY - 0.5 + 1e-9 && !s.inRiver,
+      endPoint: endPt, endZone: getZoneAt(endPt[0], endPt[1]),
+      endField: getZoneAt(endPt[0], endPt[1]) === ZONE_RIVER ? 0 : getFieldAt(endPt[0], endPt[1], getZoneAt(endPt[0], endPt[1])),
+    });
+  };
+  addAbut(east, east.southEnd, vScale(east.dirAt(east.absToStation(0)), -1), 'eastSouthAbutment');
+  addAbut(east, east.northEnd, eastExt.dir, 'eastNorthAbutment');
+  addAbut(west, west.southEnd, vScale(west.dirAt(west.absToStation(0)), -1), 'westSouthAbutment');
+  addAbut(west, west.northEnd, westExt.dir, 'westNorthAbutment');
+
+  // ── 중앙분리대: 동측 덱 왼쪽 가장자리(lat −7.7)를 따라 서측 덱이 존재하는 구간
+  const westNorthProj = projectToPolyline(east.pts, east.cum, west.northEnd);
+  const median = {
+    lat: medianLat, width: 0.78, height: 0.9,
+    sStart: east.absToStation(4.0),
+    sEnd: east.absToStation(Math.min(east.length - 4, westNorthProj.s)),
+  };
+
+  // ── 차선 수: 덱 2 × 4차선 = 8차선
+  const laneCount = 2 * lanesPerDeck;
+
+  const endInfo = (p) => {
+    const zone = getZoneAt(p[0], p[1]);
+    return {
+      x: p[0], z: p[1], zone,
+      inSouthLand: zone === 'B_yanghwa_park' || zone === 'B2_south_city',
+      inIsland: zone === 'A_seonyudo',
+      inNorthBank: zone === 'C_north_bank',
+      field: zone === ZONE_RIVER ? 0 : getFieldAt(p[0], p[1], zone),
+      groundY: zone === ZONE_RIVER ? WATER_Y : getGroundHeight(p[0], p[1]),
+    };
+  };
+
+  return {
+    meta: {
+      name: YB.name,
+      deckEL, deckY, deckELProvisional: YB.deckELProvisional,
+      laneCount, lanesPerDeck, laneWidth: laneW, carriagewayHalfWidth: cwHalf,
+      outerEdge, innerEdge, medianLat, deckCenterGap: YB.deckCenterGap,
+      eastLen: east.length, westLen: west.length,
+      eastNorthExtension: eastExt.ext, westNorthExtension: westExt.ext,
+      eastSouth: endInfo(east.southEnd), eastNorth: endInfo(east.northEnd),
+      westSouth: endInfo(west.southEnd), westNorth: endInfo(west.northEnd),
+    },
+    east, west, eastExt, westExt,
+    pockets, cpAccess, checkpointPlate, cpLink, cpLinkUV, eastLoop,
+    gateRamp, median, piers, abutments,
+    getGroundHeight,
+  };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 전체 요약 (window.__SY_BRIDGES 용 — JSON 직렬화 가능)
+// ═════════════════════════════════════════════════════════════════════════════
+export function buildBridgeSummary() {
+  const sg = buildSeonyugyoLayout();
+  const ob = buildObservatoryLayout();
+  const yb = buildYanghwaLayout();
+  const rnd = (v, d = 3) => (Number.isFinite(v) ? +v.toFixed(d) : v);
+  const r2 = (p) => [rnd(p[0], 2), rnd(p[1], 2)];
+  return {
+    seonyugyo: {
+      skewDeg: sg.meta.skewDeg, archRotationDeg: sg.meta.archRotationDeg,
+      approachAxisUnit: sg.meta.approachAxisUnit.map((v) => rnd(v, 5)),
+      archAxisUnit: sg.meta.archAxisUnit.map((v) => rnd(v, 5)),
+      archCenter: r2(sg.meta.archCenter),
+      archR: sg.meta.archR, archSpan: sg.meta.archSpan, archRise: sg.meta.archRise,
+      crestEL: sg.meta.crestEL, crestY: rnd(sg.meta.crestY), approachEL: sg.meta.approachEL, approachY: rnd(sg.meta.approachY),
+      springBaseEL: sg.meta.springBaseEL, springBaseY: rnd(sg.meta.springBaseY),
+      archDeckHalfSpan: rnd(sg.meta.archDeckHalfSpan),
+      archWalkLength: rnd(sg.meta.archWalkLength),
+      springSouth: r2(sg.meta.springSouth), springNorth: r2(sg.meta.springNorth),
+      archEndSouth: r2(sg.meta.archEndSouth), archEndNorth: r2(sg.meta.archEndNorth),
+      cityRamp: { start: r2(sg.cityRamp.start), end: r2(sg.cityRamp.end), startY: rnd(sg.cityRamp.startY), endY: rnd(sg.cityRamp.endY), slopePct: rnd(sg.cityRamp.slope * 100, 2), length: rnd(sg.cityRamp.length) },
+      southApproach: { start: r2(sg.southApproach.start), end: r2(sg.southApproach.end), y: rnd(sg.southApproach.y), length: rnd(sg.southApproach.length) },
+      northBridge: { start: r2(sg.northBridge.start), end: r2(sg.northBridge.end), startY: rnd(sg.northBridge.startY), endY: rnd(sg.northBridge.endY), slopePct: rnd(sg.northBridge.slope * 100, 2), length: rnd(sg.northBridge.length) },
+      foundations: sg.foundations.map((f) => ({
+        id: f.id, center: r2(f.center), topY: rnd(f.topY), capTopY: rnd(f.capTopY), baseY: rnd(f.baseY), groundY: rnd(f.groundY),
+        zone: f.zone, inPark: f.inPark, inIsland: f.inIsland, inNorthBank: f.inNorthBank,
+        embedded: f.embedded, cornersOnLand: f.cornersOnLand, cornerZones: f.cornerZones,
+      })),
+      frames: sg.frames.map((fr) => ({ id: fr.id, pipes: fr.pipes.length, projectionS: rnd(fr.projectionS), capTopY: rnd(fr.capTopY) })),
+      pierCount: sg.piers.length,
+      piersInRiver: sg.piers.filter((p) => p.inRiver).length,
+      piersOnLand: sg.piers.filter((p) => !p.inRiver).length,
+    },
+    observatory: {
+      center: r2(ob.meta.center), length: ob.meta.length, width: ob.meta.width, rot: ob.meta.rot,
+      deckEL: ob.meta.deckEL, deckY: rnd(ob.meta.deckY), plateauY: rnd(ob.meta.plateauY), clearance: rnd(ob.meta.clearance),
+      corners: Object.fromEntries(Object.entries(ob.corners).map(([k, v]) => [k, r2(v)])),
+      connection: { uv: ob.connection.uv.map((v) => rnd(v)), point: r2(ob.connection.point), y: rnd(ob.connection.y) },
+      ramp: {
+        start: r2(ob.ramp.start), end: r2(ob.ramp.end), startY: rnd(ob.ramp.startY), endY: rnd(ob.ramp.endY), endGroundY: rnd(ob.ramp.endGroundY),
+        length: rnd(ob.ramp.length), drop: rnd(ob.ramp.drop), avgGradePct: rnd(ob.ramp.averageGrade * 100, 2), maxGradePct: rnd(ob.ramp.maxGrade * 100, 2),
+        width: ob.ramp.width, allPlateau: ob.ramp.allPlateau, columns: ob.ramp.columns.length,
+      },
+      stair: {
+        top: r2(ob.stair.top), foot: r2(ob.stair.foot), topY: rnd(ob.stair.topY), bottomY: rnd(ob.stair.bottomY), bottomGroundY: rnd(ob.stair.bottomGroundY),
+        steps: ob.stair.steps, riser: rnd(ob.stair.riser), tread: rnd(ob.stair.tread), totalRun: rnd(ob.stair.totalRun), width: ob.stair.width,
+        allPlateau: ob.stair.allPlateau, columns: ob.stair.columns.length,
+      },
+      columnCount: ob.allColumns.length,
+    },
+    yanghwa: {
+      deckEL: yb.meta.deckEL, deckY: rnd(yb.meta.deckY), laneCount: yb.meta.laneCount,
+      lanesPerDeck: yb.meta.lanesPerDeck, laneWidth: yb.meta.laneWidth,
+      carriagewayHalfWidth: yb.meta.carriagewayHalfWidth, outerEdge: yb.meta.outerEdge, medianLat: yb.meta.medianLat,
+      east: {
+        length: rnd(yb.meta.eastLen), northExtension: rnd(yb.meta.eastNorthExtension),
+        southEnd: { ...yb.meta.eastSouth, x: rnd(yb.meta.eastSouth.x), z: rnd(yb.meta.eastSouth.z), field: rnd(yb.meta.eastSouth.field), groundY: rnd(yb.meta.eastSouth.groundY) },
+        northEnd: { ...yb.meta.eastNorth, x: rnd(yb.meta.eastNorth.x), z: rnd(yb.meta.eastNorth.z), field: rnd(yb.meta.eastNorth.field), groundY: rnd(yb.meta.eastNorth.groundY) },
+      },
+      west: {
+        length: rnd(yb.meta.westLen), northExtension: rnd(yb.meta.westNorthExtension),
+        southEnd: { ...yb.meta.westSouth, x: rnd(yb.meta.westSouth.x), z: rnd(yb.meta.westSouth.z), field: rnd(yb.meta.westSouth.field), groundY: rnd(yb.meta.westSouth.groundY) },
+        northEnd: { ...yb.meta.westNorth, x: rnd(yb.meta.westNorth.x), z: rnd(yb.meta.westNorth.z), field: rnd(yb.meta.westNorth.field), groundY: rnd(yb.meta.westNorth.groundY) },
+      },
+      pockets: yb.pockets.map((pk) => ({ id: pk.id, deck: pk.deck, s0: pk.s0, s1: pk.s1, s2: pk.s2, s3: pk.s3, latIn: pk.latIn, latOut: pk.latOut, nose: pk.nose, center: r2(pk.center) })),
+      cpAccess: { s0: rnd(yb.cpAccess.s0), s1: rnd(yb.cpAccess.s1), latIn: yb.cpAccess.latIn, latOut: rnd(yb.cpAccess.latOut), y: rnd(yb.cpAccess.y), columns: yb.cpAccess.columns.length },
+      checkpointPlate: { center: r2(yb.checkpointPlate.center), rot: yb.checkpointPlate.rot, size: yb.checkpointPlate.size, topY: rnd(yb.checkpointPlate.topY), groundY: rnd(yb.checkpointPlate.groundY), zone: yb.checkpointPlate.zone },
+      cpLink: { length: rnd(yb.cpLink.length), width: yb.cpLink.width, points: yb.cpLink.points.map((p) => ({ x: rnd(p.x), z: rnd(p.z), y: rnd(p.y), zone: p.zone })) },
+      eastLoop: { length: rnd(yb.eastLoop.length), width: yb.eastLoop.width },
+      gateRamp: {
+        start: r2(yb.gateRamp.start), end: r2(yb.gateRamp.end), startY: rnd(yb.gateRamp.startY), endY: rnd(yb.gateRamp.endY), endGroundY: rnd(yb.gateRamp.endGroundY),
+        length: rnd(yb.gateRamp.length), drop: rnd(yb.gateRamp.drop), avgGradePct: rnd(yb.gateRamp.averageGrade * 100, 2), maxGradePct: rnd(yb.gateRamp.maxGrade * 100, 2),
+        width: yb.gateRamp.width, crossesRiver: yb.gateRamp.crossesRiver, columns: yb.gateRamp.columns.length,
+      },
+      pierCount: yb.piers.length, piersInRiver: yb.piers.filter((p) => p.inRiver).length,
+      abutments: yb.abutments.map((a) => ({ id: a.id, zone: a.zone, endZone: a.endZone, embedded: a.embedded, baseY: rnd(a.baseY), groundY: rnd(a.groundY), endField: rnd(a.endField) })),
+      median: { lat: yb.median.lat, sStart: rnd(yb.median.sStart), sEnd: rnd(yb.median.sEnd) },
+    },
+  };
+}

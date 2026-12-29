@@ -25,7 +25,11 @@ export const ANCHORS = Object.freeze({
     "deckWidth": 4.3,
     "deckHeight": 1.3,
     "walkWidth": 3.0,
-    "skewDeg": 7.0
+    "skewDeg": 7.0,
+    "archRotationDeg": -7.0,
+    "archSkew": { "pivot": [-274.16, -3.31], "rotationDeg": -7.0, "magnitudeDeg": 7.0, "referenceAxis": "approachAxis south→north" },
+    "archDeckHalfSpan": 29.669007,
+    "approachLength": 44.7
   },
   "observatory": {
     "name": "선유도전망대",
@@ -33,8 +37,14 @@ export const ANCHORS = Object.freeze({
     "length": 111.3,
     "width": 14.0,
     "rot": 0.95163,
-    "deckEL": 14.606,
-    "northEastEnd": [-163.6, -149.5]
+    "deckEL": 19.5,
+    "deckELStatus": "가정치 — 공원 상부 EL+16.30 대비 +3.20 m (사용자 승인)",
+    "northEastEnd": [-163.6, -149.5],
+    "rampStartUV": [0.0, 7.0],
+    "stairTopUV": [-8.0, 7.0],
+    "stairWidth": 5.2,
+    "stairSteps": 20,
+    "northConnectionUV": [-55.65, -2.5]
   },
   "yanghwaBridge": {
     "name": "양화대교 (8차선 4+4)",
@@ -51,7 +61,23 @@ export const ANCHORS = Object.freeze({
     "deckCenterGap": 15.4,
     "pocketEast": [-42.0, 14.0],
     "pocketWest": [-57.0, -29.0],
-    "deckELProvisional": 24.5
+    "deckELProvisional": 24.5,
+    "deckEL": 24.5,
+    "lanesPerDeck": 4,
+    "laneWidth": 3.5,
+    "carriagewayHalfWidth": 7.0,
+    "pocketLatOut": 10.45,
+    "pocketNoseLat": 8.5,
+    "outerEdgeLat": 11.3,
+    "innerEdgeLat": -7.3,
+    "northLandingField": 10.0,
+    "gateRamp": { "deck": "W", "station": -35.06, "lat": 10.9, "width": 3.0, "landing": [180.5, 94.5] },
+    "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
+    "checkpointPlate": { "thickness": 0.25 },
+    "cpLinkUV": [[4.2, 6.6], [11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]],
+    "cpLinkWidth": 4.6,
+    "eastLoop": [[220.2, 208.8], [226.0, 210.7], [233.1, 212.3], [240.3, 212.4], [247.5, 211.7], [254.6, 210.6], [261.6, 208.6], [268.3, 205.9], [274.5, 202.2], [279.1, 196.7], [282.2, 190.2], [285.3, 183.7], [288.4, 177.1], [290.3, 170.2], [291.1, 163.0], [291.6, 155.8], [292.0, 148.5], [292.5, 141.3], [292.8, 135.5], [293.2, 130.0], [293.2, 125.0], [293.3, 120.5], [291.8, 116.2], [290.8, 115.0]],
+    "eastLoopWidth": 4.6
   },
   "checkpoint": {
     "name": "수도양화검문소",

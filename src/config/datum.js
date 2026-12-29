@@ -35,6 +35,11 @@ export const DESIGN_EL = Object.freeze({
   seonyugyoApproach: 14.606,
 });
 
+// 2단계 전망대 데크 표고 — 가정치(사용자 승인: 공원 상부 +16.30보다 높게, 하강로 방향 유지)
+// 공원 상부 EL +16.30 대비 +3.20 m 위 → y = +17.00 m
+export const OBSERVATORY_DECK_EL = 19.50;
+export const OBSERVATORY_CLEARANCE_EL = OBSERVATORY_DECK_EL - DESIGN_EL.parkTop; // +3.20
+
 // EL(표고, m) → world y(m). kEL = 1.0 (연직 압축 없음)
 export function yFromEL(el) {
   return (el - DATUM.MWL_EL) * DATUM.kEL;

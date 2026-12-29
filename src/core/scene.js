@@ -18,6 +18,10 @@ import { buildNorthBank } from '../terrain/northBank.js';
 import { buildRiver } from '../terrain/river.js';
 import { createContours, createMarkers, updateLabelScale } from './guides.js';
 import { createHud } from '../ui/hud.js';
+import { buildSeonyugyo } from '../bridges/seonyugyo.js';
+import { buildSeonyuDeck } from '../bridges/seonyuDeck.js';
+import { buildYanghwaBridge } from '../bridges/yanghwaBridge.js';
+import { buildBridgeSummary } from '../bridges/bridgeGeometry.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -25,6 +29,10 @@ export const CAMERA_PRESETS = [
   { id: 'shore', label: '선유도 호안·단면', position: [-25, 42, 237], target: [40, 7, 136], fov: 38 },
   { id: 'park', label: '양화한강공원', position: [45, 42, 330], target: [-77, 7, 381], fov: 40 },
   { id: 'north', label: '북측 수변', position: [366, 78, -466], target: [466, 7, -572], fov: 40 },
+  // ── 2단계 교량·전망대 검수 프리셋 ──
+  { id: 'seonyugyo', label: '선유교 아치', position: [-405, 42, -98], target: [-272, 8, -3], fov: 40 },
+  { id: 'observatory', label: '전망대·하강로', position: [-100, 58, -35], target: [-192, 12, -92], fov: 40 },
+  { id: 'yanghwa', label: '양화대교·포켓', position: [70, 150, 340], target: [235, 16, 140], fov: 42 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
@@ -124,6 +132,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   // ── River ───────────────────────────────────────────────────────────────
   const river = buildRiver();
   scene.add(river);
+
+  // ── Bridges (2단계: 선유교 · 전망대·하강로 · 양화대교) ─────────────────────
+  const bridges = new THREE.Group();
+  bridges.name = 'bridges-stage2';
+  bridges.add(buildSeonyugyo(), buildSeonyuDeck(), buildYanghwaBridge());
+  scene.add(bridges);
+  window.__SY_BRIDGES = buildBridgeSummary();
 
   // ── Guides ──────────────────────────────────────────────────────────────
   const contours = createContours(defs);
@@ -327,7 +342,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       id: m.userData.groundId, triangles: m.userData.triangles,
     }));
     return {
-      version: 'v2-stage1-ground',
+      version: 'v2-stage2-bridges',
       ready: true,
       groundsUrl,
       datum: {
@@ -346,6 +361,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       },
       grounds,
       skirts,
+      bridges: {
+        mounted: bridges.children.length,
+        seonyugyo: window.__SY_BRIDGES.seonyugyo,
+        observatory: window.__SY_BRIDGES.observatory,
+        yanghwa: window.__SY_BRIDGES.yanghwa,
+      },
       guides: {
         grid: state.grid,
         contours: contours.visible,

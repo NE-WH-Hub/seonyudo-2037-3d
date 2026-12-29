@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+선유도 v2 리빌드 — 2단계 교량·전망대·양화대교 동선 자동 검증 (S1~S6)
+
+S1  선유교 원호 아치 실측 — R 127.5 · L 120 · f 15 · crest EL 18.106(y 15.606) · 스프링 EL 6.50(y 4.00)
+S2  선유교 평면 교차각 7° — 아치 주경간 축 회전/오프셋 (anchors.js · __SY_BRIDGES 기록)
+S3  선유교 기초·접속 — 남 스프링 지반 B(inPark) · 북 스프링 지반 A(inIsland) 내부 매립 착지(부유 0)
+    · 남측 접근(B′ far → B south → 접속교량) · 북측 목재교 → 전망대 서측 모서리 단차 0.000 m
+    · 모든 교각: 수중 → 수저면 −6.50 / 육지 → getGroundHeight − 0.50
+S4  전망대 데크(111.30×14.0) — y > 공원 상부(+13.80, +3.20 m) · 하강로 2개(경사로 ≤12% · 목재 계단)
+    양단 단차 ≤ 0.05 m · 모든 지지 기둥 지반 − 0.50 착지
+S5  양화대교 — 8차선(4+4) · 포켓 2곳(+1차선 테이퍼드) · 남단(B)·북단(C, field ≥10 m) 육지 안착(부유 0)
+    교각(수중→수저면 / 육지→지반−0.5) · 정문 경사로 · 검문소 진입 데크(난간 개구부) · 풋프린트 플레이트 · 동측 순환로 연결
+S6  전수 유한값(NaN/Inf 0건) · JS 모듈 구문 · window.__SY_BRIDGES 요약 스키마
+
+실행: python3 scripts/verify_stage2_bridges.py   (종료코드 0 = 전부 통과)
+"""
+import json
+import math
+import os
+import re
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+try:
+    import quickjs
+except Exception:
+    quickjs = None
+try:
+    import esprima
+except Exception:
+    esprima = None
+
+RESULTS = []
+
+
+def chk(gate, name, cond, detail=''):
+    ok = bool(cond)
+    RESULTS.append((gate, name, ok, detail))
+    print(f"[{'PASS' if ok else 'FAIL'}] {gate:2s}  {name}" + (f"  — {detail}" if detail else ''))
+    return ok
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
+        return f.read()
+
+
+def strip_esm(src):
+    src = re.sub(r'^\s*import\s+[^;]+;\s*$', '', src, flags=re.M)
+    src = re.sub(r'^\s*export\s+', '', src, flags=re.M)
+    return src
+
+
+def pip(x, z, ring):
+    inside = False
+    n = len(ring)
+    j = n - 1
+    for i in range(n):
+        xi, zi = ring[i]
+        xj, zj = ring[j]
+        if ((zi > z) != (zj > z)) and (x < (xj - xi) * (z - zi) / (zj - zi) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def main():
+    t0 = time.time()
+    grounds = json.loads(read('src/data/grounds.json'))
+    rings = {}
+    for g in grounds['grounds']:
+        p = g['points']
+        if len(p) > 1 and p[0] == p[-1]:
+            p = p[:-1]
+        rings[g['id']] = p
+
+    if quickjs is None:
+        chk('S0', 'quickjs 런타임 사용 가능', False, 'python quickjs 모듈 없음')
+        return 1
+
+    datum_src = strip_esm(read('src/config/datum.js'))
+    anchors_src = strip_esm(read('src/config/anchors.js'))
+    hq_src = strip_esm(read('src/terrain/heightQuery.js'))
+    bg_src = strip_esm(read('src/bridges/bridgeGeometry.js'))
+
+    js = f"""
+const GROUNDS = {json.dumps(grounds, ensure_ascii=False)};
+{datum_src}
+{anchors_src}
+{hq_src}
+{bg_src}
+configureGrounds(GROUNDS);
+const sg = buildSeonyugyoLayout();
+const ob = buildObservatoryLayout();
+const yb = buildYanghwaLayout();
+const summary = buildBridgeSummary();
+const j = (o) => JSON.parse(JSON.stringify(o));
+function finiteScan(o, seen) {{
+  if (typeof o === 'number') return Number.isFinite(o);
+  if (typeof o === 'function' || o == null) return true;
+  if (typeof o !== 'object') return true;
+  if (seen.has(o)) return true; seen.add(o);
+  if (Array.isArray(o)) {{ for (const v of o) if (!finiteScan(v, seen)) return false; return true; }}
+  for (const k of Object.keys(o)) if (!finiteScan(o[k], seen)) return false;
+  return true;
+}}
+const far = ANCHORS.seonyugyo.far, south = ANCHORS.seonyugyo.south, north = ANCHORS.seonyugyo.north;
+const cpProj = projectToPolyline(yb.east.pts, yb.east.cum, ANCHORS.checkpoint.center);
+const out = {{
+  anchors: ANCHORS,
+  datum: {{ OBSERVATORY_DECK_EL, obsDeckY: yFromEL(OBSERVATORY_DECK_EL), parkTopY: yFromEL(DESIGN_EL.parkTop), riverBedY: RIVER_BED_Y, kEL: KEL }},
+  summary: j(summary),
+  ground: {{
+    far: getGroundHeight(far[0], far[1]), south: getGroundHeight(south[0], south[1]),
+    north: getGroundHeight(north[0], north[1]), archCenter: getGroundHeight(ANCHORS.seonyugyo.archCenter[0], ANCHORS.seonyugyo.archCenter[1]),
+  }},
+  sg: {{
+    meta: j(sg.meta), cityRamp: j(sg.cityRamp), existingBridge: j(sg.existingBridge),
+    southApproach: j(sg.southApproach), northBridge: j(sg.northBridge),
+    foundations: j(sg.foundations), frames: j(sg.frames), piers: j(sg.piers),
+    archEL: {{ crest: sg.archEL(0), spring: sg.archEL(60), springNeg: sg.archEL(-60), deckEnd: sg.archEL(sg.archDeckHalf), mid: sg.archEL(10) }},
+    archY: {{ crest: sg.archY(0), spring: sg.archY(60), deckEnd: sg.archY(sg.archDeckHalf) }},
+    archSamplesN: sg.archSamples.length, walkSamplesN: sg.archWalkSamples.length,
+    archMinY: Math.min(...sg.archSamples.map(s => s.y)), archMaxY: Math.max(...sg.archSamples.map(s => s.y)),
+  }},
+  ob: {{
+    meta: j(ob.meta), ramp: j(ob.ramp), stair: j(ob.stair), columns: j(ob.columns),
+    gaps: j(ob.gaps), connection: j(ob.connection), allColumns: j(ob.allColumns),
+    rampColumns: j(ob.ramp.columns), stairColumns: j(ob.stair.columns),
+  }},
+  yb: {{
+    meta: j(yb.meta), pockets: j(yb.pockets), cpAccess: j(yb.cpAccess), checkpointPlate: j(yb.checkpointPlate),
+    cpLink: j(yb.cpLink), eastLoop: j(yb.eastLoop), gateRamp: j(yb.gateRamp), median: j(yb.median),
+    piers: j(yb.piers), abutments: j(yb.abutments),
+    cpProjLat: cpProj.lat, cpProjStation: yb.east.absToStation(cpProj.s),
+    cpAccessLatOut: yb.cpAccess.latOut,
+    gateStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateRamp.station, ANCHORS.yanghwaBridge.gateRamp.lat),
+    pocketEdgeSamples: yb.pockets.map(pk => [pk.s0, pk.s1, (pk.s1 + pk.s2) / 2, pk.s2, pk.s3].map(s => ({{ s: s, edge: pk.edge(s) }}))),
+    eastSouthZone: yb.east.southZone, eastNorthZone: yb.east.northZone,
+    westSouthZone: yb.west.southZone, westNorthZone: yb.west.northZone,
+    eastNorthField: yb.east.northField, westNorthField: yb.west.northField,
+    eastSouthField: yb.east.southField, westSouthField: yb.west.southField,
+    pocketSpecs: yb.pockets.map(pk => ({{ id: pk.id, deck: pk.deck, s0: pk.s0, s1: pk.s1, s2: pk.s2, s3: pk.s3, latIn: pk.latIn, latOut: pk.latOut, nose: pk.nose }})),
+  }},
+  finite: finiteScan({{ summary: summary, sgm: sg.meta, sgp: sg.piers, sgf: sg.foundations, sgn: sg.northBridge, sgc: sg.cityRamp, sgs: sg.southApproach, sge: sg.existingBridge,
+    obm: ob.meta, obr: ob.ramp, obs: ob.stair, obc: ob.allColumns,
+    ybm: yb.meta, ybp: yb.piers, yba: yb.abutments, ybpk: yb.pockets, ybc: yb.cpAccess, ybpl: yb.checkpointPlate, ybl: yb.cpLink, ybloop: yb.eastLoop, ybgr: yb.gateRamp }}, new Set()),
+}};
+JSON.stringify(out);
+"""
+    ctx = quickjs.Context()
+    D = json.loads(ctx.eval(js))
+    SG = D['sg']; SGM = SG['meta']; OB = D['ob']; OBM = OB['meta']; YB = D['yb']; YBM = YB['meta']
+    AN = D['anchors']; DAT = D['datum']; G = D['ground']
+
+    # ─────────────────────────────── S1 ───────────────────────────────
+    chk('S1', '선유교 원호 아치 실측 상수 — R=127.5 · L=120 · f=15 (f/L=1/8) · crest EL 18.106 · 접속 EL 14.606 · 스프링 EL 6.50',
+        SGM['archR'] == 127.5 and SGM['archSpan'] == 120.0 and SGM['archRise'] == 15.0
+        and SGM['crestEL'] == 18.106 and SGM['approachEL'] == 14.606 and SGM['springBaseEL'] == 6.5
+        and abs(SGM['archR'] - math.sqrt(60.0 ** 2 + (127.5 - 15.0) ** 2)) < 1e-6,
+        f"R={SGM['archR']} L={SGM['archSpan']} f={SGM['archRise']} crest={SGM['crestEL']} approach={SGM['approachEL']}")
+    chk('S1', '원호 표고 — 정점 EL 18.106(y 15.606) · 양단 s=±60 EL 3.106 · 접속교 교차 |s|=29.669(59.338 m) EL 14.606',
+        abs(SG['archEL']['crest'] - 18.106) < 1e-6 and abs(SG['archEL']['spring'] - 3.106) < 1e-6
+        and abs(SG['archEL']['springNeg'] - 3.106) < 1e-6
+        and abs(SG['archEL']['deckEnd'] - 14.606) < 1e-6
+        and abs(SGM['archDeckHalfSpan'] - 29.669007) < 1e-5
+        and abs(SGM['archWalkLength'] - 59.337) < 1e-2
+        and abs(SGM['crestY'] - 15.606) < 1e-6 and abs(SGM['approachY'] - 12.106) < 1e-6
+        and abs(SGM['springBaseY'] - 4.0) < 1e-9
+        and SG['archSamplesN'] >= 60 and SG['walkSamplesN'] >= 40
+        and abs(SG['archMinY'] - SG['archY']['spring']) < 1e-9 and abs(SG['archMaxY'] - 15.606) < 1e-6,
+        f"crestEL={SG['archEL']['crest']:.3f} y={SGM['crestY']:.3f} · springEL={SG['archEL']['spring']:.3f} y={SG['archY']['spring']:.3f} · deckHalf={SGM['archDeckHalfSpan']:.3f}")
+
+    # ─────────────────────────────── S2 ───────────────────────────────
+    ua = SGM['approachAxisUnit']; ur = SGM['archAxisUnit']
+    dot = max(-1.0, min(1.0, ua[0] * ur[0] + ua[1] * ur[1]))
+    angle = math.degrees(math.acos(dot))
+    an_skew = AN['seonyugyo'].get('skewDeg')
+    an_rot = AN['seonyugyo'].get('archRotationDeg')
+    sum_skew = D['summary']['seonyugyo']['skewDeg']
+    sum_rot = D['summary']['seonyugyo']['archRotationDeg']
+    chk('S2', '선유교 평면 교차각 7° — 아치 주경간 축 vs 접근로 축 (실제 기하 반영)',
+        abs(angle - 7.0) <= 0.01 and abs(abs(SGM['archRotationDeg']) - 7.0) < 1e-9
+        and an_skew == 7.0 and an_rot == -7.0 and sum_skew == 7.0 and sum_rot == -7.0
+        and AN['seonyugyo'].get('archSkew', {}).get('magnitudeDeg') == 7.0,
+        f"계산 교차각={angle:.4f}° · archRotationDeg={SGM['archRotationDeg']}° · anchors skewDeg={an_skew}")
+    # 스프링 = 아치중심 ± 60·ur
+    C0 = SGM['archCenter']
+    exp_s = [C0[0] - 60 * ur[0], C0[1] - 60 * ur[1]]
+    exp_n = [C0[0] + 60 * ur[0], C0[1] + 60 * ur[1]]
+    d_s = math.hypot(SGM['springSouth'][0] - exp_s[0], SGM['springSouth'][1] - exp_s[1])
+    d_n = math.hypot(SGM['springNorth'][0] - exp_n[0], SGM['springNorth'][1] - exp_n[1])
+    chk('S2', '아치 주경간 축 회전·오프셋 일관 — 스프링 = archCenter ± 60·u_arch (오차 < 1e−6 m)',
+        d_s < 1e-5 and d_n < 1e-5,
+        f"남 {SGM['springSouth']} · 북 {SGM['springNorth']} · Δs={d_s:.2e} Δn={d_n:.2e}")
+
+    # ─────────────────────────────── S3 ───────────────────────────────
+    fs = {f['id']: f for f in SG['foundations']}
+    south_f, north_f = fs['springSouth'], fs['springNorth']
+    south_corners_in = all(pip(c[0], c[1], rings['B_yanghwa_park']) for c in south_f['corners'])
+    north_corners_in = all(pip(c[0], c[1], rings['A_seonyudo']) for c in north_f['corners'])
+    chk('S3', '선유교 남측 스프링 기초 — 지반 B(양화한강공원 둔치) 내부 매립 착지 (inPark · 부유 0건)',
+        south_f['zone'] == 'B_yanghwa_park' and south_f['inPark'] and south_f['inIsland'] is False
+        and south_f['embedded'] and south_corners_in and south_f['cornersOnLand']
+        and south_f['baseY'] <= south_f['groundY'] - 0.5 + 1e-9
+        and abs(south_f['topY'] - 4.0) < 1e-9,
+        f"center={south_f['center']} zone={south_f['zone']} topY={south_f['topY']:.2f} baseY={south_f['baseY']:.2f} groundY={south_f['groundY']:.2f} cornersIn={south_corners_in}")
+    chk('S3', '선유교 북측 스프링 기초 — 지반 A(선유도 섬) 내부 매립 착지 (inIsland · 부유 0건)',
+        north_f['zone'] == 'A_seonyudo' and north_f['inIsland'] and north_f['inPark'] is False
+        and north_f['embedded'] and north_corners_in and north_f['cornersOnLand']
+        and north_f['baseY'] <= north_f['groundY'] - 0.5 + 1e-9
+        and abs(north_f['topY'] - 4.0) < 1e-9
+        and pip(north_f['center'][0], north_f['center'][1], rings['A_seonyudo']),
+        f"center={north_f['center']} zone={north_f['zone']} topY={north_f['topY']:.2f} baseY={north_f['baseY']:.2f} groundY={north_f['groundY']:.2f} cornersIn={north_corners_in}")
+    chk('S3', '아치 중심은 수로(수면 위) — 아치가 한강 수로를 횡단하고 양 스프링만 육지 착지',
+        D['ground']['archCenter'] == 0.0 and not pip(C0[0], C0[1], rings['B_yanghwa_park']) and not pip(C0[0], C0[1], rings['A_seonyudo']),
+        f"archCenter={C0} groundY={D['ground']['archCenter']}")
+
+    # 남측 접근: far(B′) → south(B) → 접속교량 → 아치 남단
+    city = SG['cityRamp']; exist = SG['existingBridge']; sa = SG['southApproach']; nb = SG['northBridge']
+    chk('S3', '남측 접근 램프·교량 연속 — far(B′) → south(B) → 기존 육교 → 접속교량(44.7 m) → 아치 (단차 ≤0.005 m)',
+        abs(city['startY'] - G['far']) < 0.005 and city['startZone'] == 'B2_south_city' and city['endZone'] == 'B_yanghwa_park'
+        and abs(city['endY'] - exist['y']) < 0.001 and abs(exist['y'] - sa['y']) < 0.001
+        and abs(sa['y'] - SGM['approachY']) < 0.001 and abs(sa['length'] - 44.7) < 0.01
+        and abs(SG['archY']['deckEnd'] - sa['y']) < 0.001
+        and abs(city['slope']) <= 0.12 and city['length'] > 100,
+        f"farY={city['startY']:.3f}(ground {G['far']:.3f}) · southY={city['endY']:.3f} · 접속 {sa['length']:.2f} m · 도시램프 경사 {city['slope']*100:.2f}%")
+    chk('S3', '북측 접속 목재교 → 전망대 남단 서측 모서리 합류 — 단차 0.000 m · 경사 11.48% ≤ 12%',
+        abs(nb['startY'] - SGM['approachY']) < 0.001 and abs(nb['startY'] - SG['archY']['deckEnd']) < 0.001
+        and abs(nb['endY'] - OBM['deckY']) < 1e-6 and abs(nb['endY'] - 17.0) < 1e-6
+        and abs(nb['slope']) <= 0.12 and 40.0 <= nb['length'] <= 46.0
+        and math.hypot(nb['end'][0] - OBM['connection']['point'][0], nb['end'][1] - OBM['connection']['point'][1]) < 1e-6,
+        f"startY={nb['startY']:.3f} endY={nb['endY']:.3f} deckY={OBM['deckY']:.3f} slope={nb['slope']*100:.2f}% length={nb['length']:.2f} m")
+    # 프레임 (흰 원형강관 삼각 지지대) — 스프링 2기 × 3관
+    chk('S3', '흰 원형강관 삼각 지지대 — 남·북 스프링 각 3관(수직 1 + 경사 2), 반지름 0.22 m',
+        len(SG['frames']) == 2 and all(len(fr['pipes']) == 3 for fr in SG['frames'])
+        and all(abs(p['radius'] - 0.22) < 1e-9 and p['length'] > 2 for fr in SG['frames'] for p in fr['pipes']),
+        ' | '.join(f"{fr['id']}: {len(fr['pipes'])}관 · projS={fr['projectionS']:.1f}" for fr in SG['frames']))
+    # 교각: 수중 → 수저면, 육지 → ground−0.5
+    spiers = SG['piers']
+    sp_ok = all(
+        math.isfinite(p['baseY']) and p['embedded']
+        and (abs(p['baseY'] - (-6.5)) < 1e-9 if p['inRiver'] else abs(p['baseY'] - (p['groundY'] - 0.5)) < 1e-6)
+        and p['baseY'] < p['topY']
+        for p in spiers
+    )
+    chk('S3', '선유교 교각 — 수중은 수저면(y −6.50) · 육지는 getGroundHeight(x,z) − 0.50까지 박힘 (부유 0)',
+        sp_ok and len(spiers) >= 14 and any(p['inRiver'] for p in spiers) and any(not p['inRiver'] for p in spiers),
+        f"교각 {len(spiers)}기 · 수중 {sum(1 for p in spiers if p['inRiver'])}기 · 육지 {sum(1 for p in spiers if not p['inRiver'])}기")
+
+    # ─────────────────────────────── S4 ───────────────────────────────
+    chk('S4', '전망대 데크 — 111.30 × 14.0 m · EL +19.50 (y +17.00) · 공원 상부(y +13.80) 대비 +3.20 m 높음',
+        OBM['length'] == 111.3 and OBM['width'] == 14.0
+        and DAT['OBSERVATORY_DECK_EL'] == 19.5 and abs(DAT['obsDeckY'] - 17.0) < 1e-9
+        and abs(OBM['deckY'] - 17.0) < 1e-9 and abs(OBM['plateauY'] - 13.8) < 0.01
+        and OBM['deckY'] > OBM['plateauY'] and abs(OBM['clearance'] - 3.2) < 0.01,
+        f"deckEL={OBM['deckEL']} deckY={OBM['deckY']:.2f} plateauY={OBM['plateauY']:.2f} clearance=+{OBM['clearance']:.2f} m")
+    R = OB['ramp']; S = OB['stair']
+    chk('S4', '하강로 1 (무장애 경사로) — 동측 정중앙 → 남동, 양단 단차 ≤0.05 m · 평균 경사 ≤ 12% · 전 구간 공원 상부',
+        abs(R['startY'] - OBM['deckY']) < 1e-6 and abs(R['endY'] - OBM['plateauY']) < 0.05
+        and abs(R['endGroundY'] - OBM['plateauY']) < 0.05 and abs(R['endY'] - R['endGroundY']) < 0.05
+        and abs(R['start'][0] - OBM['edgeMidE'][0]) < 1e-6 and abs(R['start'][1] - OBM['edgeMidE'][1]) < 1e-6
+        and R['averageGrade'] <= 0.12 and R['maxGrade'] <= 0.12 and R['allPlateau']
+        and abs(R['drop'] - 3.2) < 0.01 and abs(R['width'] - 3.0) < 1e-9,
+        f"start={R['start']} end={R['end']} length={R['length']:.2f} m · 경사 {R['averageGrade']*100:.2f}% (max {R['maxGrade']*100:.2f}%) · endGround={R['endGroundY']:.2f}")
+    chk('S4', '하강로 2 (넓은 목재 계단) — 경사로 옆 동측 가장자리 → 공원 상부 직선 하강 · 단차 ≤0.05 m · 20단',
+        abs(S['topY'] - OBM['deckY']) < 1e-6 and abs(S['bottomY'] - OBM['plateauY']) < 0.05
+        and abs(S['bottomGroundY'] - OBM['plateauY']) < 0.05 and abs(S['bottomY'] - S['bottomGroundY']) < 0.05
+        and S['steps'] == 20 and abs(S['riser'] * S['steps'] - (S['topY'] - S['bottomY'])) < 1e-6
+        and abs(S['width'] - 5.2) < 1e-9 and S['allPlateau'] and S['totalRun'] > 8,
+        f"top={S['top']} foot={S['foot']} steps={S['steps']}·{S['riser']:.2f}m · 폭 {S['width']} m · totalRun={S['totalRun']:.2f} m")
+    # 하강로 2개 서로 옆 (동측 가장자리, 경사로 시작과 계단 상단 거리)
+    gap_e = math.hypot(R['start'][0] - S['top'][0], R['start'][1] - S['top'][1])
+    chk('S4', '하강로 2개 배치 — 경사로 동측 정중앙 · 계단 경사로 바로 옆 동측 가장자리 (중심 간격 3~8.5 m)',
+        3.0 <= gap_e <= 8.5,
+        f"중심 간격 {gap_e:.2f} m · 계단 상단 u=anchor stairTopUV={AN['observatory'].get('stairTopUV')}")
+    # 전망대·하강로 모든 지지 기둥
+    ocols = OB['allColumns']
+    oc_ok = all(
+        c['embedded'] and math.isfinite(c['baseY'])
+        and (abs(c['baseY'] - (-6.5)) < 1e-9 if c['inRiver'] else abs(c['baseY'] - (c['groundY'] - 0.5)) < 1e-6)
+        and c['baseY'] < c['topY']
+        for c in ocols
+    )
+    chk('S4', '전망대·경사로·계단 모든 지지 기둥 — getGroundHeight(x,z) − 0.50 착지 (부유 0)',
+        oc_ok and len(ocols) >= 20 and len(OB['columns']) >= 16 and len(OB['rampColumns']) >= 4 and len(OB['stairColumns']) >= 4,
+        f"데크 {len(OB['columns'])}기 · 경사로 {len(OB['rampColumns'])}기 · 계단 {len(OB['stairColumns'])}기 · 합계 {len(ocols)}기")
+
+    # ─────────────────────────────── S5 ───────────────────────────────
+    chk('S5', '양화대교 8차선(4+4) — 덱 2개 × 4차선 · 차로폭 3.5 m · 상판 EL +24.50 (y +22.00)',
+        YBM['laneCount'] == 8 and YBM['lanesPerDeck'] == 4 and YBM['laneWidth'] == 3.5
+        and YBM['carriagewayHalfWidth'] == 7.0 and YBM['deckEL'] == 24.5 and abs(YBM['deckY'] - 22.0) < 1e-9
+        and AN['yanghwaBridge'].get('pocketEast') == [-42.0, 14.0] and AN['yanghwaBridge'].get('pocketWest') == [-57.0, -29.0],
+        f"laneCount={YBM['laneCount']} deckEL={YBM['deckEL']} deckY={YBM['deckY']:.2f}")
+    # 포켓 2곳
+    pks = {p['id']: p for p in YB['pockets']}
+    edges = {YBM['name']: 0}
+    pk_ok = True
+    pk_notes = []
+    for i, pk in enumerate(YB['pockets']):
+        es = YB['pocketEdgeSamples'][i]
+        e0, e1, emid, e2, e3 = [x['edge'] for x in es]
+        plus_one_lane = abs((pk['latOut'] - pk['latIn']) - 3.5) < 0.1
+        tapered = abs(e0 - pk['nose']) < 1e-6 and abs(e1 - pk['latOut']) < 1e-6 and abs(emid - pk['latOut']) < 1e-6 and abs(e2 - pk['latOut']) < 1e-6 and abs(e3 - pk['nose']) < 1e-6
+        pk_ok = pk_ok and plus_one_lane and tapered
+        pk_notes.append(f"{pk['id']}({pk['deck']}): s {pk['s0']:g}…{pk['s3']:g} lat {pk['latIn']:g}→{pk['latOut']:g} nose {pk['nose']:g}")
+    chk('S5', '+1차선 테이퍼드 포켓 2곳 — ① 서측 정문 버스베이(−57…−29) ② 동측 검문소 정차대(−42…+14)',
+        len(YB['pockets']) == 2 and pks['gate']['deck'] == 'west' and pks['cp']['deck'] == 'east'
+        and pks['gate']['s0'] == -57.0 and pks['gate']['s3'] == -29.0
+        and pks['cp']['s0'] == -42.0 and pks['cp']['s3'] == 14.0
+        and pk_ok,
+        ' | '.join(pk_notes))
+    # 남↔북 완전 연결: 남단 B, 북단 C field ≥ 10
+    cross_ok = (YB['eastSouthZone'] == 'B_yanghwa_park' and YB['westSouthZone'] == 'B_yanghwa_park'
+                and YB['eastNorthZone'] == 'C_north_bank' and YB['westNorthZone'] == 'C_north_bank'
+                and YB['eastNorthField'] >= 10.0 and YB['westNorthField'] >= 10.0)
+    chk('S5', '남↔북 완전 연결 — 남단 지반 B(B′/B) · 북단 지반 C 육지 안착(field ≥ 10 m) · 부유 0건',
+        cross_ok and YBM['eastNorthExtension'] > 20 and YBM['westNorthExtension'] > 20,
+        f"동측 남단 {YB['eastSouthZone']} · 북단 {YB['eastNorthZone']} field={YB['eastNorthField']:.1f} (연장 {YBM['eastNorthExtension']:.1f} m) · 서측 북단 field={YB['westNorthField']:.1f} (연장 {YBM['westNorthExtension']:.1f} m)")
+    # 교대(abutment) 4기 지반 매립
+    ab_ok = (len(YB['abutments']) == 4 and all(a['embedded'] for a in YB['abutments'])
+             and all(a['endZone'] == a['zone'] for a in YB['abutments'])
+             and all(a['zone'] in ('B_yanghwa_park', 'B2_south_city', 'C_north_bank') for a in YB['abutments']))
+    chk('S5', '양화대교 남·북단 교대 4기 — 육지 지반에 base(ground − 0.50)까지 매립 착지',
+        ab_ok,
+        ' | '.join(f"{a['id']}:{a['zone']} base={a['baseY']:.2f}" for a in YB['abutments']))
+    # 양화대교 교각 49기
+    ypiers = YB['piers']
+    yp_ok = all(
+        math.isfinite(p['baseY']) and p['embedded']
+        and (abs(p['baseY'] - (-6.5)) < 1e-9 if p['inRiver'] else abs(p['baseY'] - (p['groundY'] - 0.5)) < 1e-6)
+        and p['baseY'] < p['topY']
+        for p in ypiers
+    )
+    chk('S5', '양화대교 교각 — 수중은 수저면(y −6.50) · 육지(섬·둔치·북안)는 getGroundHeight − 0.50 (부유 0)',
+        yp_ok and len(ypiers) >= 40 and any(p['inRiver'] for p in ypiers) and any(not p['inRiver'] for p in ypiers),
+        f"교각 {len(ypiers)}기 · 수중 {sum(1 for p in ypiers if p['inRiver'])}기 · 육지 {sum(1 for p in ypiers if not p['inRiver'])}기")
+    # 정문 진출입 경사로
+    GR = YB['gateRamp']
+    gs_exp = YB['gateStartExpected']
+    chk('S5', '정문 진출입 경사로 — 서측 포켓(s −35.06·lat 10.9) → 선유도 공원 상부 · startY=상판 · end=13.80 · 경사 ≤ 12%',
+        math.hypot(GR['start'][0] - gs_exp[0], GR['start'][1] - gs_exp[1]) < 1e-6
+        and abs(GR['startY'] - YBM['deckY']) < 1e-6
+        and abs(GR['endY'] - DAT['parkTopY']) < 0.05 and abs(GR['endGroundY'] - DAT['parkTopY']) < 0.05
+        and abs(GR['endY'] - GR['endGroundY']) < 0.05
+        and GR['averageGrade'] <= 0.12 and GR['maxGrade'] <= 0.12 and GR['length'] >= 68.0
+        and GR['end'][1] > 0 and -42.0 <= YB['gateRamp']['station'] <= -29.0,
+        f"start={GR['start']} → end={GR['end']} · length={GR['length']:.2f} m · 경사 {GR['averageGrade']*100:.2f}% · endGround={GR['endGroundY']:.2f}")
+    # 검문소 직접 진입 데크 + 난간 개구부
+    CA = YB['cpAccess']
+    chk('S5', '검문소 직접 진입 데크 — 동측 덱 난간 개구부(폭 5.0 m) · 검문소 가까운 면까지 · 상판과 같은 높이',
+        abs((CA['s1'] - CA['s0']) - 5.0) < 1e-6 and CA['s0'] >= -42.0 and CA['s1'] <= 14.0
+        and abs((CA['s0'] + CA['s1']) / 2 - YB['cpProjStation']) < 0.05
+        and abs(CA['latOut'] - YB['cpAccessLatOut']) < 1e-6 and CA['latOut'] < YB['cpProjLat']
+        and abs(CA['y'] - YBM['deckY']) < 1e-6 and len(CA.get('columns', [])) == 2
+        and all(c['embedded'] and abs(c['baseY'] - (c['groundY'] - 0.5)) < 1e-6 for c in CA['columns']),
+        f"s {CA['s0']:.2f}…{CA['s1']:.2f} (CP s={YB['cpProjStation']:.2f}) · lat {CA['latIn']}→{CA['latOut']:.2f} (CP lat={YB['cpProjLat']:.2f}) · y={CA['y']:.2f}")
+    # 검문소 풋프린트 플레이트
+    PL = YB['checkpointPlate']
+    chk('S5', '검문소 기준 풋프린트 플레이트 — 8.4 × 34.4 m · rot −0.51 · center (260.2, 173.5) · 지반 A 공원 상부 위 얇은 슬래브',
+        abs(PL['center'][0] - 260.2) < 1e-9 and abs(PL['center'][1] - 173.5) < 1e-9
+        and PL['size'] == [8.4, 34.4] and abs(PL['rot'] - (-0.51)) < 1e-9
+        and PL['zone'] == 'A_seonyudo' and PL['thickness'] < 0.4 and PL['topY'] > PL['groundY'],
+        f"center={PL['center']} size={PL['size']} rot={PL['rot']} topY={PL['topY']:.2f} groundY={PL['groundY']:.2f} zone={PL['zone']}")
+    # 동측 순환로 연결선 + 동편 순환로
+    cl = YB['cpLink']; el = YB['eastLoop']
+    cl_ok = len(cl['points']) >= 4 and all(p['zone'] == 'A_seonyudo' for p in cl['points']) and cl['length'] > 15
+    el_ok = len(el['points']) >= 20 and sum(1 for p in el['points'] if p['zone'] == 'A_seonyudo') >= 20 and el['length'] > 100
+    chk('S5', '동측 순환로 연결선 — 검문소 동측(u 4.2→28.2) → 동편 순환로 · 폭 4.6 m · 지반 A 사면/평탄 위 drape',
+        cl_ok and el_ok,
+        f"연결선 {cl['length']:.1f} m · {len(cl['points'])}점 / 동편 순환로 {el['length']:.1f} m · {len(el['points'])}점")
+    chk('S5', '중앙분리대 · 바깥 인도 · 차선 도색 구성 확인 (4+4차선 · 파란 버스전용선 · 중앙분리대 0.78×0.9 m)',
+        abs(YBM['medianLat'] + 7.7) < 1e-9 and abs(YB['median']['width'] - 0.78) < 1e-9
+        and YB['median']['sEnd'] > YB['median']['sStart'] + 500
+        and abs(YBM['outerEdge'] - 11.3) < 1e-9,
+        f"median lat={YBM['medianLat']} s {YB['median']['sStart']:.1f}…{YB['median']['sEnd']:.1f} · outerEdge={YBM['outerEdge']}")
+
+    # ─────────────────────────────── S6 ───────────────────────────────
+    chk('S6', '전수 유한값 NaN/Inf 0건 — 선유교·전망대·양화대교 기하 전체',
+        D['finite'] is True,
+        'buildBridgeSummary + 3개 레이아웃 전수 스캔')
+    # JS 구문 검사 (신규 2단계 파일 포함)
+    js_files = sorted(os.path.join(dp, f) for dp, _, fs2 in os.walk(os.path.join(ROOT, 'src')) for f in fs2 if f.endswith('.js'))
+    syn_fail = []
+    if esprima is None:
+        syn_fail.append('esprima missing')
+    else:
+        for f in js_files:
+            try:
+                esprima.parseModule(open(f, encoding='utf-8').read())
+            except Exception as e:
+                syn_fail.append(f"{os.path.relpath(f, ROOT)}: {e}")
+    chk('S6', f'2단계 JS ES 모듈 구문 검사(esprima) — src/**/*.js {len(js_files)}개 파일',
+        len(syn_fail) == 0, '전부 통과' if not syn_fail else '; '.join(syn_fail[:3]))
+    # __SY_BRIDGES 요약 스키마
+    sm = D['summary']
+    schema_ok = (
+        all(k in sm for k in ('seonyugyo', 'observatory', 'yanghwa'))
+        and all(k in sm['seonyugyo'] for k in ('skewDeg', 'archRotationDeg', 'springSouth', 'springNorth', 'foundations', 'northBridge'))
+        and all(k in sm['observatory'] for k in ('deckEL', 'deckY', 'ramp', 'stair', 'connection'))
+        and all(k in sm['yanghwa'] for k in ('deckEL', 'deckY', 'laneCount', 'pockets', 'cpAccess', 'checkpointPlate', 'gateRamp', 'abutments'))
+        and sm['seonyugyo']['foundations'][0]['inPark'] is True
+        and sm['seonyugyo']['foundations'][1]['inIsland'] is True
+        and sm['yanghwa']['east']['northEnd']['inNorthBank'] is True
+        and sm['yanghwa']['west']['northEnd']['inNorthBank'] is True
+    )
+    chk('S6', 'window.__SY_BRIDGES 요약 스키마 — 좌표/EL/기초 inPark·inIsland·inNorthBank 결과 포함',
+        schema_ok,
+        f"seonyugyo.skewDeg={sm['seonyugyo']['skewDeg']} · foundations={[ (f['id'], f['zone']) for f in sm['seonyugyo']['foundations'] ]}")
+
+    passed = sum(1 for r in RESULTS if r[2])
+    total = len(RESULTS)
+    gates = {}
+    for g, _, ok, _ in RESULTS:
+        gates.setdefault(g, [0, 0])
+        gates[g][1] += 1
+        if ok:
+            gates[g][0] += 1
+    print('\n' + '─' * 78)
+    print('GATE SUMMARY: ' + ' · '.join(f"{k} {v[0]}/{v[1]}" for k, v in gates.items()))
+    print(f"TOTAL: {passed}/{total} PASS · {time.time() - t0:.1f}s")
+    print('RESULT:', 'ALL PASS' if passed == total else f'{total - passed} FAILED')
+    return 0 if passed == total else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
