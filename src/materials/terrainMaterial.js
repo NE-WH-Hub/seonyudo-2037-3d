@@ -14,7 +14,6 @@ export function createTerrainPBRMaterial(textures) {
     vertexColors: true,
     roughness: 0.95,
     metalness: 0.0,
-    envMapIntensity: 0.55,
   });
   mat.userData.isTerrainPBR = true;
   mat.onBeforeCompile = (shader) => {
@@ -33,7 +32,7 @@ export function createTerrainPBRMaterial(textures) {
       vec3 syTh = texture2D(uTerrainHigh, vTerrainUv).rgb;
       vec3 syTcol = mix(syTp, syTm, smoothstep(0.28, 0.72, vTerrainTex));
       syTcol = mix(syTcol, syTh, smoothstep(1.28, 1.72, vTerrainTex));
-      diffuseColor.rgb = syTcol * 1.42;`,
+      diffuseColor.rgb = syTcol * 1.55;`,
     );
   };
   mat.customProgramCacheKey = () => 'sy-terrain-pbr-v1';

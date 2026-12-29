@@ -20,7 +20,7 @@ import time
 import urllib.request
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -78,10 +78,12 @@ def api_files(asset_id):
     return json.loads(http_get(f'https://api.polyhaven.com/files/{asset_id}'))
 
 
-def to_webp(data, max_px, quality, mode='RGB'):
+def to_webp(data, max_px, quality, mode='RGB', boost=1.0):
     im = Image.open(io.BytesIO(data)).convert(mode)
     if max(im.size) > max_px:
         im = im.resize((max_px, max_px), Image.LANCZOS)
+    if boost != 1.0:
+        im = ImageEnhance.Brightness(im).enhance(boost)
     buf = io.BytesIO()
     im.save(buf, 'WEBP', quality=quality, method=6)
     return buf.getvalue()
@@ -98,7 +100,7 @@ def fetch_textures(credits):
         for key, api_key, px, q in [('diff', 'Diffuse', diff_px, 82), ('nor', 'nor_gl', aux_px, 80), ('arm', 'arm', aux_px, 78)]:
             url = files[api_key]['1k']['jpg']['url']
             raw = http_get(url)
-            webp = to_webp(raw, px, q)
+            webp = to_webp(raw, px, q, 'RGB', 1.16 if key == 'diff' else 1.0)
             rel = f'assets/textures/{name}_{key}.webp'
             with open(os.path.join(ROOT, rel), 'wb') as f:
                 f.write(webp)
@@ -283,7 +285,7 @@ def fetch_models(credits):
                     rgba.save(buf, 'WEBP', quality=80, method=6)
                     data = buf.getvalue()
                 else:
-                    data = to_webp(raw, px, 80)
+                    data = to_webp(raw, px, 80, 'RGB', 1.08)
             elif 'nor' in uri:
                 data = to_webp(raw, px, 80)
             else:

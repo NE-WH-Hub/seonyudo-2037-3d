@@ -262,7 +262,7 @@ function layoutRocks(ex, trees, rand) {
   for (const p of ring) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1]; }
   const out = [];
   let tries = 0;
-  while (out.length < 16 && tries < 3000) {
+  while (out.length < 10 && tries < 3000) {
     tries++;
     const x = minX + rand() * (maxX - minX), z = minZ + rand() * (maxZ - minZ);
     const s = lsSample(x, z);

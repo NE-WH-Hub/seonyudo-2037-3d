@@ -6,25 +6,24 @@
 import * as THREE from 'three';
 
 function pbr(T, key, opt) {
-  const o = Object.assign({ color: '#ffffff', roughness: 1.0, metalness: 1.0, normalScale: 1.0, ao: 0.65, side: THREE.FrontSide, flatShading: false }, opt || {});
+  const o = Object.assign({ color: '#ffffff', roughness: 1.0, metalness: 1.0, normalScale: 1.0, side: THREE.FrontSide, flatShading: false }, opt || {});
   const set = T && T[key] && T[key].maps ? T[key].maps : null;
   if (!set || !set.diff || !set.nor || !set.arm) {
     return new THREE.MeshStandardMaterial({ color: o.color === '#ffffff' ? '#c9c6bf' : o.color, roughness: 0.88, metalness: 0.02, side: o.side, flatShading: o.flatShading });
   }
+  // 무광 표면은 반사 환경맵을 쓰지 않는다(전면 IBL 비용 절감) — 유리·금속·수면만 envMap.
   return new THREE.MeshStandardMaterial({
     color: o.color,
     map: set.diff, normalMap: set.nor,
-    roughnessMap: set.arm, metalnessMap: set.arm, aoMap: set.arm,
+    roughnessMap: set.arm, metalnessMap: set.arm,
     roughness: o.roughness, metalness: o.metalness,
     normalScale: new THREE.Vector2(o.normalScale, o.normalScale),
-    aoMapIntensity: o.ao,
     side: o.side, flatShading: o.flatShading,
-    envMapIntensity: o.envMapIntensity == null ? 0.75 : o.envMapIntensity,
   });
 }
 
 function flat(color, roughness, metalness, extra) {
-  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness: metalness || 0, envMapIntensity: 0.8 }, extra || {}));
+  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness: metalness || 0 }, extra || {}));
 }
 
 // 절차적 수면 노멀맵 (타일링 가능한 파형 노이즈) — 수영장/수반/수질정화원 공용
@@ -56,9 +55,10 @@ export function createWaterNormalTexture(size) {
   return tex;
 }
 
-export function createStage3Materials(textures) {
+export function createStage3Materials(textures, envTexture) {
   const waterNormalBase = createWaterNormalTexture(128);
   const waterTextures = [];
+  const env = envTexture || null;
   const poolWater = (opts) => {
     const o = Object.assign({ repeat: 3, color: '#3a6e75', opacity: 0.9 }, opts || {});
     const nrm = waterNormalBase.clone();
@@ -68,64 +68,64 @@ export function createStage3Materials(textures) {
     return new THREE.MeshStandardMaterial({
       color: o.color, roughness: 0.07, metalness: 0.45, transparent: true, opacity: o.opacity,
       normalMap: nrm, normalScale: new THREE.Vector2(0.55, 0.55),
-      envMapIntensity: 1.7, depthWrite: false,
+      envMap: env, envMapIntensity: 1.7, depthWrite: false,
     });
   };
 
   const M = {
     // 콘크리트 계열 (노출 콘크리트)
-    concrete: pbr(textures, 'concrete', { color: '#e2e0d9', ao: 0.7 }),
-    concretePale: pbr(textures, 'concrete', { color: '#f0efea', ao: 0.6 }),
-    concreteDark: pbr(textures, 'concrete', { color: '#a9a79f', ao: 0.75 }),
-    concreteBlue: pbr(textures, 'concrete', { color: '#cdd7db', ao: 0.65 }),   // 검문소 회백 콘크리트
-    concreteWarm: pbr(textures, 'concrete', { color: '#d6cdbd', ao: 0.7 }),
+    concrete: pbr(textures, 'concrete', { color: '#f2f0ea', normalScale: 0.9 }),
+    concretePale: pbr(textures, 'concrete', { color: '#fcfbf8', normalScale: 0.8 }),
+    concreteDark: pbr(textures, 'concrete', { color: '#c9c7c0', normalScale: 0.9 }),
+    concreteBlue: pbr(textures, 'concrete', { color: '#e3eaed', normalScale: 0.9 }),   // 검문소 회백 콘크리트
+    concreteWarm: pbr(textures, 'concrete', { color: '#efe9df', normalScale: 0.9 }),
     // 화강암
-    granite: pbr(textures, 'granite', { color: '#eceae4', ao: 0.55, normalScale: 0.8 }),
-    graniteDark: pbr(textures, 'granite', { color: '#b3b0a8', ao: 0.6, normalScale: 0.8 }),
+    granite: pbr(textures, 'granite', { color: '#f6f4ef', normalScale: 0.7 }),
+    graniteDark: pbr(textures, 'granite', { color: '#cfccc5', normalScale: 0.7 }),
     // 적벽돌
-    brick: pbr(textures, 'brick', { color: '#ffffff', ao: 0.75, normalScale: 1.1 }),
+    brick: pbr(textures, 'brick', { color: '#ffffff', normalScale: 1.1 }),
     // 코르텐 강판
-    corten: pbr(textures, 'corten', { color: '#f2e2d0', ao: 0.7, normalScale: 1.2, envMapIntensity: 0.9 }),
+    corten: pbr(textures, 'corten', { color: '#f8efe4', normalScale: 1.2 }),
     // 목재
-    wood: pbr(textures, 'wood', { color: '#e8d8bb', ao: 0.6 }),
-    woodDark: pbr(textures, 'wood', { color: '#9d8161', ao: 0.65 }),
-    woodWarm: pbr(textures, 'wood', { color: '#d9b483', ao: 0.6 }),
+    wood: pbr(textures, 'wood', { color: '#f2e5c9', normalScale: 0.9 }),
+    woodDark: pbr(textures, 'wood', { color: '#b59670', normalScale: 0.9 }),
+    woodWarm: pbr(textures, 'wood', { color: '#e8c896', normalScale: 0.9 }),
     // 아스팔트
-    asphalt: pbr(textures, 'asphalt', { color: '#b9bdc2', ao: 0.7 }),
-    asphaltBus: pbr(textures, 'asphalt', { color: '#7c9dc4', ao: 0.7 }),
+    asphalt: pbr(textures, 'asphalt', { color: '#c9ccd0', normalScale: 0.8 }),
+    asphaltBus: pbr(textures, 'asphalt', { color: '#93b4d8', normalScale: 0.8 }),
     // 토양
-    soil: pbr(textures, 'soil', { color: '#b8a48d', ao: 0.75 }),
+    soil: pbr(textures, 'soil', { color: '#cdbba3', normalScale: 0.9 }),
     // 지붕 기와 (콘크리트 텍스처 어두운 틴트)
-    roofTile: pbr(textures, 'concrete', { color: '#4a4f57', ao: 0.8, metalness: 0.04 }),
-    roofTileRidge: pbr(textures, 'concrete', { color: '#383c43', ao: 0.8, metalness: 0.04 }),
-    // 유리 · 금속 · PV
-    glassBlue: flat('#3f6f92', 0.12, 0.62, { transparent: true, opacity: 0.72, side: THREE.DoubleSide, envMapIntensity: 1.45 }),
-    glassBlueDark: flat('#26455e', 0.14, 0.68, { transparent: true, opacity: 0.82, side: THREE.DoubleSide, envMapIntensity: 1.4 }),
-    glassGreen: flat('#cfe9e2', 0.08, 0.22, { transparent: true, opacity: 0.34, side: THREE.DoubleSide, envMapIntensity: 1.6, depthWrite: false }),
-    pvPanel: flat('#0f1b2c', 0.2, 0.6, { envMapIntensity: 1.7 }),
-    pvBack: flat('#3a4048', 0.7, 0.3),
-    steelWhite: flat('#eef1f4', 0.32, 0.6),
-    steelSilver: flat('#c7d0d6', 0.28, 0.66),
-    steelDark: flat('#434a50', 0.45, 0.55),
-    steelBlue: flat('#2f5f8a', 0.4, 0.5),
+    roofTile: pbr(textures, 'concrete', { color: '#5e636b', normalScale: 0.8 }),
+    roofTileRidge: pbr(textures, 'concrete', { color: '#474b53', normalScale: 0.8 }),
+    // 유리 · 금속 · PV (envMap 반사)
+    glassBlue: flat('#5d8fb3', 0.12, 0.55, { transparent: true, opacity: 0.74, side: THREE.DoubleSide, envMap: env, envMapIntensity: 1.25 }),
+    glassBlueDark: flat('#3a6083', 0.14, 0.6, { transparent: true, opacity: 0.84, side: THREE.DoubleSide, envMap: env, envMapIntensity: 1.2 }),
+    glassGreen: flat('#d8efe9', 0.08, 0.2, { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, envMap: env, envMapIntensity: 1.3 }),
+    pvPanel: flat('#13233a', 0.2, 0.55, { envMap: env, envMapIntensity: 1.5 }),
+    pvBack: flat('#4a515a', 0.7, 0.3),
+    steelWhite: flat('#f3f5f7', 0.32, 0.55, { envMap: env, envMapIntensity: 0.9 }),
+    steelSilver: flat('#d2dae0', 0.28, 0.6, { envMap: env, envMapIntensity: 1.0 }),
+    steelDark: flat('#4c545b', 0.45, 0.5, { envMap: env, envMapIntensity: 0.8 }),
+    steelBlue: flat('#376d9c', 0.4, 0.5, { envMap: env, envMapIntensity: 0.9 }),
     // 식생 · 목재 기둥
-    trunk: pbr(textures, 'soil', { color: '#8a745d', ao: 0.8 }),
-    leafA: flat('#5f8a4c', 0.88, 0.0, { flatShading: true }),
-    leafB: flat('#7ca557', 0.88, 0.0, { flatShading: true }),
-    leafPine: flat('#47684a', 0.9, 0.0, { flatShading: true }),
-    leafWillow: flat('#8aa85e', 0.86, 0.0, { side: THREE.DoubleSide }),
-    leafIvy: flat('#4f7d43', 0.9, 0.0, { side: THREE.DoubleSide }),
-    leafReed: flat('#a3a86a', 0.88, 0.0, { side: THREE.DoubleSide }),
-    reedPlume: flat('#d9c9a0', 0.9, 0.0, { side: THREE.DoubleSide }),
+    trunk: pbr(textures, 'soil', { color: '#a08a72', normalScale: 0.8 }),
+    leafA: flat('#4b743c', 0.88, 0.0, { flatShading: true }),
+    leafB: flat('#628b46', 0.88, 0.0, { flatShading: true }),
+    leafPine: flat('#3e5c40', 0.9, 0.0, { flatShading: true }),
+    leafWillow: flat('#7a9353', 0.86, 0.0, { side: THREE.DoubleSide }),
+    leafIvy: flat('#467040', 0.9, 0.0, { side: THREE.DoubleSide }),
+    leafReed: flat('#9aa062', 0.88, 0.0, { side: THREE.DoubleSide }),
+    reedPlume: flat('#dccfa8', 0.9, 0.0, { side: THREE.DoubleSide }),
     // 소품
-    lampPole: flat('#3b4248', 0.5, 0.5),
+    lampPole: flat('#424a51', 0.5, 0.5, { envMap: env, envMapIntensity: 0.7 }),
     lampGlow: flat('#fff3d6', 0.35, 0.1, { emissive: new THREE.Color('#ffe9b8'), emissiveIntensity: 0.55 }),
-    signPost: flat('#4a5157', 0.5, 0.55),
-    benchWood: pbr(textures, 'wood', { color: '#b98a5f', ao: 0.6 }),
+    signPost: flat('#4f575e', 0.5, 0.55),
+    benchWood: pbr(textures, 'wood', { color: '#c49a6c' }),
     // 수반 수면
     poolWater: poolWater({ repeat: 2.5 }),
-    poolWaterLarge: poolWater({ repeat: 5, color: '#356069' }),
-    poolWaterShallow: poolWater({ repeat: 3, color: '#4b7b72', opacity: 0.82 }),
+    poolWaterLarge: poolWater({ repeat: 5, color: '#3f717a' }),
+    poolWaterShallow: poolWater({ repeat: 3, color: '#568a80', opacity: 0.82 }),
   };
 
   return {

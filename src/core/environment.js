@@ -27,7 +27,7 @@ const SKY_FRAG = /* glsl */`
     vec3 col = mix(uHorizon, uZenith, pow(max(h, 0.0), 0.52));
     col = mix(col, uGround, smoothstep(0.0, -0.22, h));
     float sd = max(dot(d, normalize(uSunDir)), 0.0);
-    col += uSunColor * (pow(sd, 2400.0) * 3.0 + pow(sd, 160.0) * 0.42 + pow(sd, 10.0) * 0.10);
+    col += uSunColor * (smoothstep(0.99955, 0.99992, sd) * 2.6 + pow(sd, 48.0) * 0.38);
     // 옅은 고층 구름 띠 (절차적)
     float band = sin(d.x * 7.0 + d.z * 4.0) * 0.5 + 0.5;
     float cloud = smoothstep(0.06, 0.22, h) * (1.0 - smoothstep(0.30, 0.62, h)) * smoothstep(0.55, 0.9, band) * 0.16;
@@ -41,8 +41,8 @@ const SKY_FRAG = /* glsl */`
 export function createEnvironment(scene, renderer) {
   const sunDir = new THREE.Vector3(-0.58, 0.70, 0.42).normalize();
   const uniforms = {
-    uZenith: { value: new THREE.Color('#5f97d0') },
-    uHorizon: { value: new THREE.Color('#d9e5ec') },
+    uZenith: { value: new THREE.Color('#6aa1d6') },
+    uHorizon: { value: new THREE.Color('#e4edf2') },
     uGround: { value: new THREE.Color('#a9b4b2') },
     uSunDir: { value: sunDir.clone() },
     uSunColor: { value: new THREE.Color('#fff0d2') },
@@ -76,29 +76,28 @@ export function createEnvironment(scene, renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const rt = pmrem.fromScene(envScene, 0.035);
     envTexture = rt.texture;
-    scene.environment = envTexture;
+    // scene.environment 전역 IBL 은 전면 소비가 커서 사용하지 않는다 — 반사가 필요한
+    // 유리·금속·PV·수면 재질에만 envMap 으로 직접 연결(pbrLibrary).
     pmrem.dispose();
   } catch (e) {
     if (window.__SY_ERRORS) window.__SY_ERRORS.push('environment: ' + (e && e.message ? e.message : e));
   }
 
   // FogExp2 — 근경 대기감 / 광역 시야는 맑게
-  const fogColor = new THREE.Color('#cfdde6');
+  const fogColor = new THREE.Color('#d6e3eb');
   const fog = new THREE.FogExp2(fogColor.getHex(), 0.00011);
   scene.fog = fog;
-  scene.background = new THREE.Color('#cfdde6');
+  scene.background = new THREE.Color('#d6e3eb');
 
-  // Lights
-  const hemi = new THREE.HemisphereLight('#c4dcf2', '#8f8a76', 0.62);
+  // Lights (태양 + 하늘/지면 반구 + 약한 앰비언트 — 그림자 맵은 비활성)
+  const hemi = new THREE.HemisphereLight('#d2e4f5', '#9a947e', 1.05);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff1da', 2.35);
+  const sun = new THREE.DirectionalLight('#fff1da', 2.55);
   sun.position.copy(sunDir).multiplyScalar(900);
   sun.target.position.set(40, 0, 20);
   scene.add(sun, sun.target);
-  const fill = new THREE.DirectionalLight('#bcd2e8', 0.45);
-  fill.position.set(520, 380, -640);
-  scene.add(fill);
-  const ambient = new THREE.AmbientLight('#ffffff', 0.08);
+  const fill = null;
+  const ambient = new THREE.AmbientLight('#ffffff', 0.18);
   scene.add(ambient);
 
   return {

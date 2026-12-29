@@ -4,7 +4,7 @@
 
 export const STAGE3_LICENSE = 'CC0 1.0 Universal (Poly Haven — https://polyhaven.com/license)';
 // 에셋 캐시 무효화 태그 (에셋 재생성 시 갱신)
-export const STAGE3_ASSET_VERSION = '2026-12-30-s3.3';
+export const STAGE3_ASSET_VERSION = '2026-12-30-s3.4';
 
 export const STAGE3_TEXTURE_SETS = Object.freeze({
   concrete: {

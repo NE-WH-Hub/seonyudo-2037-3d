@@ -416,8 +416,8 @@ JSON.stringify(out);
         LS['reedCount'] >= 80 and reeds_ok,
         f"{LS['reedCount']}클러스터 · groundY {LS['ranges']['reedGroundY']}")
     veg_ok = all(s['groundY'] >= 0.7 and abs(s['y'] - s['groundY']) < 1e-6 for s in LS['shrubs']) and all(r['groundY'] >= 0.7 for r in LS['rocks'])
-    chk('B5', 'CC0 .glb 관목·고사리 80점 + 바위 16점 — 지반 착지(매립) · 인스턴싱 배치',
-        LS['shrubCount'] >= 60 and LS['rockCount'] >= 12 and veg_ok,
+    chk('B5', 'CC0 .glb 관목·고사리 62점 + 바위 10점 — 지반 착지(매립) · 인스턴싱 배치',
+        LS['shrubCount'] >= 50 and LS['rockCount'] >= 8 and veg_ok,
         f"관목 {LS['shrubCount']} · 바위 {LS['rockCount']}")
     planters_ok = LS['obsPlanterCount'] == 3 and all(abs(p['y'] - p['deckY']) < 1e-6 and abs(p['deckY'] - 17.0) < 1e-6 for p in LS['obsPlanters'])
     chk('B5', '전망대 데크 북쪽 절반 원형 수목 플랜터 3기 — 데크 상면(y 17.00)에 정확히 착지',

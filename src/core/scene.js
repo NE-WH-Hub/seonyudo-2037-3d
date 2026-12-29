@@ -40,7 +40,7 @@ export const CAMERA_PRESETS = [
   { id: 'observatory', label: '전망대·하강로', position: [-118, 74, -42], target: [-196, 15, -98], fov: 42 },
   { id: 'yanghwa', label: '양화대교·포켓', position: [298, 168, 300], target: [243, 12, 140], fov: 40 },
   // ── 3단계 건물·조경 검수 프리셋 ──
-  { id: 's3top', label: 'S3 전체 탑다운', position: [40, 960, 70], target: [40, 0, 8], fov: 38 },
+  { id: 's3top', label: 'S3 전체 탑다운', position: [24, 780, 64], target: [24, 0, 6], fov: 38 },
   { id: 's3story', label: '이야기관·녹색기둥', position: [172, 64, 96], target: [80, 15.5, 29], fov: 42 },
   { id: 's3purify', label: '수질정화원·온실', position: [266, 88, 156], target: [182, 14.5, 86], fov: 42 },
   { id: 's3checkpoint', label: '검문소·양화대교', position: [226, 30, 199], target: [257.5, 21.5, 171], fov: 46 },
@@ -90,11 +90,16 @@ export async function boot() {
 export function createApp({ canvas, hudRoot, groundsUrl }) {
   // ── Renderer ────────────────────────────────────────────────────────────
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  let qualityScale = 1.0;
+  const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.5);
+  const applyPixelRatio = () => {
+    renderer.setPixelRatio(basePixelRatio() * qualityScale);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+  };
+  applyPixelRatio();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.12;
   // 그림자 맵은 2 km 월드에서 texel 간섭(대형 삼각형 아티팩트)이 생겨 비활성화 —
   // 부감·단면의 입체감은 방향광 법선 셰이딩과 등고선으로 살린다.
   renderer.shadowMap.enabled = false;
@@ -150,7 +155,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       const assets = await loadStage3Assets(renderer, window.location.href);
       stage3.assets = assets.stats;
       (assets.stats.errors || []).forEach((e) => window.__SY_ERRORS.push('assets: ' + e));
-      const matLib = createStage3Materials(assets.textures);
+      const matLib = createStage3Materials(assets.textures, env.envTexture);
       stage3.matLib = matLib;
       const M = matLib.M;
 
@@ -499,8 +504,25 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   // ── Loop ────────────────────────────────────────────────────────────────
   const clock = new THREE.Clock();
   let frames = 0;
+  let lastFrameAt = performance.now();
+  let frameEma = 16;
+  let perfCheck = performance.now() + 2600;
   function animate(now) {
     requestAnimationFrame(animate);
+    // 적응형 해상도 — EMA 프레임 시간이 무거우면 내부 렌더 해상도를 단계적으로 낮춘다
+    const frameDt = now - lastFrameAt;
+    lastFrameAt = now;
+    if (frameDt > 0 && frameDt < 4000) frameEma = frameEma * 0.8 + frameDt * 0.2;
+    if (now > perfCheck) {
+      perfCheck = now + 1800;
+      if (frameEma > 46 && qualityScale > 0.5) {
+        qualityScale = Math.max(0.5, qualityScale * 0.8);
+        applyPixelRatio();
+      } else if (frameEma < 24 && qualityScale < 1) {
+        qualityScale = Math.min(1, qualityScale * 1.1);
+        applyPixelRatio();
+      }
+    }
     const t = clock.getElapsedTime();
     river.userData.update(t);
     if (stage3.matLib) stage3.matLib.update(t);
@@ -532,8 +554,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    applyPixelRatio();
   });
 
   return {
