@@ -278,7 +278,23 @@ export function buildAdaptiveGround(def, opts) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colZone.slice(), 3));
   geometry.setIndex(tris.flat());
-  geometry.computeVertexNormals();
+  // 표면 법선은 높이장의 중심차분 기울기로 직접 계산 — 삼각망 배열에 따른 음영 줄무늬를 없앤다
+  const normals = new Float32Array(n * 3);
+  const nEps = 1.5;
+  for (let i = 0; i < n; i++) {
+    if (profile === 'park') { normals[i * 3 + 1] = 1; continue; }
+    const x = vx[i], z = vz[i];
+    const hxp = getHeightFromField(profile, fieldFn(x + nEps, z));
+    const hxm = getHeightFromField(profile, fieldFn(x - nEps, z));
+    const hzp = getHeightFromField(profile, fieldFn(x, z + nEps));
+    const hzm = getHeightFromField(profile, fieldFn(x, z - nEps));
+    const nx = -(hxp - hxm) / (2 * nEps);
+    const nz = -(hzp - hzm) / (2 * nEps);
+    const ny = 1.0;
+    const L = Math.hypot(nx, ny, nz);
+    normals[i * 3] = nx / L; normals[i * 3 + 1] = ny / L; normals[i * 3 + 2] = nz / L;
+  }
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.computeBoundingSphere();
 
   let minY = Infinity, maxY = -Infinity;
