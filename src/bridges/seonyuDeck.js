@@ -11,9 +11,9 @@ import {
   addRailing, addTimberRailing, yawForDir,
 } from './bridgeKit.js';
 
-export function buildSeonyuDeck() {
+export function buildSeonyuDeck(matLib) {
   const L = buildObservatoryLayout();
-  const M = createMaterials();
+  const M = createMaterials(matLib);
   const group = new THREE.Group();
   group.name = 'bridges-seonyu-deck';
 

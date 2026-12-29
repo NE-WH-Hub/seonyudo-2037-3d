@@ -17,7 +17,25 @@ export function yawForDir(dir) {
   return Math.atan2(-dir[1], dir[0]);
 }
 
-export function createMaterials() {
+export function createMaterials(lib) {
+  // 3단계: PBR 재질 라이브러리(M)가 주입되면 CC0 텍스처 재질로 교체(형상·치수는 그대로)
+  if (lib && lib.M) {
+    const M = lib.M;
+    const paint = (color) => new THREE.MeshStandardMaterial({
+      color, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    return {
+      concrete: M.concretePale, concreteDark: M.concreteDark, concreteCap: M.concretePale,
+      whiteSteel: M.steelWhite, silver: M.steelSilver, steelGrey: M.steelDark,
+      asphalt: M.asphalt, asphaltBus: M.asphaltBus, sidewalk: M.granite, shoulder: M.concreteDark,
+      urethane: new THREE.MeshStandardMaterial({ color: '#c57d67', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide }),
+      wood: M.woodDark, woodDark: M.woodDark, woodDeck: M.wood,
+      paintWhite: paint('#f5f5f1'), paintBlue: paint('#1f5fbf'), paintYellow: paint('#e0b13a'),
+      pathPale: M.granite,
+      darkRubber: new THREE.MeshStandardMaterial({ color: '#3d3f42', roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide }),
+    };
+  }
   const std = (color, roughness = 0.86, metalness = 0.02, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide, ...extra });
   return {
@@ -132,16 +150,22 @@ export class CylBatch {
 export function stripMesh(edgeA, edgeB, yA, yB, material, name) {
   const n = edgeA.length;
   const pos = new Float32Array(n * 2 * 3);
+  const uvs = new Float32Array(n * 2 * 2);
   const idx = [];
+  let cum = 0;
   for (let i = 0; i < n; i++) {
     const ya = Array.isArray(yA) ? yA[i] : yA;
     const yb = Array.isArray(yB) ? yB[i] : yB;
+    if (i > 0) cum += Math.hypot(edgeA[i][0] - edgeA[i - 1][0], edgeA[i][1] - edgeA[i - 1][1]);
+    const w = Math.hypot(edgeB[i][0] - edgeA[i][0], edgeB[i][1] - edgeA[i][1]);
     pos[(2 * i) * 3] = edgeA[i][0];
     pos[(2 * i) * 3 + 1] = ya;
     pos[(2 * i) * 3 + 2] = edgeA[i][1];
     pos[(2 * i + 1) * 3] = edgeB[i][0];
     pos[(2 * i + 1) * 3 + 1] = yb;
     pos[(2 * i + 1) * 3 + 2] = edgeB[i][1];
+    uvs[(2 * i) * 2] = cum / 3.2; uvs[(2 * i) * 2 + 1] = 0;
+    uvs[(2 * i + 1) * 2] = cum / 3.2; uvs[(2 * i + 1) * 2 + 1] = w / 3.2;
     if (i < n - 1) {
       const a = 2 * i, b = 2 * i + 1, c = 2 * (i + 1), d = 2 * (i + 1) + 1;
       idx.push(a, b, d, a, d, c);
@@ -149,6 +173,7 @@ export function stripMesh(edgeA, edgeB, yA, yB, material, name) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
@@ -184,8 +209,20 @@ export function solidRibbonMesh(edgeA, edgeB, yA, yB, thickness, material, name)
   // end caps
   idx.push(AT(0), AB(0), BB(0), AT(0), BB(0), BT(0));
   idx.push(AT(n - 1), BT(n - 1), BB(n - 1), AT(n - 1), BB(n - 1), AB(n - 1));
+  // UV — 상단 A/B 정점 기준 호장(3 m 타일) × 폭
+  const uvs = new Array(4 * n * 2).fill(0);
+  let cum = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) cum += Math.hypot(edgeA[i][0] - edgeA[i - 1][0], edgeA[i][1] - edgeA[i - 1][1]);
+    const w = Math.hypot(edgeB[i][0] - edgeA[i][0], edgeB[i][1] - edgeA[i][1]);
+    uvs[(i) * 2] = cum / 3.2; uvs[(i) * 2 + 1] = 0;
+    uvs[(n + i) * 2] = cum / 3.2; uvs[(n + i) * 2 + 1] = w / 3.2;
+    uvs[(2 * n + i) * 2] = cum / 3.2; uvs[(2 * n + i) * 2 + 1] = 0;
+    uvs[(3 * n + i) * 2] = cum / 3.2; uvs[(3 * n + i) * 2 + 1] = w / 3.2;
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);

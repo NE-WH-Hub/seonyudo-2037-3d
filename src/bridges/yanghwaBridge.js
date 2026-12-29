@@ -90,9 +90,9 @@ function drapeRibbon(points, width, yOffset, material, name, step = 2.0) {
   return g;
 }
 
-export function buildYanghwaBridge() {
+export function buildYanghwaBridge(matLib) {
   const L = buildYanghwaLayout();
-  const M = createMaterials();
+  const M = createMaterials(matLib);
   const group = new THREE.Group();
   group.name = 'bridges-yanghwa';
 

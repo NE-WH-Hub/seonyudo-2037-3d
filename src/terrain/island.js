@@ -20,7 +20,7 @@ export const ISLAND_PALETTE = Object.freeze({
   clay: { walkway: '#f2ede2', slope: '#d6cebc', plateau: '#e4ded1', skirt: '#c6c0b3' },
 });
 
-export function buildIsland(groundDef) {
+export function buildIsland(groundDef, textures) {
   const group = new THREE.Group();
   group.name = 'ground-A-seonyudo';
   const fieldFn = (x, z) => getFieldAt(x, z, groundDef.id);
@@ -30,7 +30,7 @@ export function buildIsland(groundDef) {
     fieldFn, heightFn,
     colors: { zone: ISLAND_PALETTE.zone, clay: ISLAND_PALETTE.clay },
   });
-  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial());
+  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial(textures));
   top.name = 'A_top_seonyudo';
   top.castShadow = true;
   top.receiveShadow = true;

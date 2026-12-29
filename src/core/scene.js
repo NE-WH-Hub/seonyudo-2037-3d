@@ -22,6 +22,12 @@ import { buildSeonyugyo } from '../bridges/seonyugyo.js';
 import { buildSeonyuDeck } from '../bridges/seonyuDeck.js';
 import { buildYanghwaBridge } from '../bridges/yanghwaBridge.js';
 import { buildBridgeSummary } from '../bridges/bridgeGeometry.js';
+import { loadStage3Assets } from '../assets/assetLoader.js';
+import { createStage3Materials } from '../materials/pbrLibrary.js';
+import { createEnvironment } from './environment.js';
+import { createSurfaceMaterial } from '../terrain/terrainCore.js';
+import { buildBuildings, buildBuildingsLayout, buildBuildingsSummary } from '../buildings/index.js';
+import { buildLandscape } from '../landscape/index.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -33,6 +39,12 @@ export const CAMERA_PRESETS = [
   { id: 'seonyugyo', label: '선유교 아치', position: [-392, 28, -78], target: [-274, 8.5, -3], fov: 40 },
   { id: 'observatory', label: '전망대·하강로', position: [-118, 74, -42], target: [-196, 15, -98], fov: 42 },
   { id: 'yanghwa', label: '양화대교·포켓', position: [298, 168, 300], target: [243, 12, 140], fov: 40 },
+  // ── 3단계 건물·조경 검수 프리셋 ──
+  { id: 's3top', label: 'S3 전체 탑다운', position: [40, 960, 70], target: [40, 0, 8], fov: 38 },
+  { id: 's3story', label: '이야기관·녹색기둥', position: [172, 64, 96], target: [80, 15.5, 29], fov: 42 },
+  { id: 's3purify', label: '수질정화원·온실', position: [266, 88, 156], target: [182, 14.5, 86], fov: 42 },
+  { id: 's3checkpoint', label: '검문소·양화대교', position: [226, 30, 199], target: [257.5, 21.5, 171], fov: 46 },
+  { id: 's3hero', label: 'S3 히어로(선유교·전망대)', position: [-372, 58, 96], target: [-228, 12, -72], fov: 44 },
 ];
 
 const DEFAULT_TOGGLES = { grid: true, contours: true, markers: true, zoneColor: true };
@@ -71,6 +83,7 @@ export async function boot() {
   configureGrounds(groundsData);
   const app = createApp({ canvas, hudRoot, groundsUrl: groundsUrl.href });
   window.__SY_APP = app;
+  await app.initStage3();
   return app;
 }
 
@@ -87,9 +100,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
-  const SKY = new THREE.Color('#e9eef2');
-  scene.background = SKY;
-  scene.fog = new THREE.FogExp2(SKY, 0.000075);
+  // 3단계 대기·조명: 절차적 스카이돔 + PMREM 환경맵 + 태양/반구광 + 거리 안개
+  const env = createEnvironment(scene, renderer);
 
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1.0, 9000);
   camera.position.fromArray(CAMERA_PRESETS.find((p) => p.id === 'iso').position);
@@ -106,19 +118,6 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   controls.panSpeed = 0.9;
   controls.update();
 
-  // ── Lights ──────────────────────────────────────────────────────────────
-  const hemi = new THREE.HemisphereLight('#ffffff', '#b8b1a2', 0.82);
-  hemi.position.set(0, 600, 0);
-  scene.add(hemi);
-
-  const sun = new THREE.DirectionalLight('#fff3df', 2.5);
-  sun.position.set(-700, 620, 320);
-  sun.target.position.set(0, 0, 0);
-  sun.castShadow = false;
-  scene.add(sun, sun.target);
-
-  scene.add(new THREE.AmbientLight('#ffffff', 0.10));
-
   // ── Terrain (지반 A · B · B′ · C) ────────────────────────────────────────
   const defs = getAllGroundDefs();
   const terrain = new THREE.Group();
@@ -133,12 +132,74 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   const river = buildRiver();
   scene.add(river);
 
-  // ── Bridges (2단계: 선유교 · 전망대·하강로 · 양화대교) ─────────────────────
+  // ── Bridges (2단계: 선유교 · 전망대·하강로 · 양화대교) — 3단계 PBR 재질로 initStage3 에서 마운트 ──
   const bridges = new THREE.Group();
   bridges.name = 'bridges-stage2';
-  bridges.add(buildSeonyugyo(), buildSeonyuDeck(), buildYanghwaBridge());
   scene.add(bridges);
-  window.__SY_BRIDGES = buildBridgeSummary();
+
+  // ── 3단계 상태 ────────────────────────────────────────────────────────────
+  const stage3 = {
+    ready: false, assets: null, matLib: null,
+    buildings: null, landscape: null, buildingsLayout: null,
+    buildingsSummary: null, landscapeSummary: null,
+    counts: { buildings: 0, landscapeMeshes: 0, pvModules: 0, pillars: 0 },
+  };
+
+  async function initStage3() {
+    try {
+      const assets = await loadStage3Assets(renderer, window.location.href);
+      stage3.assets = assets.stats;
+      (assets.stats.errors || []).forEach((e) => window.__SY_ERRORS.push('assets: ' + e));
+      const matLib = createStage3Materials(assets.textures);
+      stage3.matLib = matLib;
+      const M = matLib.M;
+
+      // 지반 표면 재질 → CC0 PBR 텍스처 블렌딩 재질로 교체 (기하·정점색 계약 유지)
+      const terrainMat = createSurfaceMaterial(assets.textures);
+      for (const m of groundMeshes) { m.material = terrainMat; }
+      applyColorMode();
+
+      // 2단계 교량·전망대 → CC0 PBR 재질 업그레이드 마운트
+      bridges.add(buildSeonyugyo(matLib), buildSeonyuDeck(matLib), buildYanghwaBridge(matLib));
+      window.__SY_BRIDGES = buildBridgeSummary();
+
+      // 3단계 건물·정원 + 조경·식생
+      const L = buildBuildingsLayout();
+      stage3.buildingsLayout = L;
+      const b = buildBuildings(M, L);
+      stage3.buildings = b;
+      stage3.buildingsSummary = b.summary;
+      scene.add(b.group);
+
+      const land = buildLandscape(L, assets.models, M);
+      stage3.landscape = land;
+      stage3.landscapeSummary = land.summary;
+      scene.add(land.group);
+
+      stage3.counts = {
+        buildings: b.group.children.length,
+        landscapeGroups: land.group.children.length,
+        pvModules: L.storyHall.pvCount,
+        pillars: L.greenPillars.columnCount,
+        trees: land.summary.treeCount,
+        willows: land.summary.willowCount,
+        reeds: land.summary.reedCount,
+        shrubs: land.summary.shrubCount,
+        benches: land.summary.benchCount,
+      };
+      stage3.ready = true;
+      window.__SY_STAGE3 = {
+        ready: true,
+        assets: assets.stats,
+        buildings: b.summary,
+        landscape: land.summary,
+        counts: stage3.counts,
+      };
+    } catch (e) {
+      window.__SY_ERRORS.push('stage3: ' + (e && e.message ? e.message : e));
+      stage3.error = String(e && e.message ? e.message : e);
+    }
+  }
 
   // ── Guides ──────────────────────────────────────────────────────────────
   const contours = createContours(defs);
@@ -341,8 +402,31 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     const skirts = skirtMeshes.map((m) => ({
       id: m.userData.groundId, triangles: m.userData.triangles,
     }));
+    let s3Tri = 0, s3Meshes = 0, s3Inst = 0;
+    if (stage3.buildings) {
+      stage3.buildings.group.traverse((o) => {
+        if (o.isMesh) {
+          s3Meshes++;
+          if (o.isInstancedMesh) s3Inst += o.count;
+          const g = o.geometry;
+          const tri = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          s3Tri += tri * (o.isInstancedMesh ? o.count : 1);
+        }
+      });
+    }
+    if (stage3.landscape) {
+      stage3.landscape.group.traverse((o) => {
+        if (o.isMesh) {
+          s3Meshes++;
+          if (o.isInstancedMesh) s3Inst += o.count;
+          const g = o.geometry;
+          const tri = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          s3Tri += tri * (o.isInstancedMesh ? o.count : 1);
+        }
+      });
+    }
     return {
-      version: 'v2-stage2-bridges',
+      version: 'v2-stage3-buildings',
       ready: true,
       groundsUrl,
       datum: {
@@ -361,12 +445,28 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       },
       grounds,
       skirts,
-      bridges: {
+      bridges: window.__SY_BRIDGES ? {
         mounted: bridges.children.length,
         seonyugyo: window.__SY_BRIDGES.seonyugyo,
         observatory: window.__SY_BRIDGES.observatory,
         yanghwa: window.__SY_BRIDGES.yanghwa,
+      } : { mounted: bridges.children.length },
+      stage3: {
+        ready: stage3.ready,
+        error: stage3.error || null,
+        assetStats: stage3.assets,
+        pbrTextureSets: stage3.assets ? stage3.assets.textureSets : 0,
+        pbrTextureFiles: stage3.assets ? stage3.assets.textureFiles : 0,
+        glbModels: stage3.assets ? stage3.assets.glbModels : 0,
+        modelTriangles: stage3.assets ? stage3.assets.modelTriangles : 0,
+        buildings: stage3.counts.buildings || 0,
+        landscapeGroups: stage3.counts.landscapeGroups || 0,
+        stage3Meshes: s3Meshes,
+        stage3Instances: s3Inst,
+        stage3Triangles: Math.round(s3Tri),
+        counts: stage3.counts,
       },
+      errorsList: (window.__SY_ERRORS || []).slice(),
       guides: {
         grid: state.grid,
         contours: contours.visible,
@@ -403,6 +503,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
     river.userData.update(t);
+    if (stage3.matLib) stage3.matLib.update(t);
+    env.update(camera, controls.target);
 
     if (camTween) {
       const k = Math.min(1, (now - camTween.t0) / camTween.dur);
@@ -435,8 +537,9 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   });
 
   return {
-    scene, camera, renderer, controls,
-    setPreset, toggle, describePoint, applyHash,
+    scene, camera, renderer, controls, env,
+    setPreset, toggle, describePoint, applyHash, initStage3,
+    get stage3() { return stage3; },
     get frames() { return frames; },
   };
 }

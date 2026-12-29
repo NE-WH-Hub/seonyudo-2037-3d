@@ -27,7 +27,7 @@ export const NORTH_PALETTE = Object.freeze({
   },
 });
 
-export function buildNorthBank(groundDef) {
+export function buildNorthBank(groundDef, textures) {
   const group = new THREE.Group();
   group.name = 'ground-C-north-bank';
   const fieldFn = (x, z) => getFieldAt(x, z, groundDef.id);
@@ -37,7 +37,7 @@ export function buildNorthBank(groundDef) {
     fieldFn, heightFn,
     colors: { zone: NORTH_PALETTE.zone, clay: NORTH_PALETTE.clay },
   });
-  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial());
+  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial(textures));
   top.name = 'C_top_north_bank';
   top.castShadow = true;
   top.receiveShadow = true;

@@ -1,0 +1,440 @@
+{
+ "generator": "scripts/fetch_stage3_assets.py",
+ "license": "CC0 1.0 Universal (Poly Haven — https://polyhaven.com/license)",
+ "note": "100% CC0 / 퍼블릭 도메인 · 외부 CDN 핫링크 없이 저장소 내부 번들",
+ "total_bytes": 6981740,
+ "total_mb": 6.66,
+ "assets": [
+  {
+   "id": "concrete_wall_006",
+   "kind": "texture-set",
+   "name": "concrete",
+   "source": "https://polyhaven.com/a/concrete_wall_006",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/concrete_diff.webp",
+     "bytes": 125030,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/concrete_nor.webp",
+     "bytes": 303564,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/concrete_arm.webp",
+     "bytes": 130084,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "red_brick_03",
+   "kind": "texture-set",
+   "name": "brick",
+   "source": "https://polyhaven.com/a/red_brick_03",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/brick_diff.webp",
+     "bytes": 291316,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/brick_nor.webp",
+     "bytes": 201992,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/brick_arm.webp",
+     "bytes": 59488,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "rust_coarse_01",
+   "kind": "texture-set",
+   "name": "corten",
+   "source": "https://polyhaven.com/a/rust_coarse_01",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/corten_diff.webp",
+     "bytes": 167846,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/corten_nor.webp",
+     "bytes": 68814,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/corten_arm.webp",
+     "bytes": 73700,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "weathered_planks",
+   "kind": "texture-set",
+   "name": "wood",
+   "source": "https://polyhaven.com/a/weathered_planks",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/wood_diff.webp",
+     "bytes": 65794,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/wood_nor.webp",
+     "bytes": 45180,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/wood_arm.webp",
+     "bytes": 23018,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "asphalt_02",
+   "kind": "texture-set",
+   "name": "asphalt",
+   "source": "https://polyhaven.com/a/asphalt_02",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/asphalt_diff.webp",
+     "bytes": 382402,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/asphalt_nor.webp",
+     "bytes": 327196,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/asphalt_arm.webp",
+     "bytes": 192238,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "aerial_grass_rock",
+   "kind": "texture-set",
+   "name": "grass",
+   "source": "https://polyhaven.com/a/aerial_grass_rock",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/grass_diff.webp",
+     "bytes": 203776,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/grass_nor.webp",
+     "bytes": 205524,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/grass_arm.webp",
+     "bytes": 101402,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "forrest_ground_01",
+   "kind": "texture-set",
+   "name": "soil",
+   "source": "https://polyhaven.com/a/forrest_ground_01",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/soil_diff.webp",
+     "bytes": 309252,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/soil_nor.webp",
+     "bytes": 417594,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/soil_arm.webp",
+     "bytes": 172584,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "granite_tile",
+   "kind": "texture-set",
+   "name": "granite",
+   "source": "https://polyhaven.com/a/granite_tile",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "diff": {
+     "path": "assets/textures/granite_diff.webp",
+     "bytes": 109618,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_diff_1k.jpg"
+    },
+    "nor": {
+     "path": "assets/textures/granite_nor.webp",
+     "bytes": 14138,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_nor_gl_1k.jpg"
+    },
+    "arm": {
+     "path": "assets/textures/granite_arm.webp",
+     "bytes": 29714,
+     "px": 1024,
+     "from": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_arm_1k.jpg"
+    }
+   }
+  },
+  {
+   "id": "painted_wooden_bench",
+   "kind": "glb-model",
+   "name": "bench",
+   "source": "https://polyhaven.com/a/painted_wooden_bench",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "bench": {
+     "path": "assets/models/bench.glb",
+     "bytes": 76416,
+     "px": 512,
+     "alpha": false
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_nor_gl_1k.jpg",
+     "bytes": 21026
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_diff_1k.jpg",
+     "bytes": 14912
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_arm_1k.jpg",
+     "bytes": 13350
+    }
+   ]
+  },
+  {
+   "id": "planter_box_01",
+   "kind": "glb-model",
+   "name": "planter",
+   "source": "https://polyhaven.com/a/planter_box_01",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "planter": {
+     "path": "assets/models/planter.glb",
+     "bytes": 332428,
+     "px": 512,
+     "alpha": false
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_box_01/planter_box_01_nor_gl_1k.jpg",
+     "bytes": 26488
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_box_01/planter_box_01_diff_1k.jpg",
+     "bytes": 24720
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/planter_box_01/planter_box_01_arm_1k.jpg",
+     "bytes": 28976
+    }
+   ]
+  },
+  {
+   "id": "rock_07",
+   "kind": "glb-model",
+   "name": "rock",
+   "source": "https://polyhaven.com/a/rock_07",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "rock": {
+     "path": "assets/models/rock.glb",
+     "bytes": 545720,
+     "px": 512,
+     "alpha": false
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_07/rock_07_nor_gl_1k.jpg",
+     "bytes": 38022
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_07/rock_07_diff_1k.jpg",
+     "bytes": 29136
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_07/rock_07_arm_1k.jpg",
+     "bytes": 7808
+    }
+   ]
+  },
+  {
+   "id": "shrub_02",
+   "kind": "glb-model",
+   "name": "shrub_a",
+   "source": "https://polyhaven.com/a/shrub_02",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "shrub_a": {
+     "path": "assets/models/shrub_a.glb",
+     "bytes": 844976,
+     "px": 512,
+     "alpha": true
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_nor_gl_1k.jpg",
+     "bytes": 24522
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_diff_1k.jpg",
+     "bytes": 49588
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_arm_1k.jpg",
+     "bytes": 7326
+    }
+   ]
+  },
+  {
+   "id": "shrub_03",
+   "kind": "glb-model",
+   "name": "shrub_b",
+   "source": "https://polyhaven.com/a/shrub_03",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "shrub_b": {
+     "path": "assets/models/shrub_b.glb",
+     "bytes": 338952,
+     "px": 512,
+     "alpha": true
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_nor_gl_1k.jpg",
+     "bytes": 28928
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_diff_1k.jpg",
+     "bytes": 53208
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_arm_1k.jpg",
+     "bytes": 13826
+    }
+   ]
+  },
+  {
+   "id": "fern_02",
+   "kind": "glb-model",
+   "name": "fern",
+   "source": "https://polyhaven.com/a/fern_02",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "fern": {
+     "path": "assets/models/fern.glb",
+     "bytes": 274208,
+     "px": 512,
+     "alpha": true
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+     "bytes": 14952
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+     "bytes": 65066
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+     "bytes": 13984
+    }
+   ]
+  },
+  {
+   "id": "outdoor_table_chair_set_01",
+   "kind": "glb-model",
+   "name": "picnic_set",
+   "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+   "license": "CC0 1.0 (Poly Haven License)",
+   "files": {
+    "picnic_set": {
+     "path": "assets/models/picnic_set.glb",
+     "bytes": 547776,
+     "px": 512,
+     "alpha": false
+    }
+   },
+   "source_images": [
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg",
+     "bytes": 1472
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_diff_1k.jpg",
+     "bytes": 19250
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_arm_1k.jpg",
+     "bytes": 23310
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_nor_gl_1k.jpg",
+     "bytes": 1750
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_diff_1k.jpg",
+     "bytes": 18266
+    },
+    {
+     "from": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_arm_1k.jpg",
+     "bytes": 22966
+    }
+   ]
+  }
+ ]
+}

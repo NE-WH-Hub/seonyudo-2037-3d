@@ -25,9 +25,9 @@ function offsetPolyline(pts, lat) {
   return out;
 }
 
-export function buildSeonyugyo() {
+export function buildSeonyugyo(matLib) {
   const L = buildSeonyugyoLayout();
-  const M = createMaterials();
+  const M = createMaterials(matLib);
   const group = new THREE.Group();
   group.name = 'bridges-seonyugyo';
 

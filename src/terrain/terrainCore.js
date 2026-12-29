@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { RIVER_BED_Y } from '../config/datum.js';
+import { createTerrainPBRMaterial } from '../materials/terrainMaterial.js';
 import {
   getProfileSpec, getBandIndex, pointInPolygon, getHeightFromField,
 } from './heightQuery.js';
@@ -263,6 +264,10 @@ export function buildAdaptiveGround(def, opts) {
   const positions = new Float32Array(n * 3);
   const colZone = new Float32Array(n * 3);
   const colClay = new Float32Array(n * 3);
+  const uvArr = new Float32Array(n * 2);
+  const aTexArr = new Float32Array(n);
+  const TEX_BY_PROFILE = { island: [0, 1, 2], park: [0, 2], city: [1, 2], north_bank: [0, 1, 1, 2] };
+  const texMap = TEX_BY_PROFILE[profile] || [2, 2, 2, 2];
   const cZone = spec.bands.map((b) => new THREE.Color(colors.zone[b] || '#cccccc'));
   const cClay = spec.bands.map((b) => new THREE.Color(colors.clay[b] || '#e0dbcf'));
   for (let i = 0; i < n; i++) {
@@ -272,11 +277,15 @@ export function buildAdaptiveGround(def, opts) {
     const cz = cZone[vi[i]], cc = cClay[vi[i]];
     colZone[i * 3] = cz.r; colZone[i * 3 + 1] = cz.g; colZone[i * 3 + 2] = cz.b;
     colClay[i * 3] = cc.r; colClay[i * 3 + 1] = cc.g; colClay[i * 3 + 2] = cc.b;
+    uvArr[i * 2] = vx[i] / 6.0; uvArr[i * 2 + 1] = vz[i] / 6.0;
+    aTexArr[i] = texMap[vi[i]] == null ? 2 : texMap[vi[i]];
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colZone.slice(), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  geometry.setAttribute('aTex', new THREE.BufferAttribute(aTexArr, 1));
   geometry.setIndex(tris.flat());
   // 표면 법선은 높이장의 중심차분 기울기로 직접 계산 — 삼각망 배열에 따른 음영 줄무늬를 없앤다
   const normals = new Float32Array(n * 3);
@@ -366,7 +375,11 @@ export function buildSkirt(def, heightFn) {
   return { geometry, triangles: positions.length / 9 };
 }
 
-export function createSurfaceMaterial() {
+export function createSurfaceMaterial(textures) {
+  if (textures) {
+    const pbr = createTerrainPBRMaterial(textures);
+    if (pbr) return pbr;
+  }
   return new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.94,

@@ -107,6 +107,62 @@ export const ANCHORS = Object.freeze({
     "timeGarden": { "name": "시간의정원/수생식물원", "center": [13.0, -4.6], "size": [41.0, 41.4] },
     "waterPurificationGarden": { "name": "수질정화원", "center": [187.2, 76.6], "size": [26.0, 43.5] }
   },
+  "stage3": {
+    "storyHall": {
+      "groundEL": 16.20, "midEL": 18.00, "roofEL": 19.70,
+      "apron": { "u0": -32.0, "u1": 32.0, "v0": -11.5, "v1": 22.0, "thickness": 0.35, "topOffset": 0.08 },
+      "plinth": { "marginU": 0.6, "marginV": 0.6, "embed": 0.45 },
+      "pv": { "rows": 4, "cols": 18, "moduleU": 1.9, "moduleV": 1.05, "tiltDeg": 22.0, "rowV": [-4.35, -1.45, 1.45, 4.35], "colU0": -23.4, "colStep": 2.75, "lift": 0.55 },
+      "louver": { "u": 21.5, "v": 0.0, "size": [4.2, 1.35, 4.6] },
+      "cortenWalls": [
+        { "id": "cortenWest", "v": 11.2, "u": 0.0, "length": 14.0, "height": 3.3, "tiltDeg": 12.0, "thickness": 0.18, "embed": 0.6 },
+        { "id": "cortenEast", "v": 16.8, "u": 0.0, "length": 14.0, "height": 3.3, "tiltDeg": 12.0, "thickness": 0.18, "embed": 0.6 }
+      ]
+    },
+    "greenPillars": {
+      "rows": 6, "cols": 6, "spacing": 5.0, "height": 5.25, "columnSize": 0.72,
+      "pavingThickness": 0.50, "pavingOffset": 0.06, "embed": 0.5,
+      "beamWidth": 0.52, "beamDepth": 0.6, "beamOverhang": 1.25,
+      "basins": [ { "u": -5.0, "v": -5.0 }, { "u": 5.0, "v": -5.0 }, { "u": -5.0, "v": 5.0 }, { "u": 5.0, "v": 5.0 } ],
+      "planters": [ { "u": 0.0, "v": -5.0 }, { "u": 0.0, "v": 5.0 }, { "u": -5.0, "v": 0.0 }, { "u": 5.0, "v": 0.0 } ],
+      "featureSize": 3.7, "basinWaterOffset": 0.34
+    },
+    "seonyujeong": {
+      "podiumSize": [15.0, 15.0], "podiumTopOffset": 0.10, "podiumEmbed": 0.8,
+      "colU": [-5.4, -1.8, 1.8, 5.4], "colV": [-4.2, 0.0, 4.2],
+      "columnRadius": 0.22, "columnHeight": 2.8,
+      "eaveOverU": 1.5, "eaveOverV": 1.4, "roofRise": 2.45, "ridgeHalf": 1.1,
+      "ceilingDrop": 0.23
+    },
+    "managementOffice": {
+      "size": [26.0, 16.0], "rot": 0.0, "floor1EL": 16.40, "roofEL": 20.20, "coreEL": 23.29,
+      "coreSize": [8.0, 6.0], "embed": 0.45, "parapet": 0.38, "slabT": 0.32, "floorOffset": 0.10
+    },
+    "cafeteria": {
+      "size": [24.0, 15.0], "floorEL": 11.30, "wallH": 4.0, "embed": 0.5,
+      "roofOverhang": 1.3, "slabT": 0.38
+    },
+    "greenhouses": {
+      "size": [8.0, 22.0], "floorOffset": 0.12, "eaveH": 3.0, "ridgeH": 4.7,
+      "postSpacing": 3.0, "postSize": 0.13, "embed": 0.5
+    },
+    "timeGarden": {
+      "curbH": 0.55, "curbT": 0.45, "embed": 0.7, "waterOffset": 0.30, "crossU": [-6.2, 6.2], "crossV": [-6.4, 6.4],
+      "basinDepthNominal": 5.0, "walkwayWidth": 1.4
+    },
+    "waterPurification": {
+      "curbH": 0.55, "curbT": 0.45, "embed": 0.7, "waterOffset": 0.06,
+      "splitU": 0.0, "splitV": 0.0, "basinDepthNominal": 5.0, "walkwayWidth": 1.6
+    },
+    "checkpoint": {
+      "floor1YOffset": 0.0, "bodyTopOffset": 10.6, "floor3EL": 24.50, "doorWidth": 4.6, "doorHeight": 2.05,
+      "roofSlabT": 0.34, "canopyDepth": 2.4, "canopyWidth": 6.4, "canopyT": 0.18, "canopyAboveDoor": 0.19,
+      "towerV": [11.2, 17.0], "towerTopY": 26.35, "windowBands": [[1.65, 2.75], [5.70, 6.80]]
+    },
+    "restroom": { "center": [-30.0, 30.0], "size": [9.0, 6.0], "rot": 0.25, "height": 3.1, "embed": 0.45 },
+    "birdHide": { "shoreA": [294.7, 116.1], "shoreB": [218.9, 17.6], "shoreT": 0.0305, "deckSize": [11.0, 5.5], "deckOffset": 2.5, "deckOffsetFromGround": 0.0, "pileRows": 3, "pileCols": 2, "embed": 0.5 },
+    "circularBasins": { "radius": 3.0, "wallT": 0.36, "wallH": 0.85, "embed": 0.6, "waterOffset": 0.45, "offsets": [ { "along": 10.5, "lat": -4.6 }, { "along": 15.5, "lat": 4.2 }, { "along": 21.0, "lat": -3.6 } ] }
+  },
   "southCityBuildings": [
     { "name": "남측 도심 건물 1", "center": [-326.7, 377.8], "height": 7.0 },
     { "name": "남측 도심 건물 2", "center": [-320.7, 412.4], "height": 7.0 },

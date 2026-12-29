@@ -28,14 +28,14 @@ export const CITY_PALETTE = Object.freeze({
   clay: { embankment: '#d6cebc', city: '#e4ded1', skirt: '#c6c0b3' },
 });
 
-function makeGroundMesh(groundDef, palette, label) {
+function makeGroundMesh(groundDef, palette, label, textures) {
   const fieldFn = (x, z) => getFieldAt(x, z, groundDef.id);
   const heightFn = (x, z) => getHeightInZone(x, z, groundDef.id);
   const surface = buildAdaptiveGround(groundDef, {
     fieldFn, heightFn,
     colors: { zone: palette.zone, clay: palette.clay },
   });
-  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial());
+  const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial(textures));
   top.name = `${groundDef.code}_top_${groundDef.profile}`;
   top.castShadow = true;
   top.receiveShadow = true;
@@ -59,7 +59,7 @@ function makeGroundMesh(groundDef, palette, label) {
   return { top, skirtMesh, stats: surface.stats };
 }
 
-export function buildSouthBank(groundDefs) {
+export function buildSouthBank(groundDefs, textures) {
   const group = new THREE.Group();
   group.name = 'ground-B-B2-south-bank';
   const surfaces = [], skirts = [], stats = [];
@@ -68,12 +68,12 @@ export function buildSouthBank(groundDefs) {
   const city = groundDefs.find((g) => g.profile === 'city');
   if (!park || !city) throw new Error('southBank: park/city 지반 정의가 필요합니다');
 
-  const p = makeGroundMesh(park, PARK_PALETTE, '양화한강공원 둔치');
+  const p = makeGroundMesh(park, PARK_PALETTE, '양화한강공원 둔치', textures);
   p.top.name = 'B_top_yanghwa_park';
   group.add(p.top, p.skirtMesh);
   surfaces.push(p.top); skirts.push(p.skirtMesh); stats.push(p.stats);
 
-  const c = makeGroundMesh(city, CITY_PALETTE, '남측 도심 지반 (설계)');
+  const c = makeGroundMesh(city, CITY_PALETTE, '남측 도심 지반 (설계)', textures);
   group.add(c.top, c.skirtMesh);
   surfaces.push(c.top); skirts.push(c.skirtMesh); stats.push(c.stats);
 

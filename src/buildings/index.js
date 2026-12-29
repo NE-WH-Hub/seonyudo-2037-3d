@@ -1,0 +1,41 @@
+// 선유도 v2 — 3단계 건물·정원 오케스트레이터
+// · 이야기관 · 녹색기둥의 정원 · 선유정 · 관리사무소 · 수도양화검문소
+// · 시간의 정원 · 수질정화원 + 유리 온실 2동 · 카페테리아 나루 · 화장실
+// · 원형공간 4개 · 원형 수조 3기 · 조류관찰대
+
+import * as THREE from 'three';
+import { buildBuildingsLayout, buildBuildingsSummary } from './buildingLayout.js';
+import { mergeStatic } from './buildKit.js';
+import { buildStoryHall } from './storyHall.js';
+import { buildGreenPillarGarden } from './greenPillarGarden.js';
+import { buildSeonyujeong } from './seonyujeong.js';
+import { buildManagementOffice } from './managementOffice.js';
+import { buildCheckpoint } from './checkpoint.js';
+import { buildTimeGarden, buildWaterPurification, buildGreenhouses } from './waterGardens.js';
+import {
+  buildCafeteria, buildRestroom, buildCircularSpaces, buildCircularBasins, buildBirdHide,
+} from './supportFacilities.js';
+
+export function buildBuildings(M, layout) {
+  const L = layout || buildBuildingsLayout();
+  const group = new THREE.Group();
+  group.name = 'buildings-stage3';
+  group.add(buildStoryHall(L.storyHall, M));
+  group.add(buildGreenPillarGarden(L.greenPillars, M));
+  group.add(buildSeonyujeong(L.seonyujeong, M));
+  group.add(buildManagementOffice(L.managementOffice, M));
+  group.add(buildCheckpoint(L.checkpoint, M));
+  group.add(buildTimeGarden(L.timeGarden, M));
+  group.add(buildWaterPurification(L.waterPurification, M));
+  group.add(buildGreenhouses(L.waterPurification, M));
+  group.add(buildCafeteria(L.cafeteria, M));
+  group.add(buildRestroom(L.restroom, M));
+  group.add(buildCircularSpaces(L.circularSpaces, M));
+  group.add(buildCircularBasins(L.circularBasins, M));
+  group.add(buildBirdHide(L.birdHide, M));
+  // 재질별 정적 메시 병합 — 드로우콜 최소화 (InstancedMesh 는 유지)
+  for (const child of group.children.slice()) mergeStatic(child);
+  return { group, layout: L, summary: buildBuildingsSummary() };
+}
+
+export { buildBuildingsLayout, buildBuildingsSummary };

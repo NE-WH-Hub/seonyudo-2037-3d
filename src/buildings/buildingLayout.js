@@ -1,0 +1,674 @@
+// 선유도 v2 — 3단계 건물·정원 순수 기하 레이아웃 (Three.js 의존 0)
+// · 모든 건물·기둥·온실·검문소·수조의 좌표/표고/착지 기준의 단일 계산원.
+// · Three 빌더(src/buildings/*.js)와 검증 스크립트(scripts/verify_stage3_buildings.py)가
+//   이 모듈을 그대로 실행한다.
+// · 앵커는 anchors.js (island.* · checkpoint · stage3.*), 높이는 datum.yFromEL()만 사용.
+// · 착지 규칙: 육지 → baseY = getGroundHeight(x,z) − 0.5 이하, 수중 → RIVER_BED_Y.
+
+import { yFromEL, DESIGN_EL, OBSERVATORY_DECK_EL, RIVER_BED_Y, WATER_Y } from '../config/datum.js';
+import { ANCHORS } from '../config/anchors.js';
+import { getGroundHeight, getZoneAt, getFieldAt, ZONE_RIVER } from '../terrain/heightQuery.js';
+import { buildYanghwaLayout, buildObservatoryLayout, vNorm, vRight, vAdd, vScale } from '../bridges/bridgeGeometry.js';
+
+const BL_EPS = 1e-6;
+const BL_R2D = 180 / Math.PI;
+
+function blFrame(center, rot) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return {
+    center, rot, cos: c, sin: s,
+    uv: (u, v) => [center[0] + u * c + v * s, center[1] - u * s + v * c],
+  };
+}
+
+function blSample(x, z) {
+  const zone = getZoneAt(x, z);
+  if (zone === ZONE_RIVER) {
+    return { x, z, zone, inRiver: true, groundY: WATER_Y, field: 0, baseRefY: RIVER_BED_Y };
+  }
+  const g = getGroundHeight(x, z);
+  return { x, z, zone, inRiver: false, groundY: g, field: getFieldAt(x, z, zone), baseRefY: g };
+}
+
+function blRectInfo(frame, w, l) {
+  const corners = [
+    frame.uv(-w / 2, -l / 2), frame.uv(w / 2, -l / 2),
+    frame.uv(w / 2, l / 2), frame.uv(-w / 2, l / 2),
+  ].map((p) => blSample(p[0], p[1]));
+  const center = blSample(frame.center[0], frame.center[1]);
+  const gs = corners.map((c) => c.groundY);
+  return {
+    center, corners,
+    groundCenterY: center.groundY,
+    minCornerGroundY: Math.min.apply(null, gs),
+    maxCornerGroundY: Math.max.apply(null, gs),
+    allZoneA: center.zone === 'A_seonyudo' && corners.every((c) => c.zone === 'A_seonyudo'),
+    allPlateau: center.field >= 34.6 && corners.every((c) => c.field >= 34.6 - 1e-6),
+  };
+}
+
+function blBaseY(corners, center, embed) {
+  let minRef = center.inRiver ? center.baseRefY : center.groundY;
+  for (const c of corners) {
+    const ref = c.inRiver ? c.baseRefY : c.groundY;
+    if (ref < minRef) minRef = ref;
+  }
+  return minRef - embed;
+}
+
+// ── 1. 선유도이야기관 (52×15 · rot 1.014 rad = −58.1° 회전 규약) ────────────────
+export function layoutStoryHall() {
+  const A = ANCHORS.island.storyHall, S = ANCHORS.stage3.storyHall;
+  const frame = blFrame(A.center.slice(), A.rot);
+  const W = A.size[0], D = A.size[1];
+  const rect = blRectInfo(frame, W, D);
+  const groundY = yFromEL(S.groundEL);       // EL +16.20
+  const midY = yFromEL(S.midEL);             // EL +18.00
+  const roofY = yFromEL(S.roofEL);           // EL +19.70
+  const baseY = blBaseY(rect.corners, rect.center, S.plinth.embed);
+  const apronTopY = Math.max(rect.maxCornerGroundY, rect.groundCenterY) + S.apron.topOffset;
+  const apronBaseY = apronTopY - S.apron.thickness;
+  const apronCorners = [
+    frame.uv(S.apron.u0, S.apron.v0), frame.uv(S.apron.u1, S.apron.v0),
+    frame.uv(S.apron.u1, S.apron.v1), frame.uv(S.apron.u0, S.apron.v1),
+  ].map((p) => blSample(p[0], p[1]));
+
+  // PV 모듈 72개 (4행 × 18열) — 경사 22°, 로컬 +v(동남) 방향
+  const pv = [];
+  const tilt = S.pv.tiltDeg / BL_R2D;
+  for (let r = 0; r < S.pv.rows; r++) {
+    for (let c = 0; c < S.pv.cols; c++) {
+      const u = S.pv.colU0 + c * S.pv.colStep;
+      const v = S.pv.rowV[r];
+      const p = frame.uv(u, v);
+      pv.push({
+        id: `pv_${r}_${c}`, row: r, col: c, u, v,
+        x: p[0], z: p[1], y: roofY + S.pv.lift, tilt,
+        w: S.pv.moduleU, h: S.pv.moduleV,
+      });
+    }
+  }
+
+  // 동측 앞마당 녹슨 코르텐 강판 경사벽 2면 — 하단 매립
+  const corten = S.cortenWalls.map((w) => {
+    const t = w.tiltDeg / BL_R2D;
+    const hHalf = w.height / 2;
+    const bottomU = w.u, bottomV = w.v;
+    const bottomY = rect.groundCenterY - w.embed;
+    const centerU = bottomU, centerV = bottomV + hHalf * Math.sin(t);
+    const centerY = bottomY + hHalf * Math.cos(t);
+    const topY = bottomY + w.height * Math.cos(t);
+    const topV = bottomV + w.height * Math.sin(t);
+    const bp = frame.uv(centerU, centerV);
+    return {
+      id: w.id, u: centerU, v: centerV, x: bp[0], z: bp[1], y: centerY,
+      length: w.length, height: w.height, thickness: w.thickness, tilt: t,
+      bottomY, bottomV, topY, topV,
+      baseGroundY: rect.groundCenterY, embedded: bottomY <= rect.groundCenterY - w.embed + BL_EPS,
+      bottomEdgeWorld: frame.uv(w.u, w.v), topEdgeWorld: frame.uv(w.u, topV),
+    };
+  });
+
+  return {
+    id: 'storyHall', center: A.center.slice(), rot: A.rot, size: [W, D], frame,
+    groundEL: S.groundEL, midEL: S.midEL, roofEL: S.roofEL,
+    groundY, midY, roofY, baseY,
+    heightToRoof: roofY - groundY,
+    rect, apron: {
+      u0: S.apron.u0, u1: S.apron.u1, v0: S.apron.v0, v1: S.apron.v1,
+      topY: apronTopY, baseY: apronBaseY, thickness: S.apron.thickness,
+      corners: apronCorners, allZoneA: apronCorners.every((c) => c.zone === 'A_seonyudo'),
+      embedded: apronBaseY <= rect.groundCenterY - 0.25 + BL_EPS,
+    },
+    plinth: { marginU: S.plinth.marginU, marginV: S.plinth.marginV, baseY, topY: groundY, embedded: baseY <= rect.minCornerGroundY - 0.4 + BL_EPS },
+    pv, pvCount: pv.length,
+    louver: Object.assign({}, S.louver, { x: frame.uv(S.louver.u, S.louver.v)[0], z: frame.uv(S.louver.u, S.louver.v)[1], y: roofY + S.louver.size[1] / 2 }),
+    corten, cortenCount: corten.length,
+  };
+}
+
+// ── 2. 녹색기둥의 정원 (32×30 · 6×6 기둥 36개 · 높이 5.25) ───────────────────
+export function layoutGreenPillars() {
+  const A = ANCHORS.island.greenPillarGarden, S = ANCHORS.stage3.greenPillars;
+  const frame = blFrame(A.center.slice(), A.rot);
+  const rect = blRectInfo(frame, A.size[0], A.size[1]);
+  const groundY = rect.groundCenterY;
+  const pavingTopY = groundY + S.pavingOffset;
+  const pavingBaseY = pavingTopY - S.pavingThickness;
+  const columns = [];
+  const half = (S.cols - 1) / 2;
+  for (let r = 0; r < S.rows; r++) {
+    for (let c = 0; c < S.cols; c++) {
+      const u = (c - half) * S.spacing;
+      const v = (r - half) * S.spacing;
+      const p = frame.uv(u, v);
+      const s = blSample(p[0], p[1]);
+      columns.push({
+        id: `gp_${r}_${c}`, row: r, col: c, u, v, x: p[0], z: p[1],
+        groundY: s.groundY, baseY: s.groundY - S.embed, topY: s.groundY + S.height,
+        height: S.height, size: S.columnSize,
+        embedded: s.groundY - S.embed <= s.groundY - S.embed + BL_EPS,
+      });
+    }
+  }
+  const frameSpan = (S.cols - 1) * S.spacing + S.beamOverhang * 2;
+  const basins = (S.basins || []).map((b, i) => {
+    const p = frame.uv(b.u, b.v);
+    const s = blSample(p[0], p[1]);
+    return {
+      id: `gpBasin_${i}`, u: b.u, v: b.v, x: p[0], z: p[1],
+      size: S.featureSize, wallTopY: s.groundY + 0.46, baseY: s.groundY - 0.45,
+      waterY: s.groundY + S.basinWaterOffset, groundY: s.groundY,
+    };
+  });
+  const planters = (S.planters || []).map((b, i) => {
+    const p = frame.uv(b.u, b.v);
+    const s = blSample(p[0], p[1]);
+    return {
+      id: `gpPlanter_${i}`, u: b.u, v: b.v, x: p[0], z: p[1],
+      size: S.featureSize, wallTopY: s.groundY + 0.42, baseY: s.groundY - 0.45,
+      soilY: s.groundY + 0.34, groundY: s.groundY,
+    };
+  });
+  return {
+    id: 'greenPillarGarden', center: A.center.slice(), rot: A.rot, size: A.size.slice(), frame,
+    groundY, pavingTopY, pavingBaseY, pavingEmbedded: pavingBaseY <= groundY - 0.4 + BL_EPS,
+    height: S.height, spacing: S.spacing, rows: S.rows, cols: S.cols,
+    columns, columnCount: columns.length,
+    frameSpan, beamTopY: groundY + S.height, beamBottomY: groundY + S.height - S.beamDepth,
+    basins, planters, rect,
+    allColumnsEmbedded: columns.every((c) => c.baseY <= c.groundY - S.embed + BL_EPS && c.topY > c.groundY),
+  };
+}
+
+// ── 3. 선유정 (전통 정자 · 화강암 기단 + 12 목조 기둥 + 기와지붕) ──────────────
+export function layoutSeonyujeong() {
+  const A = ANCHORS.island.seonyujeong, S = ANCHORS.stage3.seonyujeong;
+  const frame = blFrame(A.center.slice(), A.rot);
+  const rect = blRectInfo(frame, A.size[0], A.size[1]);
+  const groundY = rect.groundCenterY;
+  const podiumW = S.podiumSize[0], podiumD = S.podiumSize[1];
+  const podiumRect = blRectInfo(frame, podiumW, podiumD);
+  const podiumTopY = groundY + S.podiumTopOffset;
+  const podiumBaseY = podiumRect.minCornerGroundY - S.podiumEmbed;
+  const columns = [];
+  for (let i = 0; i < S.colU.length; i++) {
+    for (let j = 0; j < S.colV.length; j++) {
+      const u = S.colU[i], v = S.colV[j];
+      const p = frame.uv(u, v);
+      columns.push({
+        id: `sj_col_${i}_${j}`, u, v, x: p[0], z: p[1],
+        baseY: podiumTopY, topY: podiumTopY + S.columnHeight, radius: S.columnRadius,
+      });
+    }
+  }
+  const eaveY = podiumTopY + S.columnHeight + 0.12;
+  const ridgeY = eaveY + S.roofRise;
+  const eaveHalfU = S.colU[S.colU.length - 1] + S.columnRadius + S.eaveOverU;
+  const eaveHalfV = S.colV[S.colV.length - 1] + S.columnRadius + S.eaveOverV;
+  return {
+    id: 'seonyujeong', center: A.center.slice(), rot: A.rot, size: A.size.slice(), frame,
+    groundY, podiumW, podiumD, podiumTopY, podiumBaseY,
+    podiumMinGroundY: podiumRect.minCornerGroundY,
+    podiumEmbedded: podiumBaseY <= podiumRect.minCornerGroundY - S.podiumEmbed + BL_EPS,
+    podiumTopAboveGround: podiumTopY - podiumRect.maxCornerGroundY,
+    columns, columnCount: columns.length,
+    columnHeight: S.columnHeight, eaveY, ridgeY, eaveHalfU, eaveHalfV, ridgeHalf: S.ridgeHalf,
+    roofRise: S.roofRise, rect, podiumRect,
+  };
+}
+
+// ── 4. 관리사무소 (적벽돌 · 1F EL 16.40 → 지붕 20.20 → 중앙 코어 23.29) ───────
+export function layoutManagementOffice() {
+  const A = ANCHORS.island.visitorCenter, S = ANCHORS.stage3.managementOffice;
+  const frame = blFrame(A.center.slice(), S.rot);
+  const rect = blRectInfo(frame, S.size[0], S.size[1]);
+  const groundY = rect.groundCenterY;
+  const floor1Y = yFromEL(S.floor1EL);     // 13.90
+  const roofY = yFromEL(S.roofEL);         // 17.70
+  const coreTopY = yFromEL(S.coreEL);      // 20.79
+  const baseY = Math.min(floor1Y - 0.10, rect.minCornerGroundY - S.embed);
+  const slabBottomY = roofY - S.slabT;
+  return {
+    id: 'managementOffice', center: A.center.slice(), rot: S.rot, size: S.size.slice(), frame,
+    groundY, floor1EL: S.floor1EL, roofEL: S.roofEL, coreEL: S.coreEL,
+    floor1Y, roofY, coreTopY, slabBottomY, baseY,
+    wallTopY: slabBottomY, parapetTopY: roofY + S.parapet,
+    coreSize: S.coreSize, coreRect: blRectInfo(frame, S.coreSize[0], S.coreSize[1]),
+    rect, embedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+    allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
+    coreTopWorld: (() => { const p = frame.uv(0, 0); return [p[0], coreTopY, p[1]]; })(),
+  };
+}
+
+// ── 5. 수도양화검문소 (8.4×34.4 · 3층 · 3F = 양화대교 진입 데크 y 22.00 직결) ──
+export function layoutCheckpoint() {
+  const CP = ANCHORS.checkpoint, S = ANCHORS.stage3.checkpoint;
+  const yb = buildYanghwaLayout();
+  const plate = yb.checkpointPlate;
+  const acc = yb.cpAccess;
+  const frame = blFrame(CP.center.slice(), CP.rot);
+  const W = CP.size[0], D = CP.size[1];
+  const rect = blRectInfo(frame, W, D);
+  const plateTopY = plate.topY;                       // 13.92
+  const bodyTopY = plateTopY + S.bodyTopOffset;       // 24.52
+  const roofBottomY = bodyTopY - S.roofSlabT;         // 24.18
+  const floor1Y = plateTopY;
+  // 2F = 1F 와 3F 의 중간 (3F 는 데크 y 로 고정)
+  const floor3Y = yFromEL(S.floor3EL);                // 22.00
+  const floor2Y = floor1Y + (floor3Y - floor1Y) * 0.5;
+  const doorTopY = floor3Y + S.doorHeight;
+  const canopyY = doorTopY + S.canopyAboveDoor + S.canopyT / 2;
+  // 3F 출입문은 대교 진입 데크(건물 가까운 면 = 로컬 u = −W/2) 정면
+  const doorCenterV = 0.0;
+  const doorThresholdY = floor3Y;
+  const stepToBridge = doorThresholdY - acc.y;
+  // 진입 데크 착지점 (건물 가까운 면 중심)
+  const doorPoint = frame.uv(-W / 2, doorCenterV);
+  const accLandingPoint = yb.east.at((acc.s0 + acc.s1) / 2, acc.latOut);
+  const doorToLandingDist = Math.hypot(doorPoint[0] - accLandingPoint[0], doorPoint[1] - accLandingPoint[1]);
+  const accDir = yb.east.dirAt((acc.s0 + acc.s1) / 2);
+  return {
+    id: 'checkpoint', center: CP.center.slice(), rot: CP.rot, size: [W, D], frame,
+    plateTopY, plateBaseY: plate.baseY, plateEmbedded: plate.embedded,
+    bodyTopY, roofBottomY, floor1Y, floor2Y, floor3Y, floorEL3: S.floor3EL,
+    height: bodyTopY - plateTopY,
+    door: {
+      v: doorCenterV, width: S.doorWidth, height: S.doorHeight,
+      v0: doorCenterV - S.doorWidth / 2, v1: doorCenterV + S.doorWidth / 2,
+      bottomY: doorThresholdY, topY: doorTopY,
+      thresholdY: doorThresholdY, stepToBridge,
+      faceU: -W / 2, point: doorPoint,
+    },
+    canopy: {
+      u0: -W / 2 - S.canopyDepth, u1: -W / 2 + 0.1, v0: -S.canopyWidth / 2, v1: S.canopyWidth / 2,
+      y: canopyY, thickness: S.canopyT,
+    },
+    access: { y: acc.y, latOut: acc.latOut, s0: acc.s0, s1: acc.s1, landingCenter: accLandingPoint, dir: accDir },
+    doorToLandingDist, stepToBridgeAbs: Math.abs(stepToBridge),
+    clearHeight3F: roofBottomY - floor3Y,
+    tower: { v0: S.towerV[0], v1: S.towerV[1], topY: S.towerTopY },
+    parapetTopY: bodyTopY + 0.45,
+    rect, embeddedOnPlate: plateTopY <= plate.topY + BL_EPS,
+    plateAllZoneA: plate.zone === 'A_seonyudo',
+    windowBands: S.windowBands.map((b) => ({ y0: floor1Y + b[0], y1: floor1Y + b[1] })),
+  };
+}
+
+// ── 6. 시간의 정원 & 수생식물원 (41×41.4 · 격벽 수반 + 수면) ─────────────────
+export function layoutTimeGarden() {
+  const A = ANCHORS.island.timeGarden, S = ANCHORS.stage3.timeGarden;
+  const frame = blFrame(A.center.slice(), 0);
+  const W = A.size[0], D = A.size[1];
+  const rect = blRectInfo(frame, W, D);
+  const groundY = rect.groundCenterY;                  // 13.80
+  const topY = groundY + S.curbH;
+  const baseY = rect.minCornerGroundY - S.embed;
+  const waterY = groundY + S.waterOffset;
+  // 격벽: 외곽 테두리(두께 curbT) + 내부 십자 격벽 (u=crossU, v=crossV)
+  const walls = [];
+  const t = S.curbT;
+  const hu = W / 2, hv = D / 2;
+  walls.push({ id: 'per_u0', a: [-hu, -hv], b: [-hu, hv], kind: 'perimeter' });
+  walls.push({ id: 'per_u1', a: [hu, -hv], b: [hu, hv], kind: 'perimeter' });
+  walls.push({ id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter' });
+  walls.push({ id: 'per_v1', a: [-hu, hv], b: [hu, hv], kind: 'perimeter' });
+  for (let i = 0; i < S.crossU.length; i++) walls.push({ id: `cross_u${i}`, a: [S.crossU[i], -hv + t], b: [S.crossU[i], hv - t], kind: 'cross' });
+  for (let i = 0; i < S.crossV.length; i++) walls.push({ id: `cross_v${i}`, a: [-hu + t, S.crossV[i]], b: [hu - t, S.crossV[i]], kind: 'cross' });
+  const wallList = walls.map((w) => {
+    // 격벽을 8 m 간격으로 샘플링해 각 지점 지반 높이 확인
+    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    const n = Math.max(2, Math.ceil(L / 8));
+    let minG = Infinity;
+    for (let k = 0; k <= n; k++) {
+      const f = k / n;
+      const u = w.a[0] + (w.b[0] - w.a[0]) * f, v = w.a[1] + (w.b[1] - w.a[1]) * f;
+      const p = frame.uv(u, v);
+      const s = blSample(p[0], p[1]);
+      if (s.groundY < minG) minG = s.groundY;
+    }
+    return {
+      id: w.id, kind: w.kind, a: w.a.slice(), b: w.b.slice(),
+      length: L, thickness: t, topY, minGroundY: minG, baseY: minG - S.embed,
+      embedded: minG - S.embed <= minG + BL_EPS,
+    };
+  });
+  return {
+    id: 'timeGarden', center: A.center.slice(), rot: 0, size: [W, D], frame,
+    groundY, topY, baseY, waterY, curbH: S.curbH, curbT: S.curbT,
+    basinDepthNominal: S.basinDepthNominal, rect,
+    walls: wallList, wallCount: wallList.length,
+    allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
+    waterAboveGround: waterY > groundY + BL_EPS,
+    waterBelowCurb: waterY < topY,
+    baseEmbedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+  };
+}
+
+// ── 7. 수질정화원 (26×43.5 → 2분할 수반) + 유리 온실 2동 ─────────────────────
+export function layoutWaterPurification() {
+  const A = ANCHORS.island.waterPurificationGarden, S = ANCHORS.stage3.waterPurification;
+  const frame = blFrame(A.center.slice(), 0);
+  const W = A.size[0], D = A.size[1];
+  const rect = blRectInfo(frame, W, D);
+  const groundY = rect.groundCenterY;
+  const topY = groundY + S.curbH;
+  const waterY = groundY + S.waterOffset;
+  const t = S.curbT;
+  const hu = W / 2, hv = D / 2;
+  const wallsSpec = [
+    { id: 'per_u0', a: [-hu, -hv], b: [-hu, hv], kind: 'perimeter' },
+    { id: 'per_u1', a: [hu, -hv], b: [hu, hv], kind: 'perimeter' },
+    { id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter' },
+    { id: 'per_v1', a: [-hu, hv], b: [hu, hv], kind: 'perimeter' },
+    { id: 'split_u', a: [S.splitU, -hv + t], b: [S.splitU, hv - t], kind: 'cross' },
+    { id: 'split_v', a: [-hu + t, S.splitV], b: [hu - t, S.splitV], kind: 'cross' },
+  ];
+  const walls = wallsSpec.map((w) => {
+    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    const n = Math.max(2, Math.ceil(L / 8));
+    let minG = Infinity;
+    for (let k = 0; k <= n; k++) {
+      const f = k / n;
+      const p = frame.uv(w.a[0] + (w.b[0] - w.a[0]) * f, w.a[1] + (w.b[1] - w.a[1]) * f);
+      const s = blSample(p[0], p[1]);
+      if (s.groundY < minG) minG = s.groundY;
+    }
+    return {
+      id: w.id, kind: w.kind, a: w.a.slice(), b: w.b.slice(), length: L, thickness: t,
+      topY, minGroundY: minG, baseY: minG - S.embed,
+    };
+  });
+
+  // 유리 온실 2동 — anchors.island.greenhouses (centers 2 · rot 1.009 · size [9, 24])
+  const GH = ANCHORS.island.greenhouses, GS = ANCHORS.stage3.greenhouses;
+  const greenhouses = GH.centers.map((c, gi) => {
+    const fr = blFrame(c.slice(), GH.rot);
+    const r = blRectInfo(fr, GS.size[0], GS.size[1]);
+    const baseY = Math.min(r.minCornerGroundY, r.groundCenterY) - GS.embed;
+    const floorY = r.groundCenterY + GS.floorOffset;
+    const eaveY = floorY + GS.eaveH;
+    const ridgeY = floorY + GS.ridgeH;
+    const posts = [];
+    const nu = 2; const nv = Math.max(2, Math.round(GS.size[1] / GS.postSpacing));
+    for (let iu = 0; iu <= nu; iu++) {
+      for (let iv = 0; iv <= nv; iv++) {
+        const u = -GS.size[0] / 2 + (GS.size[0] * iu) / nu;
+        const v = -GS.size[1] / 2 + (GS.size[1] * iv) / nv;
+        const p = fr.uv(u, v);
+        const s = blSample(p[0], p[1]);
+        posts.push({ id: `gh${gi}_post_${iu}_${iv}`, u, v, x: p[0], z: p[1], groundY: s.groundY, baseY: s.groundY - GS.embed, topY: eaveY, inRiver: s.inRiver });
+      }
+    }
+    return {
+      id: `greenhouse_${gi}`, center: c.slice(), rot: GH.rot, size: GS.size.slice(), frame: fr,
+      groundY: r.groundCenterY, minCornerGroundY: r.minCornerGroundY, baseY, floorY, eaveY, ridgeY,
+      rect: r, posts, postCount: posts.length,
+      allPostsEmbedded: posts.every((p) => p.baseY <= p.groundY - GS.embed + BL_EPS),
+      allZoneA: r.allZoneA,
+      floorToRidge: ridgeY - floorY, eaveToRidge: ridgeY - eaveY,
+      floorAboveGround: floorY - r.maxCornerGroundY,
+    };
+  });
+
+  return {
+    id: 'waterPurification', center: A.center.slice(), rot: 0, size: [W, D], frame,
+    groundY, topY, waterY, curbH: S.curbH, curbT: S.curbT, basinDepthNominal: S.basinDepthNominal,
+    walls, wallCount: walls.length, rect,
+    allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
+    waterAboveGround: waterY > groundY + BL_EPS, waterBelowCurb: waterY < topY,
+    wallsEmbedded: walls.every((w) => w.baseY <= w.minGroundY - S.embed + BL_EPS),
+    greenhouses, greenhouseCount: greenhouses.length,
+  };
+}
+
+// ── 8. 카페테리아 나루 (남서 수변 사면 테라스 건물) ───────────────────────────
+export function layoutCafeteria() {
+  const A = ANCHORS.island.cafeteria, S = ANCHORS.stage3.cafeteria;
+  const frame = blFrame(A.center.slice(), A.rot);
+  const rect = blRectInfo(frame, S.size[0], S.size[1]);
+  const floorY = yFromEL(S.floorEL);
+  const baseY = blBaseY(rect.corners, rect.center, S.embed);
+  const wallTopY = floorY + S.wallH;
+  const roofTopY = wallTopY + S.slabT;
+  return {
+    id: 'cafeteria', center: A.center.slice(), rot: A.rot, size: S.size.slice(), frame,
+    floorEL: S.floorEL, floorY, baseY, wallTopY, roofTopY,
+    rect, minCornerGroundY: rect.minCornerGroundY, maxCornerGroundY: rect.maxCornerGroundY,
+    allZoneA: rect.allZoneA,
+    baseEmbedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+    roofAboveMaxGround: roofTopY - rect.maxCornerGroundY,
+    visibleFacadeHeight: roofTopY - rect.minCornerGroundY,
+    embeddedRatioNote: '사면 테라스 건물 — 북측(상방)은 사면에 매립, 남측은 기둥/기초벽',
+  };
+}
+
+// ── 9. 화장실 ────────────────────────────────────────────────────────────────
+export function layoutRestroom() {
+  const S = ANCHORS.stage3.restroom;
+  const frame = blFrame(S.center.slice(), S.rot);
+  const rect = blRectInfo(frame, S.size[0], S.size[1]);
+  const floorY = rect.groundCenterY + 0.12;
+  const baseY = blBaseY(rect.corners, rect.center, S.embed);
+  return {
+    id: 'restroom', center: S.center.slice(), rot: S.rot, size: S.size.slice(), frame,
+    floorY, baseY, roofY: floorY + S.height, height: S.height, rect,
+    allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
+    baseEmbedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+  };
+}
+
+// ── 10. 원형공간 4개 (원형극장 · 환경놀이마당 · 환경교실 · 원형쉼터) ──────────
+export function layoutCircularSpaces() {
+  const items = ANCHORS.island.circularSpaces.items;
+  const out = items.map((it, idx) => {
+    const c = blSample(it.center[0], it.center[1]);
+    const ringN = 16;
+    let minG = c.groundY;
+    for (let k = 0; k < ringN; k++) {
+      const a = (k / ringN) * Math.PI * 2;
+      const s = blSample(it.center[0] + Math.cos(a) * it.radius, it.center[1] + Math.sin(a) * it.radius);
+      if ((s.inRiver ? 0 : s.groundY) < minG) minG = s.inRiver ? WATER_Y : s.groundY;
+    }
+    const topY = c.groundY + 0.07;
+    const baseY = minG - 0.8;
+    return {
+      id: `circular_${idx}`, name: it.name, center: it.center.slice(), radius: it.radius,
+      groundY: c.groundY, topY, minGroundY: minG, baseY, field: c.field,
+      onSlope: c.groundY < yFromEL(DESIGN_EL.parkTop) - 0.05,
+      embedded: baseY <= minG - 0.5 + BL_EPS,
+    };
+  });
+  return { items: out, count: out.length };
+}
+
+// ── 11. 원형 수조 3기 (전망대 남동 하강로 끝 앞) ─────────────────────────────
+export function layoutCircularBasins() {
+  const OB = ANCHORS.observatory;
+  const S = ANCHORS.stage3.circularBasins;
+  const ob = buildObservatoryLayout();
+  const rampEnd = ob.ramp.end.slice();     // 하강로 끝 (공원 상부)
+  const dSE = vNorm([1, 1]);               // 남동 방향
+  const dPerp = vRight(dSE);               // (−0.707, 0.707) → 남서
+  const basins = S.offsets.map((o, i) => {
+    const p = vAdd(rampEnd, vAdd(vScale(dSE, o.along), vScale(dPerp, o.lat)));
+    const s = blSample(p[0], p[1]);
+    return {
+      id: `circBasin_${i}`, center: [p[0], p[1]], radius: S.radius, wallT: S.wallT,
+      groundY: s.groundY, field: s.field, zone: s.zone,
+      wallTopY: s.groundY + S.wallH, baseY: s.groundY - S.embed,
+      waterY: s.groundY + S.waterOffset,
+      embedded: s.groundY - S.embed <= s.groundY - S.embed + BL_EPS,
+      onPlateau: s.zone === 'A_seonyudo' && s.field >= 34.6,
+    };
+  });
+  return { id: 'circularBasins', rampEnd, count: basins.length, basins };
+}
+
+// ── 12. 조류관찰대 (동측 수변 · 목재 말뚝 위 데크) ────────────────────────────
+export function layoutBirdHide() {
+  const S = ANCHORS.stage3.birdHide;
+  const A = S.shoreA, B = S.shoreB;
+  const edge = [A[0] + (B[0] - A[0]) * S.shoreT, A[1] + (B[1] - A[1]) * S.shoreT];
+  const shoreDir = vNorm([B[0] - A[0], B[1] - A[1]]);   // A→B (남서 해안선 방향)
+  const outward = [-shoreDir[1], shoreDir[0]];          // 강쪽(북동) 바깥 법선 = 로컬 +v
+  // 로컬 +u = shoreDir, 로컬 +v = outward 인 rot (three rotation.y 규약)
+  const rot = Math.atan2(-shoreDir[1], shoreDir[0]);
+  const center = [edge[0] + outward[0] * S.deckOffset, edge[1] + outward[1] * S.deckOffset];
+  const frame = blFrame(center, rot);
+  const W = S.deckSize[0], D = S.deckSize[1];
+  const inner = blSample(frame.uv(0, -D / 2)[0], frame.uv(0, -D / 2)[1]);
+  const deckY = inner.groundY + S.deckOffsetFromGround;
+  const piles = [];
+  for (let i = 0; i < S.pileRows; i++) {
+    for (let j = 0; j < S.pileCols; j++) {
+      const u = -W / 2 + 0.9 + (i * (W - 1.8)) / Math.max(1, S.pileRows - 1);
+      const v = -D / 2 + 0.35 + (j * (D - 0.95)) / Math.max(1, S.pileCols - 1);
+      const p = frame.uv(u, v);
+      const s = blSample(p[0], p[1]);
+      piles.push({
+        id: `bh_pile_${i}_${j}`, u, v, x: p[0], z: p[1], zone: s.zone, inRiver: s.inRiver,
+        groundY: s.groundY, baseRefY: s.baseRefY, baseY: s.baseRefY - S.embed,
+        topY: deckY - 0.05,
+      });
+    }
+  }
+  const corners = [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map((uv) => blSample(frame.uv(uv[0], uv[1])[0], frame.uv(uv[0], uv[1])[1]));
+  return {
+    id: 'birdHide', center, rot, size: [W, D], frame, edgePoint: edge, outward, shoreDir,
+    deckY, innerGroundY: inner.groundY, stepFromWalkway: deckY - inner.groundY,
+    piles, pileCount: piles.length,
+    allPilesEmbedded: piles.every((p) => p.baseY <= p.baseRefY - S.embed + BL_EPS && p.topY > p.baseY),
+    pilesInRiver: piles.filter((p) => p.inRiver).length,
+    pilesOnLand: piles.filter((p) => !p.inRiver).length,
+    corners,
+  };
+}
+
+// ── 전체 레이아웃 ────────────────────────────────────────────────────────────
+export function buildBuildingsLayout() {
+  const storyHall = layoutStoryHall();
+  const greenPillars = layoutGreenPillars();
+  const seonyujeong = layoutSeonyujeong();
+  const managementOffice = layoutManagementOffice();
+  const checkpoint = layoutCheckpoint();
+  const timeGarden = layoutTimeGarden();
+  const waterPurification = layoutWaterPurification();
+  const cafeteria = layoutCafeteria();
+  const restroom = layoutRestroom();
+  const circularSpaces = layoutCircularSpaces();
+  const circularBasins = layoutCircularBasins();
+  const birdHide = layoutBirdHide();
+  return {
+    storyHall, greenPillars, seonyujeong, managementOffice, checkpoint,
+    timeGarden, waterPurification, cafeteria, restroom, circularSpaces, circularBasins, birdHide,
+  };
+}
+
+// 검증용 요약 (좌표·표고·착지 불린만 — JSON 직렬화 가능)
+export function buildBuildingsSummary() {
+  const L = buildBuildingsLayout();
+  const r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : v);
+  const r2 = (p) => [r3(p[0]), r3(p[1])];
+  return {
+    storyHall: {
+      center: L.storyHall.center, rot: L.storyHall.rot, size: L.storyHall.size,
+      groundEL: L.storyHall.groundEL, midEL: L.storyHall.midEL, roofEL: L.storyHall.roofEL,
+      groundY: r3(L.storyHall.groundY), midY: r3(L.storyHall.midY), roofY: r3(L.storyHall.roofY),
+      baseY: r3(L.storyHall.baseY), heightToRoof: r3(L.storyHall.heightToRoof),
+      pvCount: L.storyHall.pvCount, cortenCount: L.storyHall.cortenCount, pv: L.storyHall.pv.map((p) => ({ row: p.row, col: p.col, x: r3(p.x), z: r3(p.z), y: r3(p.y), tilt: r3(p.tilt) })),
+      corten: L.storyHall.corten.map((c) => ({ id: c.id, length: c.length, height: c.height, bottomY: r3(c.bottomY), topY: r3(c.topY), baseGroundY: r3(c.baseGroundY), embedded: c.embedded, bottomEdge: r2(c.bottomEdgeWorld), topEdge: r2(c.topEdgeWorld) })),
+      apron: { topY: r3(L.storyHall.apron.topY), baseY: r3(L.storyHall.apron.baseY), allZoneA: L.storyHall.apron.allZoneA, embedded: L.storyHall.apron.embedded },
+      plinth: { baseY: r3(L.storyHall.plinth.baseY), topY: r3(L.storyHall.plinth.topY), embedded: L.storyHall.plinth.embedded },
+      rect: { allZoneA: L.storyHall.rect.allZoneA, minCornerGroundY: r3(L.storyHall.rect.minCornerGroundY), corners: L.storyHall.rect.corners.map((c) => r2([c.x, c.z])) },
+      louver: { x: r3(L.storyHall.louver.x), z: r3(L.storyHall.louver.z), y: r3(L.storyHall.louver.y) },
+    },
+    greenPillars: {
+      center: L.greenPillars.center, rot: L.greenPillars.rot, size: L.greenPillars.size,
+      groundY: r3(L.greenPillars.groundY), pavingTopY: r3(L.greenPillars.pavingTopY), pavingBaseY: r3(L.greenPillars.pavingBaseY),
+      pavingEmbedded: L.greenPillars.pavingEmbedded,
+      height: L.greenPillars.height, spacing: L.greenPillars.spacing, rows: L.greenPillars.rows, cols: L.greenPillars.cols,
+      columnCount: L.greenPillars.columnCount, allColumnsEmbedded: L.greenPillars.allColumnsEmbedded,
+      columns: L.greenPillars.columns.map((c) => ({ id: c.id, u: c.u, v: c.v, x: r3(c.x), z: r3(c.z), baseY: r3(c.baseY), topY: r3(c.topY), groundY: r3(c.groundY), h: r3(c.topY - c.groundY) })),
+      frameSpan: r3(L.greenPillars.frameSpan), beamTopY: r3(L.greenPillars.beamTopY), beamBottomY: r3(L.greenPillars.beamBottomY),
+      basins: L.greenPillars.basins.map((b) => ({ x: r3(b.x), z: r3(b.z), waterY: r3(b.waterY), groundY: r3(b.groundY), baseY: r3(b.baseY), wallTopY: r3(b.wallTopY) })),
+      planters: L.greenPillars.planters.map((b) => ({ x: r3(b.x), z: r3(b.z), soilY: r3(b.soilY), groundY: r3(b.groundY), baseY: r3(b.baseY) })),
+      rectAllZoneA: L.greenPillars.rect.allZoneA,
+    },
+    seonyujeong: {
+      center: L.seonyujeong.center, rot: L.seonyujeong.rot, size: L.seonyujeong.size,
+      groundY: r3(L.seonyujeong.groundY), podiumW: L.seonyujeong.podiumW, podiumD: L.seonyujeong.podiumD,
+      podiumTopY: r3(L.seonyujeong.podiumTopY), podiumBaseY: r3(L.seonyujeong.podiumBaseY),
+      podiumMinGroundY: r3(L.seonyujeong.podiumMinGroundY), podiumEmbedded: L.seonyujeong.podiumEmbedded,
+      podiumTopAboveGround: r3(L.seonyujeong.podiumTopAboveGround),
+      columnCount: L.seonyujeong.columnCount, columnHeight: L.seonyujeong.columnHeight,
+      eaveY: r3(L.seonyujeong.eaveY), ridgeY: r3(L.seonyujeong.ridgeY),
+      columns: L.seonyujeong.columns.map((c) => ({ x: r3(c.x), z: r3(c.z), baseY: r3(c.baseY), topY: r3(c.topY) })),
+      minCornerGroundY: r3(L.seonyujeong.rect.minCornerGroundY), allZoneA: L.seonyujeong.rect.allZoneA,
+    },
+    managementOffice: {
+      center: L.managementOffice.center, rot: L.managementOffice.rot, size: L.managementOffice.size,
+      groundY: r3(L.managementOffice.groundY), floor1EL: L.managementOffice.floor1EL, roofEL: L.managementOffice.roofEL, coreEL: L.managementOffice.coreEL,
+      floor1Y: r3(L.managementOffice.floor1Y), roofY: r3(L.managementOffice.roofY), coreTopY: r3(L.managementOffice.coreTopY),
+      baseY: r3(L.managementOffice.baseY), wallTopY: r3(L.managementOffice.wallTopY), parapetTopY: r3(L.managementOffice.parapetTopY),
+      coreSize: L.managementOffice.coreSize, embedded: L.managementOffice.embedded,
+      allZoneA: L.managementOffice.allZoneA, allPlateau: L.managementOffice.allPlateau,
+      minCornerGroundY: r3(L.managementOffice.rect.minCornerGroundY),
+    },
+    checkpoint: {
+      center: L.checkpoint.center, rot: L.checkpoint.rot, size: L.checkpoint.size,
+      plateTopY: r3(L.checkpoint.plateTopY), plateBaseY: r3(L.checkpoint.plateBaseY), plateEmbedded: L.checkpoint.plateEmbedded,
+      floor1Y: r3(L.checkpoint.floor1Y), floor2Y: r3(L.checkpoint.floor2Y), floor3Y: r3(L.checkpoint.floor3Y), floorEL3: L.checkpoint.floorEL3,
+      bodyTopY: r3(L.checkpoint.bodyTopY), roofBottomY: r3(L.checkpoint.roofBottomY), height: r3(L.checkpoint.height),
+      door: { v: L.checkpoint.door.v, width: L.checkpoint.door.width, height: L.checkpoint.door.height, v0: L.checkpoint.door.v0, v1: L.checkpoint.door.v1, bottomY: r3(L.checkpoint.door.bottomY), topY: r3(L.checkpoint.door.topY), thresholdY: r3(L.checkpoint.door.thresholdY), stepToBridge: r3(L.checkpoint.door.stepToBridge), faceU: L.checkpoint.door.faceU, point: r2(L.checkpoint.door.point) },
+      canopy: { u0: L.checkpoint.canopy.u0, u1: L.checkpoint.canopy.u1, v0: L.checkpoint.canopy.v0, v1: L.checkpoint.canopy.v1, y: r3(L.checkpoint.canopy.y), thickness: L.checkpoint.canopy.thickness },
+      access: { y: r3(L.checkpoint.access.y), latOut: r3(L.checkpoint.access.latOut), s0: r3(L.checkpoint.access.s0), s1: r3(L.checkpoint.access.s1), landingCenter: r2(L.checkpoint.access.landingCenter) },
+      doorToLandingDist: r3(L.checkpoint.doorToLandingDist), stepToBridgeAbs: r3(L.checkpoint.stepToBridgeAbs),
+      clearHeight3F: r3(L.checkpoint.clearHeight3F), tower: L.checkpoint.tower, parapetTopY: r3(L.checkpoint.parapetTopY),
+      embeddedOnPlate: L.checkpoint.embeddedOnPlate, plateAllZoneA: L.checkpoint.plateAllZoneA,
+      windowBands: L.checkpoint.windowBands.map((b) => ({ y0: r3(b.y0), y1: r3(b.y1) })),
+    },
+    timeGarden: {
+      center: L.timeGarden.center, size: L.timeGarden.size, groundY: r3(L.timeGarden.groundY), topY: r3(L.timeGarden.topY), baseY: r3(L.timeGarden.baseY), waterY: r3(L.timeGarden.waterY),
+      curbH: L.timeGarden.curbH, curbT: L.timeGarden.curbT, basinDepthNominal: L.timeGarden.basinDepthNominal,
+      wallCount: L.timeGarden.wallCount, walls: L.timeGarden.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY) })),
+      allZoneA: L.timeGarden.allZoneA, allPlateau: L.timeGarden.allPlateau,
+      waterAboveGround: L.timeGarden.waterAboveGround, waterBelowCurb: L.timeGarden.waterBelowCurb, baseEmbedded: L.timeGarden.baseEmbedded,
+    },
+    waterPurification: {
+      center: L.waterPurification.center, size: L.waterPurification.size, groundY: r3(L.waterPurification.groundY), topY: r3(L.waterPurification.topY), waterY: r3(L.waterPurification.waterY),
+      curbH: L.waterPurification.curbH, curbT: L.waterPurification.curbT, basinDepthNominal: L.waterPurification.basinDepthNominal,
+      wallCount: L.waterPurification.wallCount, wallsEmbedded: L.waterPurification.wallsEmbedded,
+      walls: L.waterPurification.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY) })),
+      allZoneA: L.waterPurification.allZoneA, allPlateau: L.waterPurification.allPlateau,
+      waterAboveGround: L.waterPurification.waterAboveGround, waterBelowCurb: L.waterPurification.waterBelowCurb,
+      greenhouses: L.waterPurification.greenhouses.map((g) => ({
+        id: g.id, center: g.center, rot: g.rot, size: g.size,
+        groundY: r3(g.groundY), minCornerGroundY: r3(g.minCornerGroundY), baseY: r3(g.baseY), floorY: r3(g.floorY), eaveY: r3(g.eaveY), ridgeY: r3(g.ridgeY),
+        postCount: g.postCount, allPostsEmbedded: g.allPostsEmbedded, allZoneA: g.allZoneA,
+        floorToRidge: r3(g.floorToRidge), eaveToRidge: r3(g.eaveToRidge), floorAboveGround: r3(g.floorAboveGround),
+        posts: g.posts.map((p) => ({ baseY: r3(p.baseY), groundY: r3(p.groundY), topY: r3(p.topY), inRiver: p.inRiver })),
+      })),
+      greenhouseCount: L.waterPurification.greenhouseCount,
+    },
+    cafeteria: {
+      center: L.cafeteria.center, rot: L.cafeteria.rot, size: L.cafeteria.size,
+      floorEL: L.cafeteria.floorEL, floorY: r3(L.cafeteria.floorY), baseY: r3(L.cafeteria.baseY), wallTopY: r3(L.cafeteria.wallTopY), roofTopY: r3(L.cafeteria.roofTopY),
+      minCornerGroundY: r3(L.cafeteria.minCornerGroundY), maxCornerGroundY: r3(L.cafeteria.maxCornerGroundY),
+      allZoneA: L.cafeteria.allZoneA, baseEmbedded: L.cafeteria.baseEmbedded,
+      roofAboveMaxGround: r3(L.cafeteria.roofAboveMaxGround), visibleFacadeHeight: r3(L.cafeteria.visibleFacadeHeight),
+    },
+    restroom: {
+      center: L.restroom.center, rot: L.restroom.rot, size: L.restroom.size, floorY: r3(L.restroom.floorY), baseY: r3(L.restroom.baseY), roofY: r3(L.restroom.roofY),
+      allZoneA: L.restroom.allZoneA, allPlateau: L.restroom.allPlateau, baseEmbedded: L.restroom.baseEmbedded, minCornerGroundY: r3(L.restroom.rect.minCornerGroundY),
+    },
+    circularSpaces: L.circularSpaces.items.map((c) => ({ id: c.id, name: c.name, center: c.center, radius: c.radius, groundY: r3(c.groundY), topY: r3(c.topY), minGroundY: r3(c.minGroundY), baseY: r3(c.baseY), embedded: c.embedded, onSlope: c.onSlope })),
+    circularBasins: { rampEnd: r2(L.circularBasins.rampEnd), count: L.circularBasins.count, basins: L.circularBasins.basins.map((b) => ({ id: b.id, center: r2(b.center), radius: b.radius, groundY: r3(b.groundY), wallTopY: r3(b.wallTopY), baseY: r3(b.baseY), waterY: r3(b.waterY), field: r3(b.field), onPlateau: b.onPlateau })) },
+    birdHide: {
+      center: r2(L.birdHide.center), rot: r3(L.birdHide.rot), size: L.birdHide.size, deckY: r3(L.birdHide.deckY), innerGroundY: r3(L.birdHide.innerGroundY), stepFromWalkway: r3(L.birdHide.stepFromWalkway),
+      pileCount: L.birdHide.pileCount, allPilesEmbedded: L.birdHide.allPilesEmbedded, pilesInRiver: L.birdHide.pilesInRiver, pilesOnLand: L.birdHide.pilesOnLand,
+      piles: L.birdHide.piles.map((p) => ({ x: r3(p.x), z: r3(p.z), zone: p.zone, baseY: r3(p.baseY), baseRefY: r3(p.baseRefY), topY: r3(p.topY), groundY: r3(p.groundY) })),
+      corners: L.birdHide.corners.map((c) => ({ x: r3(c.x), z: r3(c.z), zone: c.zone, groundY: r3(c.groundY) })),
+    },
+  };
+}
