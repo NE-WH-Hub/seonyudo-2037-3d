@@ -710,6 +710,13 @@ export function buildYanghwaBridge(matLib) {
     const eWalkB = gatePathEdge(P, hw);
     gatePathGrp.add(solidRibbonMesh(eDriveA.pts, eDriveB.pts, eDriveA.ys, eDriveB.ys, edgeThickness(eDriveA, eDriveB, 0.16), M.asphalt, 'gate-path-vehicle-track'));
     gatePathGrp.add(solidRibbonMesh(eWalkA.pts, eWalkB.pts, eWalkA.ys, eWalkB.ys, edgeThickness(eWalkA, eWalkB, 0.16), M.sidewalk, 'gate-path-walkway'));
+    // 양측 가장자리 연석 (잔디·사면과 경계 정의 — 성토 사면에서 지형 메시 곡률 오차를 가려 준다)
+    const eEdgeA = gatePathEdge(P, -hw);
+    const eEdgeB = gatePathEdge(P, -hw + 0.16);
+    const eEdgeC = gatePathEdge(P, hw - 0.16);
+    const eEdgeD = gatePathEdge(P, hw);
+    gatePathGrp.add(solidRibbonMesh(eEdgeA.pts, eEdgeB.pts, eEdgeA.ys.map((y) => y + 0.012), eEdgeB.ys.map((y) => y + 0.012), edgeThickness(eEdgeA, eEdgeB, 0.30), M.concreteCap, 'gate-path-edge-curb-l'));
+    gatePathGrp.add(solidRibbonMesh(eEdgeC.pts, eEdgeD.pts, eEdgeC.ys.map((y) => y + 0.012), eEdgeD.ys.map((y) => y + 0.012), edgeThickness(eEdgeC, eEdgeD, 0.30), M.concreteCap, 'gate-path-edge-curb-r'));
     // 경계 연석 (두 길 사이)
     gatePathGrp.add(solidRibbonMesh(eDriveB.pts, eWalkA.pts, eDriveB.ys.map((y) => y + 0.05), eWalkA.ys.map((y) => y + 0.05), 0.28, M.concreteCap, 'gate-path-divider-curb'));
     // 정문 안쪽 짧은 금속 볼라드(말뚝) 열 — 양측 2열 × 3기 (19729)
