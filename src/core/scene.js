@@ -422,6 +422,18 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         activePreset = null; hud.setActivePreset(null);
         updateReadout(n[3], n[5]);
         applied = true;
+      } else if (key === 'clean') {
+        // 캡처·시연용 깔끔 보기 — HUD·검수 핀·등고선·격자를 한 번에 숨긴다 (#clean=1)
+        const on = val !== '0';
+        state.grid = !on; state.contours = !on; state.markers = !on;
+        applyVisibility();
+        applyColorMode();
+        if (hud) hud.setToggleState(state);
+        const hudRootEl = document.getElementById('hud');
+        const hintEl = document.getElementById('hint');
+        if (hudRootEl) hudRootEl.style.display = on ? 'none' : '';
+        if (hintEl) hintEl.style.display = on ? 'none' : '';
+        applied = true;
       } else if (key === 'spawn' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
         const x = n[0], z = n[1], yaw = (Number.isFinite(n[2]) ? n[2] : 0) * Math.PI / 180;
         const y = getGroundHeight(x, z);
