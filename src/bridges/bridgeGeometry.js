@@ -435,21 +435,21 @@ export function buildObservatoryLayout(ov = null) {
     }
   }
 
-  // ── 편집 오버라이드 (미지정·기본값이면 아래 계산은 기존과 100% 동일) ──
+  // ── 편집 오버라이드 (미지정이면 anchors 기본값 — 사용자 편집 JSON 기본값 반영) ──
   const OVS = ov && ov.stair ? ov.stair : null;
   const OVR = ov && ov.ramp ? ov.ramp : null;
 
-  // ── 하강로 1: 무장애 경사로 (동측 정중앙 → 남동 방향 S-곡선 → 공원 상부)
+  // ── 하강로 1: 무장애 경사로 (동측 가장자리 → 남동 방향 S-곡선 → 공원 상부)
   const rampU = OVR ? numOr(OVR.u, OB.rampStartUV[0]) : OB.rampStartUV[0];
   const p0 = uv(rampU, OB.rampStartUV[1]);
   const outN = crossDir;                                 // 동측 가장자리 바깥 법선
   const p1Base = vAdd(p0, vScale(outN, 9.0));
   const p3Base = [-171.0, -80.0];
   const dSE = vNorm([1, 1]);
-  const rampEndDx = OVR ? numOr(OVR.endDx, 0) : 0;
-  const rampEndDz = OVR ? numOr(OVR.endDz, 0) : 0;
-  const rampMidDx = OVR ? numOr(OVR.midDx, 0) : 0;
-  const rampMidDz = OVR ? numOr(OVR.midDz, 0) : 0;
+  const rampEndDx = OVR ? numOr(OVR.endDx, OB.rampEndDx || 0) : (OB.rampEndDx || 0);
+  const rampEndDz = OVR ? numOr(OVR.endDz, OB.rampEndDz || 0) : (OB.rampEndDz || 0);
+  const rampMidDx = OVR ? numOr(OVR.midDx, OB.rampMidDx || 0) : (OB.rampMidDx || 0);
+  const rampMidDz = OVR ? numOr(OVR.midDz, OB.rampMidDz || 0) : (OB.rampMidDz || 0);
   const p3 = (rampEndDx !== 0 || rampEndDz !== 0) ? [p3Base[0] + rampEndDx, p3Base[1] + rampEndDz] : p3Base;
   const p2Base = vSub(p3, vScale(dSE, 10.0));
   // 중간 곡선 제어점: p1·p2 두 핸들을 같은 (midDx, midDz) 만큼 이동 → 곡선 중앙부가 그 방향으로 휜다
@@ -459,8 +459,8 @@ export function buildObservatoryLayout(ov = null) {
   const rampLen = rampBez.length;
   const rampDrop = deckY - plateauY;
   const rampGrade = rampDrop / rampLen;
-  const rampWidth = OVR ? numOr(OVR.width, 3.0) : 3.0;
-  const rampDy = OVR ? numOr(OVR.dy, 0) : 0;
+  const rampWidth = OVR ? numOr(OVR.width, OB.rampWidth || 3.0) : (OB.rampWidth || 3.0);
+  const rampDy = OVR ? numOr(OVR.dy, OB.rampDy || 0) : (OB.rampDy || 0);
   const rampStartY = rampDy !== 0 ? deckY + rampDy : deckY;
   const rampPts = rampBez.pts.map((p, i) => {
     const u = i / (rampBez.pts.length - 1);
@@ -496,21 +496,21 @@ export function buildObservatoryLayout(ov = null) {
   const stairU = OVS ? numOr(OVS.u, stairUVBase[0]) : stairUVBase[0];
   const stairUV = [stairU, stairUVBase[1]];
   const stairTop = uv(stairUV[0], stairUV[1]);
-  const stairYawDeg = OVS ? numOr(OVS.yawDeg, 0) : 0;
+  const stairYawDeg = OVS ? numOr(OVS.yawDeg, OB.stairYawDeg || 0) : (OB.stairYawDeg || 0);
   const stairDir = stairYawDeg !== 0 ? vRotate(dSE, stairYawDeg * DEG) : dSE;
   const stairW = OVS ? numOr(OVS.width, OB.stairWidth || 5.2) : (OB.stairWidth || 5.2);
   const stairN = OVS ? Math.max(1, Math.round(numOr(OVS.steps, OB.stairSteps || 20))) : (OB.stairSteps || 20);
-  const stairDy = OVS ? numOr(OVS.dy, 0) : 0;
+  const stairDy = OVS ? numOr(OVS.dy, OB.stairDy || 0) : (OB.stairDy || 0);
   const stairTopY = stairDy !== 0 ? deckY + stairDy : deckY;
   const stairBottomY = stairDy !== 0 ? plateauY + stairDy : plateauY;
   const totalDrop = stairTopY - stairBottomY;        // 기본 3.20
-  const riser = totalDrop / stairN;                  // 기본 0.16
-  const stairRunOverride = OVS ? numOr(OVS.run, stairN * 0.32) : stairN * 0.32;
-  const stairRun = stairRunOverride;                 // 기본 6.40
-  const tread = stairRun / stairN;                   // 기본 0.32
+  const riser = totalDrop / stairN;                  // 기본 0.145 (3.20 / 22단)
+  const stairRunOverride = OVS ? numOr(OVS.run, OB.stairRun || stairN * 0.32) : (OB.stairRun || stairN * 0.32);
+  const stairRun = stairRunOverride;                 // 기본 6.80
+  const tread = stairRun / stairN;                   // 기본 0.309
   const topLanding = 1.5;
   const bottomLanding = 1.6;
-  const stairTotal = topLanding + stairRun + bottomLanding; // 기본 9.50
+  const stairTotal = topLanding + stairRun + bottomLanding; // 기본 9.90
   const stepTopY = (k) => stairTopY - riser * (k + 1);
   const stairFoot = vAdd(stairTop, vScale(stairDir, stairTotal));
   const stairFootGroundY = getGroundHeight(stairFoot[0], stairFoot[1]);

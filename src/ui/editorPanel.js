@@ -3,22 +3,32 @@
 // · 모든 값이 기본값이면 getOverrides() → null → geometry 는 기존 anchors 계산 그대로(100% 동일)
 // · 값 변경 → 해당 교량 그룹만 재빌드(이전 메시 dispose 는 scene.js rebuild 콜백이 담당)
 // · localStorage 자동 저장/복원 (?resetEdit=1 이면 저장값 삭제 후 기본값으로 시작 — 기본 로드는 영향 없음)
+// · 저장 키 v2: 구버전 v1 저장값은 새 기본값에 이미 반영돼 있어 이중 적용을 막기 위해 로드 시 제거한다.
 // · ☰ 메뉴 HUD 와 상호 배타(onOpenChange) · 탭 선택 시 카메라 부드럽게 포커스 · 반투명 강조 링 표시
 
 import * as THREE from 'three';
 import { ANCHORS } from '../config/anchors.js';
 
-export const EDITOR_STORAGE_KEY = 'seonyudo2037.editor.overrides.v1';
+export const EDITOR_STORAGE_KEY = 'seonyudo2037.editor.overrides.v2';
+export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.editor.overrides.v1'];
 
 const TABS = ['northSpring', 'stair', 'ramp'];
 const KINDS = ['seonyugyo', 'observatory'];
 
 const OB = ANCHORS.observatory;
 const STAIR_U0 = OB.stairTopUV ? OB.stairTopUV[0] : -8.0;
+const STAIR_YAW0 = OB.stairYawDeg != null ? OB.stairYawDeg : 0;
 const STAIR_STEPS0 = OB.stairSteps || 20;
+const STAIR_RUN0 = OB.stairRun != null ? OB.stairRun : +(STAIR_STEPS0 * 0.32).toFixed(2);   // 기본 수평 길이 (anchors.stairRun)
 const STAIR_W0 = OB.stairWidth || 5.2;
-const STAIR_RUN0 = +(STAIR_STEPS0 * 0.32).toFixed(2);   // 기본 디딤 0.32 m × 20단 = 6.40 m
+const STAIR_DY0 = OB.stairDy != null ? OB.stairDy : 0;
 const RAMP_U0 = OB.rampStartUV ? OB.rampStartUV[0] : 0.0;
+const RAMP_MID_DX0 = OB.rampMidDx != null ? OB.rampMidDx : 0;
+const RAMP_MID_DZ0 = OB.rampMidDz != null ? OB.rampMidDz : 0;
+const RAMP_END_DX0 = OB.rampEndDx != null ? OB.rampEndDx : 0;
+const RAMP_END_DZ0 = OB.rampEndDz != null ? OB.rampEndDz : 0;
+const RAMP_W0 = OB.rampWidth != null ? OB.rampWidth : 3.0;
+const RAMP_DY0 = OB.rampDy != null ? OB.rampDy : 0;
 
 export const EDITOR_SPECS = {
   northSpring: {
@@ -34,23 +44,23 @@ export const EDITOR_SPECS = {
     label: '전망대 계단', kind: 'observatory',
     fields: [
       { key: 'u', label: '데크 위치 u', min: -45, max: 45, step: 0.5, def: STAIR_U0, unit: 'm', digits: 1 },
-      { key: 'yawDeg', label: '방향 yaw°', min: -60, max: 60, step: 1, def: 0, unit: '°', digits: 0 },
+      { key: 'yawDeg', label: '방향 yaw°', min: -60, max: 60, step: 1, def: STAIR_YAW0, unit: '°', digits: 0 },
       { key: 'run', label: '수평 길이 run', min: 4, max: 25, step: 0.1, def: STAIR_RUN0, unit: 'm', digits: 1 },
       { key: 'width', label: '폭 width', min: 2, max: 10, step: 0.2, def: STAIR_W0, unit: 'm', digits: 1 },
       { key: 'steps', label: '단수 steps', min: 10, max: 40, step: 1, def: STAIR_STEPS0, unit: '단', digits: 0 },
-      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: 0, unit: 'm', digits: 1 },
+      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: STAIR_DY0, unit: 'm', digits: 1 },
     ],
   },
   ramp: {
     label: '전망대 길(경사로)', kind: 'observatory',
     fields: [
       { key: 'u', label: '시작 위치 u', min: -45, max: 45, step: 0.5, def: RAMP_U0, unit: 'm', digits: 1 },
-      { key: 'midDx', label: '중간 Δx', min: -25, max: 25, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'midDz', label: '중간 Δz', min: -25, max: 25, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'endDx', label: '착지 Δx', min: -30, max: 30, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'endDz', label: '착지 Δz', min: -30, max: 30, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'width', label: '폭 width', min: 1.5, max: 6, step: 0.1, def: 3.0, unit: 'm', digits: 1 },
-      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: 0, unit: 'm', digits: 1 },
+      { key: 'midDx', label: '중간 Δx', min: -25, max: 25, step: 0.5, def: RAMP_MID_DX0, unit: 'm', digits: 1 },
+      { key: 'midDz', label: '중간 Δz', min: -25, max: 25, step: 0.5, def: RAMP_MID_DZ0, unit: 'm', digits: 1 },
+      { key: 'endDx', label: '착지 Δx', min: -30, max: 30, step: 0.5, def: RAMP_END_DX0, unit: 'm', digits: 1 },
+      { key: 'endDz', label: '착지 Δz', min: -30, max: 30, step: 0.5, def: RAMP_END_DZ0, unit: 'm', digits: 1 },
+      { key: 'width', label: '폭 width', min: 1.5, max: 6, step: 0.1, def: RAMP_W0, unit: 'm', digits: 1 },
+      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: RAMP_DY0, unit: 'm', digits: 1 },
     ],
   },
 };
@@ -103,6 +113,11 @@ export function createEditorPanel(opts) {
     ramp: defaultTabState('ramp'),
   };
   const dirty = { seonyugyo: false, observatory: false };
+
+  // ── 구버전(v1) 저장값 제거 — 새 기본값(anchors)과 이중 적용 방지 ─────────────
+  try {
+    for (const k of LEGACY_EDITOR_STORAGE_KEYS) window.localStorage.removeItem(k);
+  } catch (e) { /* 무시 */ }
 
   // ── localStorage 복원 (?resetEdit=1 이면 삭제) ─────────────────────────────
   let resetParam = false;

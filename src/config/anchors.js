@@ -2,6 +2,7 @@
 // 좌표 단위: OSM 미터 (x 동+, z 남+). EL 은 m 단위 표고.
 // 검증 스크립트(scripts/verify_stage1_ground.py)도 이 ANCHORS 리터럴을 그대로 읽는다.
 // (ANCHORS 안은 pure JSON — 주석· trailing comma 금지)
+// 2026-12-30: observatory.ramp*/stair* 값은 사용자가 🛠️ 편집 패널에서 맞춰 내보낸 JSON을 그대로 영구 기본값으로 반영.
 
 export const ANCHORS = Object.freeze({
   "origin": [0.0, 0.0],
@@ -40,10 +41,19 @@ export const ANCHORS = Object.freeze({
     "deckEL": 19.5,
     "deckELStatus": "가정치 — 공원 상부 EL+16.30 대비 +3.20 m (사용자 승인)",
     "northEastEnd": [-163.6, -149.5],
-    "rampStartUV": [0.0, 7.0],
-    "stairTopUV": [-8.0, 7.0],
-    "stairWidth": 5.2,
-    "stairSteps": 20,
+    "rampStartUV": [-11.5, 7.0],
+    "rampMidDx": -4.0,
+    "rampMidDz": 0.5,
+    "rampEndDx": -14.5,
+    "rampEndDz": 11.5,
+    "rampWidth": 3.0,
+    "rampDy": 0.0,
+    "stairTopUV": [-6.5, 7.0],
+    "stairYawDeg": -9.0,
+    "stairRun": 6.8,
+    "stairWidth": 7.0,
+    "stairSteps": 22,
+    "stairDy": 0.1,
     "northConnectionUV": [-55.65, -2.5]
   },
   "yanghwaBridge": {

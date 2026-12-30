@@ -259,23 +259,30 @@ JSON.stringify(out);
         and abs(OBM['deckY'] - 17.0) < 1e-9 and abs(OBM['plateauY'] - 13.8) < 0.01
         and OBM['deckY'] > OBM['plateauY'] and abs(OBM['clearance'] - 3.2) < 0.01,
         f"deckEL={OBM['deckEL']} deckY={OBM['deckY']:.2f} plateauY={OBM['plateauY']:.2f} clearance=+{OBM['clearance']:.2f} m")
-    R = OB['ramp']; S = OB['stair']
-    chk('S4', '하강로 1 (무장애 경사로) — 동측 정중앙 → 남동, 양단 단차 ≤0.05 m · 평균 경사 ≤ 12% · 전 구간 공원 상부',
+    R = OB['ramp']; S = OB['stair']; OBAN = AN['observatory']
+    # 2026-12-30 사용자 편집 JSON 기본값 반영(anchors): 경사로 u −11.5 · mid(−4, +0.5) · end(−14.5, +11.5)
+    #   계단 u −6.5 · yaw −9° · run 6.8 · 폭 7 · 22단 · Δy +0.10 (상·하단 +0.10 m 평행 이동)
+    ramp_uv = OBAN.get('rampStartUV', [0.0, 7.0])
+    _obc = OBM['center']; _obr = OBM['rot']
+    ramp_start_anchor = [_obc[0] + ramp_uv[0] * math.cos(_obr) + ramp_uv[1] * math.sin(_obr),
+                         _obc[1] - ramp_uv[0] * math.sin(_obr) + ramp_uv[1] * math.cos(_obr)]
+    stair_dy = OBAN.get('stairDy', 0.0)
+    chk('S4', '하강로 1 (무장애 경사로) — 동측 가장자리(u −11.5) → 남동, 양단 단차 ≤0.05 m · 평균 경사 ≤ 12% · 전 구간 공원 상부',
         abs(R['startY'] - OBM['deckY']) < 1e-6 and abs(R['endY'] - OBM['plateauY']) < 0.05
         and abs(R['endGroundY'] - OBM['plateauY']) < 0.05 and abs(R['endY'] - R['endGroundY']) < 0.05
-        and abs(R['start'][0] - OBM['edgeMidE'][0]) < 1e-6 and abs(R['start'][1] - OBM['edgeMidE'][1]) < 1e-6
+        and abs(R['start'][0] - ramp_start_anchor[0]) < 1e-6 and abs(R['start'][1] - ramp_start_anchor[1]) < 1e-6
         and R['averageGrade'] <= 0.12 and R['maxGrade'] <= 0.12 and R['allPlateau']
-        and abs(R['drop'] - 3.2) < 0.01 and abs(R['width'] - 3.0) < 1e-9,
-        f"start={R['start']} end={R['end']} length={R['length']:.2f} m · 경사 {R['averageGrade']*100:.2f}% (max {R['maxGrade']*100:.2f}%) · endGround={R['endGroundY']:.2f}")
-    chk('S4', '하강로 2 (넓은 목재 계단) — 경사로 옆 동측 가장자리 → 공원 상부 직선 하강 · 단차 ≤0.05 m · 20단',
-        abs(S['topY'] - OBM['deckY']) < 1e-6 and abs(S['bottomY'] - OBM['plateauY']) < 0.05
-        and abs(S['bottomGroundY'] - OBM['plateauY']) < 0.05 and abs(S['bottomY'] - S['bottomGroundY']) < 0.05
-        and S['steps'] == 20 and abs(S['riser'] * S['steps'] - (S['topY'] - S['bottomY'])) < 1e-6
-        and abs(S['width'] - 5.2) < 1e-9 and S['allPlateau'] and S['totalRun'] > 8,
-        f"top={S['top']} foot={S['foot']} steps={S['steps']}·{S['riser']:.2f}m · 폭 {S['width']} m · totalRun={S['totalRun']:.2f} m")
+        and abs(R['drop'] - 3.2) < 0.01 and abs(R['width'] - OBAN.get('rampWidth', 3.0)) < 1e-9,
+        f"u={ramp_uv[0]} · start={R['start']} end={R['end']} length={R['length']:.2f} m · 경사 {R['averageGrade']*100:.2f}% (max {R['maxGrade']*100:.2f}%) · endGround={R['endGroundY']:.2f}")
+    chk('S4', '하강로 2 (넓은 목재 계단) — 경사로 옆 동측 가장자리 → 공원 상부 직선 하강 · 22단 · 폭 7 m · Δy +0.10',
+        abs(S['topY'] - (OBM['deckY'] + stair_dy)) < 1e-6 and abs(S['bottomY'] - (OBM['plateauY'] + stair_dy)) < 0.05
+        and abs(S['bottomGroundY'] - OBM['plateauY']) < 0.05 and abs((S['bottomY'] - S['bottomGroundY']) - stair_dy) < 0.05
+        and S['steps'] == OBAN.get('stairSteps', 20) and abs(S['riser'] * S['steps'] - (S['topY'] - S['bottomY'])) < 1e-6
+        and abs(S['width'] - OBAN.get('stairWidth', 5.2)) < 1e-9 and S['allPlateau'] and S['totalRun'] > 8,
+        f"top={S['top']} foot={S['foot']} steps={S['steps']}·{S['riser']:.3f}m · 폭 {S['width']} m · Δy {stair_dy:+.2f} m · totalRun={S['totalRun']:.2f} m")
     # 하강로 2개 서로 옆 (동측 가장자리, 경사로 시작과 계단 상단 거리)
     gap_e = math.hypot(R['start'][0] - S['top'][0], R['start'][1] - S['top'][1])
-    chk('S4', '하강로 2개 배치 — 경사로 동측 정중앙 · 계단 경사로 바로 옆 동측 가장자리 (중심 간격 3~8.5 m)',
+    chk('S4', '하강로 2개 배치 — 경사로 동측 가장자리(u −11.5) · 계단 경사로 바로 옆 (중심 간격 3~8.5 m)',
         3.0 <= gap_e <= 8.5,
         f"중심 간격 {gap_e:.2f} m · 계단 상단 u=anchor stairTopUV={AN['observatory'].get('stairTopUV')}")
     # 전망대·하강로 모든 지지 기둥
