@@ -394,13 +394,13 @@ JSON.stringify(out);
     chk('S5', '정문 진입로(지면 일체형 · v3.8) — 철문(s −31) 안쪽 → 성토 지형(EMBANKMENT) 사면 밀착 → 관리사무소 앞 광장(13.87) · 경사 ≤12% · 교각·기둥 0기 · 사면 위 부유 0',
         math.hypot(GP['start'][0] - gs_exp[0], GP['start'][1] - gs_exp[1]) < 0.6
         and abs(GP['startY'] - FA['walkY']) < 1e-6
-        and abs(GP['endY'] - (DAT['parkTopY'] + 0.07)) < 0.02
+        and abs(GP['endY'] - (DAT['parkTopY'] + (GP.get('liftEnd') if GP.get('liftEnd') is not None else GP['lift']))) < 0.02
         and abs(GP['endGroundY'] - DAT['parkTopY']) < 0.02
         and GP['averageGrade'] <= 0.12 and GP['maxGrade'] <= 0.12 and GP['upGradeMax'] <= 0.005
         and GP['length'] >= 90.0 and GP['drop'] >= 8.0
         and 10.0 <= GP['meetD'] <= 25.0
         and len(GP['columns']) == 0 and len(GP['bents']) == 0 and GP['crossesRiver'] is False
-        and GP['width'] == 4.0 and abs(GP['driveWidth'] + GP['walkWidth'] - 4.0) < 1e-9
+        and GP['width'] == 4.0 and abs(GP['driveWidth'] + GP['walkWidth'] - 4.0) < 1e-9 and 0.02 < GP['liftEnd'] < GP['lift']
         and gp_ok_pts and gp_draped_err < 1e-6 and len(gp_blend_tail) > 100
         and gp_edge_ok and len(GP['bollards']) >= 4
         and abs(GP['walkPlaza']['topY'] - (DAT['parkTopY'] + 0.04)) < 1e-6,

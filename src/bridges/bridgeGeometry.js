@@ -859,23 +859,27 @@ export function buildYanghwaLayout() {
   for (let i = 0; i < gpN; i++) { if (gpStartY - GP.rampGrade * gpD[i] <= gpGC[i] + gpLift) { gpMeetIdx = i; break; } }
   const gpMeetD = gpD[gpMeetIdx];
   const gpYMeet = gpStartY - GP.rampGrade * gpMeetD;
+  const gpLiftEnd = 0.04;          // 착지 광장(공원 상부 +0.04)과 단차 0 으로 만나는 끝단 여유
+  const gpTaperLen = 14.0;         // 마지막 14 m 에서 lift 0.18 → 0.04 로 줄여 광장에 편평하게 붙인다
+  const gpLiftAt = (d) => gpLiftEnd + (gpLift - gpLiftEnd) * Math.max(0, Math.min(1, (gpLen - d) / gpTaperLen));
   const gpPts = [];
   let gpMaxGrade = 0, gpMaxUp = 0;
   for (let i = 0; i < gpN; i++) {
     const level = gpStartY - GP.rampGrade * gpD[i];
+    const liftI = gpLiftAt(gpD[i]);
     let blend = 0, levelY = level, yA, yB, y;
     if (i <= gpMeetIdx) { yA = level; yB = level; y = level; }
     else {
       const k = Math.max(0, Math.min(1, (gpD[i] - gpMeetD) / GP.blendLen));
       blend = k * k * (3 - 2 * k);
-      const gA = gpGL[i] + gpLift, gB = gpGR[i] + gpLift;
+      const gA = gpGL[i] + liftI, gB = gpGR[i] + liftI;
       yA = (1 - blend) * level + blend * gA;
       yB = (1 - blend) * level + blend * gB;
-      y = (1 - blend) * level + blend * (gpGC[i] + gpLift);   // 중심선 표고 = 중심 지반 + lift (사면 횡단 기복과 무관)
+      y = (1 - blend) * level + blend * (gpGC[i] + liftI);   // 중심선 표고 = 중심 지반 + lift (사면 횡단 기복과 무관)
     }
     gpPts.push({
       i, s: gpSL[i][0], lat: gpSL[i][1], x: gpXZ[i][0], z: gpXZ[i][1], d: gpD[i],
-      rx: gpRight[i][0], rz: gpRight[i][1], gC: gpGC[i], gL: gpGL[i], gR: gpGR[i],
+      rx: gpRight[i][0], rz: gpRight[i][1], gC: gpGC[i], gL: gpGL[i], gR: gpGR[i], lift: liftI,
       levelY, blend, y, yA, yB,
     });
     if (i > gpMeetIdx) {
@@ -910,14 +914,14 @@ export function buildYanghwaLayout() {
   const gatePath = {
     id: 'gateEntryPath', kind: 'ground-draped-entry-path',
     deck: 'W', halfWidth: gpHalf, width: gpHalf * 2, driveWidth: GP.driveWidth, walkWidth: GP.walkWidth,
-    lift: gpLift, rampGrade: GP.rampGrade, blendLen: GP.blendLen, rampGradeMax: gpMaxGrade, upGradeMax: gpMaxUp,
+    lift: gpLift, liftEnd: gpLiftEnd, liftTaperLen: gpTaperLen, rampGrade: GP.rampGrade, blendLen: GP.blendLen, rampGradeMax: gpMaxGrade, upGradeMax: gpMaxUp,
     start: [gpPts[0].x, gpPts[0].z], end: [gpEnd.x, gpEnd.z],
     startS: gpPts[0].s, startLat: gpPts[0].lat, endS: gpEnd.s, endLat: gpEnd.lat,
     startY: gpPts[0].y, endY: gpEnd.y, endGroundY: gpGC[gpN - 1],
     length: gpLen, drop: gpDrop, averageGrade: gpDrop / gpLen, maxGrade: Math.max(gpMaxGrade, GP.rampGrade),
     meetD: gpMeetD, meetIdx: gpMeetIdx, meet: [gpPts[gpMeetIdx].x, gpPts[gpMeetIdx].z], yMeet: gpYMeet,
     pts: gpPts, columns: [], bents: [], crossesRiver: gpPts.some((q) => q.gC <= WATER_Y + 1e-6 && getZoneAt(q.x, q.z) === ZONE_RIVER),
-    bollards: gateBollards, walkPlaza,
+    bollards: gateBollards, walkPlaza, liftAt: gpLiftAt,
     plaza: walkPlaza,
     drip: 'EMBANKMENT',
   };
@@ -1028,7 +1032,8 @@ export function gatePathEdge(gp, offset) {
     const p = gp.pts[i];
     const x = p.x + p.rx * offset, z = p.z + p.rz * offset;
     const g = getGroundHeight(x, z);
-    const y = p.blend <= 0 ? p.levelY : (1 - p.blend) * p.levelY + p.blend * (g + gp.lift);
+    const liftI = gp.liftAt ? gp.liftAt(p.d) : gp.lift;
+    const y = p.blend <= 0 ? p.levelY : (1 - p.blend) * p.levelY + p.blend * (g + liftI);
     pts.push([x, z]); ys.push(y); gYs.push(g);
   }
   return { pts, ys, gYs };
