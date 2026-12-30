@@ -35,7 +35,7 @@ export const EDITOR_SPECS = {
     fields: [
       { key: 'u', label: '데크 위치 u', min: -45, max: 45, step: 0.5, def: STAIR_U0, unit: 'm', digits: 1 },
       { key: 'yawDeg', label: '방향 yaw°', min: -60, max: 60, step: 1, def: 0, unit: '°', digits: 0 },
-      { key: 'run', label: '수평 길이 run', min: 4, max: 25, step: 0.5, def: STAIR_RUN0, unit: 'm', digits: 1 },
+      { key: 'run', label: '수평 길이 run', min: 4, max: 25, step: 0.1, def: STAIR_RUN0, unit: 'm', digits: 1 },
       { key: 'width', label: '폭 width', min: 2, max: 10, step: 0.2, def: STAIR_W0, unit: 'm', digits: 1 },
       { key: 'steps', label: '단수 steps', min: 10, max: 40, step: 1, def: STAIR_STEPS0, unit: '단', digits: 0 },
       { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: 0, unit: 'm', digits: 1 },
