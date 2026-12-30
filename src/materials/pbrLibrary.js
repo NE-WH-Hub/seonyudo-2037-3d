@@ -125,7 +125,7 @@ export function createStage3Materials(textures, envTexture) {
     leafCanopyA: flat('#55803f', 0.92, 0.0, { vertexColors: true }),
     leafCanopyB: flat('#6f9449', 0.92, 0.0, { vertexColors: true }),
     leafCanopyPine: flat('#40634a', 0.93, 0.0, { vertexColors: true }),
-    leafCanopyWillow: flat('#7c9550', 0.9, 0.0, { vertexColors: true }),
+    leafCanopyWillow: flat('#6f8a48', 0.9, 0.0, { vertexColors: true }),
     leafIvy: flat('#467040', 0.9, 0.0, { side: THREE.DoubleSide }),
     leafReed: flat('#9aa062', 0.88, 0.0, { side: THREE.DoubleSide }),
     reedPlume: flat('#dccfa8', 0.9, 0.0, { side: THREE.DoubleSide }),

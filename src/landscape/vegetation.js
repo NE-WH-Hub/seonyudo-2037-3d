@@ -434,13 +434,18 @@ export function buildWillows(L, M) {
   const trunkInst = new THREE.InstancedMesh(trunkGeo, M.trunk, ws.length);
   trunkInst.name = 'willow-trunks';
 
-  const lobeGeo = makeCanopyBlob(1, 6.1, 0.2);
+  const lobeGeo = makeCanopyBlob(1, 6.1, 0.3);
   const drapeGeo = makeWillowDrapeGeometry();
   const drapeMat = new THREE.MeshStandardMaterial({
     map: makeWillowDrapeTexture(5), roughness: 0.9, metalness: 0.0,
     side: THREE.DoubleSide, alphaTest: 0.38,
   });
-  const lobes = [], drapes = [];
+  const cardGeo = new THREE.PlaneGeometry(1, 1);
+  const crownCardMat = new THREE.MeshStandardMaterial({
+    map: makeLeafClusterTexture(53), roughness: 0.9, metalness: 0.0,
+    side: THREE.DoubleSide, alphaTest: 0.42,
+  });
+  const lobes = [], drapes = [], crownCards = [];
 
   ws.forEach((w, i) => {
     const tr = vMulberry32(5000 + i * 6151);
@@ -449,33 +454,48 @@ export function buildWillows(L, M) {
     setInst(trunkInst, i, w.x, w.baseY, w.z, w.trunkR, stem, w.trunkR, w.leanX, w.rotY, w.leanZ);
     const cx = w.x + w.leanX * stem * 0.9, cz = w.z + w.leanZ * stem * 0.9;
 
-    // 수관 코어 로브 4개 (다층)
-    for (let k = 0; k < 4; k++) {
-      const a = tr() * Math.PI * 2;
-      const d = k === 0 ? 0 : w.crownR * (0.26 + tr() * 0.22);
-      const yy = topY + 0.25 + (k === 0 ? 0.35 : tr() * 0.55);
+    // 수관 코어 로브 5개 (작고 비대칭 — 돔 대신 울퉁불퉁한 잎뭉치)
+    for (let k = 0; k < 5; k++) {
+      const a = k * 2.399 + tr() * Math.PI * 2 * 0.25 + w.rotY;
+      const d = k === 0 ? 0 : w.crownR * (0.26 + tr() * 0.26);
+      const yy = topY + 0.15 + (k === 0 ? 0.28 : tr() * 0.5);
       const tint = leafTint(tr());
       lobes.push({
         x: cx + Math.cos(a) * d, y: yy, z: cz + Math.sin(a) * d,
-        sx: w.crownR * (k === 0 ? 0.72 : 0.44 + tr() * 0.14),
-        sy: w.crownR * (k === 0 ? 0.36 : 0.24 + tr() * 0.10),
-        sz: w.crownR * (k === 0 ? 0.66 : 0.40 + tr() * 0.14),
-        rx: (tr() - 0.5) * 0.4, ry: tr() * Math.PI * 2, rz: (tr() - 0.5) * 0.4, tint,
+        sx: w.crownR * (k === 0 ? 0.56 : 0.34 + tr() * 0.14),
+        sy: w.crownR * (k === 0 ? 0.28 : 0.20 + tr() * 0.10),
+        sz: w.crownR * (k === 0 ? 0.52 : 0.32 + tr() * 0.14),
+        rx: (tr() - 0.5) * 0.6, ry: tr() * Math.PI * 2, rz: (tr() - 0.5) * 0.6, tint,
       });
     }
-    // 곡선 드레이프 스트립 2링 (바깥 12 + 안쪽 8)
-    for (let ring = 0; ring < 2; ring++) {
-      const n = ring === 0 ? 12 : 8;
-      const rr = w.crownR * (ring === 0 ? 0.86 : 0.54);
+    // 수관 상면 잎 클러스터 카드 14장 — 매끈한 돔 실루엣을 잎 결로 감싼다
+    for (let k = 0; k < 14; k++) {
+      const a = tr() * Math.PI * 2;
+      const elv = (tr() - 0.25) * 1.1;
+      const dx = Math.cos(a) * Math.cos(elv), dz = Math.sin(a) * Math.cos(elv);
+      const dy = Math.sin(elv) * 0.8 + 0.30;
+      const rad = w.crownR * (0.42 + tr() * 0.34);
+      const size = w.crownR * (0.72 + tr() * 0.46);
+      const tint = leafTint(tr());
+      crownCards.push({
+        x: cx + dx * rad, y: topY + 0.30 + dy * w.crownR * 0.30, z: cz + dz * rad,
+        dx, dy: dy * 0.9 + 0.2, dz, w: size, h: size * (0.82 + tr() * 0.22),
+        spin: tr() * Math.PI * 2, tint,
+      });
+    }
+    // 곡선 드레이프 스트립 3링 (바깥 14 + 중간 10 + 상면 6)
+    for (let ring = 0; ring < 3; ring++) {
+      const n = ring === 0 ? 14 : (ring === 1 ? 10 : 6);
+      const rr = w.crownR * (ring === 0 ? 0.92 : (ring === 1 ? 0.62 : 0.30));
       for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + ring * 0.31 + w.rotY + (tr() - 0.5) * 0.18;
+        const a = (k / n) * Math.PI * 2 + ring * 0.31 + w.rotY + (tr() - 0.5) * 0.2;
         const dx = Math.cos(a), dz = Math.sin(a);
-        const len = w.droop * (ring === 0 ? (0.82 + tr() * 0.32) : (0.52 + tr() * 0.30));
-        const width = (ring === 0 ? 1.30 : 1.05) * (0.85 + tr() * 0.35);
+        const len = w.droop * (ring === 0 ? (0.84 + tr() * 0.30) : (ring === 1 ? (0.56 + tr() * 0.30) : (0.34 + tr() * 0.20)));
+        const width = (ring === 0 ? 1.45 : (ring === 1 ? 1.25 : 1.0)) * (0.85 + tr() * 0.35);
         const tint = leafTint(tr());
         drapes.push({
-          x: cx + dx * rr, y: topY + 0.35 - ring * 0.24 + (tr() - 0.5) * 0.22, z: cz + dz * rr,
-          rx: -(0.05 + tr() * 0.15), ry: Math.atan2(dx, dz), w: width, len, tint,
+          x: cx + dx * rr, y: topY + 0.42 - ring * 0.12 + (tr() - 0.5) * 0.22, z: cz + dz * rr,
+          rx: -(0.05 + tr() * 0.16), ry: Math.atan2(dx, dz), w: width, len, tint,
         });
       }
     }
@@ -514,7 +534,26 @@ export function buildWillows(L, M) {
     drapeInst.frustumCulled = false;
     grp.add(drapeInst);
   }
-  grp.userData = { willowCount: ws.length, lobeCount: lobes.length, strandCount: drapes.length };
+  if (crownCards.length) {
+    const cardInst = new THREE.InstancedMesh(cardGeo, crownCardMat, crownCards.length);
+    cardInst.name = 'willow-crown-cards';
+    crownCards.forEach((c, i) => {
+      _dir.set(c.dx, c.dy, c.dz).normalize();
+      _qAlign.setFromUnitVectors(_zAxis, _dir);
+      _qSpin.setFromAxisAngle(_zAxis, c.spin);
+      _vq.copy(_qAlign).multiply(_qSpin);
+      _vp.set(c.x, c.y, c.z);
+      _vs.set(c.w, c.h, 1);
+      _vmtx.compose(_vp, _vq, _vs);
+      cardInst.setMatrixAt(i, _vmtx);
+      if (c.tint) cardInst.setColorAt(i, _color.setRGB(c.tint[0], c.tint[1], c.tint[2]));
+    });
+    cardInst.instanceMatrix.needsUpdate = true;
+    if (cardInst.instanceColor) cardInst.instanceColor.needsUpdate = true;
+    cardInst.frustumCulled = false;
+    grp.add(cardInst);
+  }
+  grp.userData = { willowCount: ws.length, lobeCount: lobes.length, strandCount: drapes.length, cardCount: crownCards.length };
   return grp;
 }
 
