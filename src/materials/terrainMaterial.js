@@ -60,17 +60,19 @@ export function createTerrainPBRMaterial(textures) {
         '#include <map_fragment>',
         'float syT = vTerrainTex;',
         'vec2 syW = vTerrainWorld.xz;',
-        // 3중 스케일 × 서로 다른 회전 오프셋 샘플 (6 m · 13.9 m · 2.3 m) — 축 정렬 격자 반복 제거
-        'vec3 syA = syTerrainSample(syT, syRot2(vTerrainUv + vec2(0.113, 0.527), 0.42));',
-        'vec3 syB = syTerrainSample(syT, syRot2(vTerrainUv * 0.43 + vec2(0.271, 0.613), -0.95));',
-        'vec3 syC = syTerrainSample(syT, syRot2(vTerrainUv * 2.63 + vec2(0.417, 0.193), 2.07));',
+        // 도메인 워프 — 저주파 노이즈로 UV 를 완만히 비틀어 타일 격자가 일자인(∼行·列)으로 나란히 서지 못하게 한다
+        'vec2 syWarp = vec2(syFbm2(syW * 0.021 + vec2(3.3, 8.8)), syFbm2(syW * 0.021 + vec2(9.1, 1.4))) - 0.5;',
+        // 3중 스케일 × 서로 다른 회전 오프셋 샘플 (6 m · 13.9 m · 2.3 m) — 층마다 위상까지 어긋나게 워프
+        'vec3 syA = syTerrainSample(syT, syRot2(vTerrainUv + syWarp * 0.85 + vec2(0.113, 0.527), 0.42));',
+        'vec3 syB = syTerrainSample(syT, syRot2((vTerrainUv + syWarp * 2.0) * 0.43 + vec2(0.271, 0.613), -0.95));',
+        'vec3 syC = syTerrainSample(syT, syRot2(vTerrainUv * 2.63 + syWarp * 0.35 + vec2(0.417, 0.193), 2.07));',
         // 저주파 macro noise — 블렌드 가중과 명도·색조를 지역마다 완만하게 바꿔 반복을 숨긴다
         'float syM1 = syFbm2(syW * 0.045 + vec2(1.7, 4.3));',
         'float syM2 = syFbm2(syW * 0.11 + vec2(8.1, 2.6));',
         'float syM3 = syFbm2(syW * 0.0127 + vec2(5.2, 9.4));',
         'float syM4 = syFbm2(syW * 0.026 + vec2(6.4, 0.8));',
         'float syW1 = smoothstep(0.30, 0.70, syM1);',
-        'vec3 syTcol = mix(syA, syB, 0.40 + 0.45 * syW1);',
+        'vec3 syTcol = mix(syA, syB, 0.44 + 0.42 * syW1);',
         'syTcol = mix(syTcol, syC, 0.18 + 0.22 * syM2);',
         'float syLum = 0.76 + 0.48 * syM3;',
         'vec3 syTint = mix(vec3(0.90, 1.01, 0.85), vec3(1.09, 1.01, 0.90), syM2);',
@@ -80,6 +82,6 @@ export function createTerrainPBRMaterial(textures) {
       ].join('\n'),
     );
   };
-  mat.customProgramCacheKey = () => 'sy-terrain-pbr-v2-detile';
+  mat.customProgramCacheKey = () => 'sy-terrain-pbr-v3-detile-warp';
   return mat;
 }
