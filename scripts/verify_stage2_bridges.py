@@ -134,11 +134,17 @@ const out = {{
   }},
   yb: {{
     meta: j(yb.meta), pockets: j(yb.pockets), cpAccess: j(yb.cpAccess), checkpointPlate: j(yb.checkpointPlate),
-    cpLink: j(yb.cpLink), eastLoop: j(yb.eastLoop), gateRamp: j(yb.gateRamp), gateRoad: j(yb.gateRoad), median: j(yb.median),
+    cpLink: j(yb.cpLink), eastLoop: j(yb.eastLoop), gateFront: j(yb.gateFront), gatePath: j(yb.gatePath), median: j(yb.median),
     piers: j(yb.piers), abutments: j(yb.abutments),
     cpProjLat: cpProj.lat, cpProjStation: yb.east.absToStation(cpProj.s),
     cpAccessLatOut: yb.cpAccess.latOut,
-    gateStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateRamp.station, ANCHORS.yanghwaBridge.gateRamp.lat),
+    gateStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateFront.gate.s, yb.gateFront.fenceLat),
+    gatePathEdgeProbe: [-yb.gatePath.halfWidth, -yb.gatePath.halfWidth + yb.gatePath.driveWidth, yb.gatePath.halfWidth].map(off => {{
+      const e = gatePathEdge(yb.gatePath, off);
+      let maxFloat = -1e9;
+      for (let i = 0; i < e.pts.length; i++) {{ if (yb.gatePath.pts[i].blend >= 1) maxFloat = Math.max(maxFloat, e.ys[i] - (e.gYs[i] + yb.gatePath.lift)); }}
+      return {{ off: Math.round(off * 100) / 100, maxFloat: Math.round(maxFloat * 1000) / 1000 }};
+    }}),
     pocketEdgeSamples: yb.pockets.map(pk => [pk.s0, pk.s1, (pk.s1 + pk.s2) / 2, pk.s2, pk.s3].map(s => ({{ s: s, edge: pk.edge(s) }}))),
     eastSouthZone: yb.east.southZone, eastNorthZone: yb.east.northZone,
     westSouthZone: yb.west.southZone, westNorthZone: yb.west.northZone,
@@ -148,7 +154,7 @@ const out = {{
   }},
   finite: finiteScan({{ summary: summary, sgm: sg.meta, sgp: sg.piers, sgf: sg.foundations, sgn: sg.northBridge, sgc: sg.cityRamp, sgs: sg.southApproach, sge: sg.existingBridge,
     obm: ob.meta, obr: ob.ramp, obs: ob.stair, obc: ob.allColumns,
-    ybm: yb.meta, ybp: yb.piers, yba: yb.abutments, ybpk: yb.pockets, ybc: yb.cpAccess, ybpl: yb.checkpointPlate, ybl: yb.cpLink, ybloop: yb.eastLoop, ybgr: yb.gateRamp, ybgr2: yb.gateRoad }}, new Set()),
+    ybm: yb.meta, ybp: yb.piers, yba: yb.abutments, ybpk: yb.pockets, ybc: yb.cpAccess, ybpl: yb.checkpointPlate, ybl: yb.cpLink, ybloop: yb.eastLoop, ybgf: yb.gateFront, ybgp: yb.gatePath, ybmd: yb.median }}, new Set()),
 }};
 JSON.stringify(out);
 """
@@ -360,33 +366,46 @@ JSON.stringify(out);
     chk('S5', '양화대교 교각 — 수중은 수저면(y −6.50) · 육지(섬·둔치·북안)는 getGroundHeight − 0.50 (부유 0)',
         yp_ok and len(ypiers) >= 40 and any(p['inRiver'] for p in ypiers) and any(not p['inRiver'] for p in ypiers),
         f"교각 {len(ypiers)}기 · 수중 {sum(1 for p in ypiers if p['inRiver'])}기 · 육지 {sum(1 for p in ypiers if not p['inRiver'])}기")
-    # 정문 진출입 인도(게이트 경사로) + 차도(병렬 아스팔트 차량 진입로) — v3.7 분리
-    GR = YB['gateRamp']
-    GD = YB['gateRoad']
+    # 정문 출입구 전면 + 지면 일체형 진입로 — v3.8 (2026.06 로드뷰 8장 기반 재구축 · v3.7 고가 램프 전면 제거)
+    FA = YB['gateFront']
+    GP = YB['gatePath']
+    GATE = FA['gate']
+    WALL = FA['signWall']
     gs_exp = YB['gateStartExpected']
-    gr_bents = GD['bents']
-    gr_cols = GD['columns']
-    gr_cols_ok = all(c['embedded'] and abs(c['baseY'] - (c['groundY'] - 0.5)) < 1e-6 and c['baseY'] < c['topY'] for c in gr_cols)
-    chk('S5', '정문 진입 인도·차도 분리 — ① 인도: 서측 포켓(s −35.06·lat 10.9) → 공원 상부 13.80 · 경사 ≤12% ② 차도(아스팔트 4.0 m+연석 0.22): 포켓 차로 가장자리(lat≈7.0) → 평탄면 13.86 · 경사 ≤12% · 이격 > 0 · 교각 지반−0.5',
-        math.hypot(GR['start'][0] - gs_exp[0], GR['start'][1] - gs_exp[1]) < 1e-6
-        and abs(GR['startY'] - YBM['deckY']) < 1e-6
-        and abs(GR['endY'] - DAT['parkTopY']) < 0.05 and abs(GR['endGroundY'] - DAT['parkTopY']) < 0.05
-        and abs(GR['endY'] - GR['endGroundY']) < 0.05
-        and GR['averageGrade'] <= 0.12 and GR['maxGrade'] <= 0.12 and GR['length'] >= 68.0
-        and GR['end'][1] > 0 and -42.0 <= YB['gateRamp']['station'] <= -29.0
-        and abs(GD['width'] - 4.0) < 1e-9 and abs(GD['curb'] - 0.22) < 1e-9
-        and 7.0 <= GD['startEdges']['southDeck']['lat'] <= 7.45 and 8.5 <= GD['startEdges']['northDeck']['lat'] <= 10.45
-        and -40.0 <= GD['startEdges']['southDeck']['station'] <= -29.0 and -40.0 <= GD['startEdges']['northDeck']['station'] <= -29.0
-        and GD['startDeck']['lat'] - GD['halfTotal'] >= 5.6 and -42.0 <= GD['startDeck']['station'] <= -29.0
-        and abs(GD['startY'] - (YBM['deckY'] + 0.10)) < 1e-6
-        and abs(GD['endY'] - (DAT['parkTopY'] + 0.06)) < 0.05 and abs(GD['endGroundY'] - DAT['parkTopY']) < 0.05
-        and abs(GD['endY'] - GD['endGroundY']) < 0.08
-        and GD['averageGrade'] <= 0.12 and GD['maxGrade'] <= 0.12 and GD['length'] >= 68.0
-        and GD['separation'] > 0.5 and GD['crossesRiver'] is False
-        and len(gr_bents) >= 6 and len(gr_cols) >= 12 and gr_cols_ok
-        and GD['forecourt']['zone'] == 'A_seonyudo' and len(GD['bollards']) >= 3,
-        f"인도 start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 경사 {GR['averageGrade']*100:.2f}% || "
-        f"차도 start={GD['start']} (덱 s {GD['startDeck']['station']:.1f}·lat {GD['startDeck']['lat']:.1f} · 진입 목 남단 lat {GD['startEdges']['southDeck']['lat']:.2f}→북단 {GD['startEdges']['northDeck']['lat']:.2f}) → end={GD['end']} · L={GD['length']:.2f} m(평탄 {GD['flatLen']:.1f}) · 폭 {GD['width']} m+연석 {GD['curb']} · 경사 {GD['averageGrade']*100:.2f}% · 이격 {GD['separation']:.2f} m · 중앙대 평균 {GD['median']['width']:.2f} m · 벤트 {len(gr_bents)}·교각 {len(gr_cols)}기")
+    gp_pts = GP['pts']
+    gp_ok_pts = all(math.isfinite(p['y']) and math.isfinite(p['gC']) and math.isfinite(p['x']) and math.isfinite(p['z']) for p in gp_pts)
+    gp_blend_tail = [p for p in gp_pts if p['blend'] >= 1.0]
+    gp_draped_err = max(abs(p['y'] - (p['gC'] + GP['lift'])) for p in gp_blend_tail) if gp_blend_tail else 1e9
+    gp_edge_ok = all(abs(e['maxFloat']) < 1e-3 for e in YB['gatePathEdgeProbe'])
+    chk('S5', '정문 출입구 전면(로드뷰 19721·19719·19727·19729) — 서측 포켓(−57…−29) 옆 도로 높이 보도블록 인도 y 22.08(연석 0.22·최소 폭 ≥2.5 m) · 흰 세로 철제 울타리 · `선유도공원` 간판 돌담 · 검은 철문(개구부 4.4 m) · 주황 탄성봉 9기 · 버스정류장/벤치/안내판',
+        abs(FA['walkY'] - (YBM['deckY'] + 0.08)) < 1e-6 and abs(FA['curb'] - 0.22) < 1e-9
+        and FA['s0'] <= -44.0 and FA['s1'] >= -17.0 and FA['outerLat'] > 13.0
+        and FA['sidewalkWidthMin'] >= 2.5 and abs(FA['fenceLat'] - 13.3) < 1e-9
+        and len(FA['fenceSections']) == 2 and len(FA['bollards']) >= 8
+        and abs((GATE['s1'] - GATE['s0']) - 4.4) < 1e-6 and GATE['width'] == 4.4
+        and math.hypot(GATE['center'][0] - gs_exp[0], GATE['center'][1] - gs_exp[1]) < 1e-6
+        and GATE['s0'] > -34.0 and GATE['s1'] < -28.0
+        and WALL['title'] == '선유도공원' and WALL['width'] >= 4.0 and WALL['height'] >= 2.0
+        and WALL['s1'] <= GATE['s0'] + 0.4
+        and FA['deckGap'] == [FA['s0'], FA['s1']],
+        f"인도 s {FA['s0']}…{FA['s1']} · outerLat {FA['outerLat']} · y {FA['walkY']:.2f} · 최소 폭 {FA['sidewalkWidthMin']:.2f} m · 울타리 lat {FA['fenceLat']} "
+        f"· 구간 {FA['fenceSections']} · 탄성봉 {len(FA['bollards'])}기 || 철문 s {GATE['s0']:.1f}…{GATE['s1']:.1f} center={GATE['center'][0]:.2f},{GATE['center'][1]:.2f} "
+        f"|| 간판 돌담 `{WALL['title']}` {WALL['width']}×{WALL['height']} m center={WALL['center'][0]:.2f},{WALL['center'][1]:.2f}")
+    chk('S5', '정문 진입로(지면 일체형 · v3.8) — 철문(s −31) 안쪽 → 성토 지형(EMBANKMENT) 사면 밀착 → 관리사무소 앞 광장(13.87) · 경사 ≤12% · 교각·기둥 0기 · 사면 위 부유 0',
+        math.hypot(GP['start'][0] - gs_exp[0], GP['start'][1] - gs_exp[1]) < 0.6
+        and abs(GP['startY'] - FA['walkY']) < 1e-6
+        and abs(GP['endY'] - (DAT['parkTopY'] + 0.07)) < 0.02
+        and abs(GP['endGroundY'] - DAT['parkTopY']) < 0.02
+        and GP['averageGrade'] <= 0.12 and GP['maxGrade'] <= 0.12 and GP['upGradeMax'] <= 0.005
+        and GP['length'] >= 90.0 and GP['drop'] >= 8.0
+        and 10.0 <= GP['meetD'] <= 25.0
+        and len(GP['columns']) == 0 and len(GP['bents']) == 0 and GP['crossesRiver'] is False
+        and GP['width'] == 4.0 and abs(GP['driveWidth'] + GP['walkWidth'] - 4.0) < 1e-9
+        and gp_ok_pts and gp_draped_err < 1e-6 and len(gp_blend_tail) > 100
+        and gp_edge_ok and len(GP['bollards']) >= 4
+        and abs(GP['walkPlaza']['topY'] - (DAT['parkTopY'] + 0.04)) < 1e-6,
+        f"start={GP['start']} → end={GP['end']} · L={GP['length']:.2f} m · 낙차 {GP['drop']:.2f} m · 평균 {GP['averageGrade']*100:.2f}% · 최대 {GP['maxGrade']*100:.2f}% · 상승 {GP['upGradeMax']*100:.2f}% "
+        f"· 경사로→지반 합류 d={GP['meetD']:.1f} m({GP['meet'][0]:.1f},{GP['meet'][1]:.1f}) · 기둥 {len(GP['columns'])}기·벤트 {len(GP['bents'])}기 · 사면 부유오차 {gp_draped_err:.2e} · 볼라드 {len(GP['bollards'])}기")
     # 검문소 직접 진입 데크 + 난간 개구부
     CA = YB['cpAccess']
     chk('S5', '검문소 직접 진입 데크 — 동측 덱 난간 개구부(폭 5.0 m) · 검문소 가까운 면까지 · 상판과 같은 높이',
@@ -411,11 +430,14 @@ JSON.stringify(out);
     chk('S5', '동측 순환로 연결선 — 검문소 동측(u 4.2→28.2) → 동편 순환로 · 폭 4.6 m · 지반 A 사면/평탄 위 drape',
         cl_ok and el_ok,
         f"연결선 {cl['length']:.1f} m · {len(cl['points'])}점 / 동편 순환로 {el['length']:.1f} m · {len(el['points'])}점")
-    chk('S5', '중앙분리대 · 바깥 인도 · 차선 도색 구성 확인 (4+4차선 · 파란 버스전용선 · 중앙분리대 0.78×0.9 m)',
+    chk('S5', '중앙분리대 (v3.8 · 19723/19725) — 노랑·검정 사선 방호벽 0.78×0.9 m · 상단 레일 · T자 쌍두 가로등 · `60` 속도제한 표지 · 바깥 인도 · 파란 버스전용차선(안쪽 1차선)',
         abs(YBM['medianLat'] + 7.7) < 1e-9 and abs(YB['median']['width'] - 0.78) < 1e-9
+        and abs(YB['median']['height'] - 0.9) < 1e-9 and YB['median'].get('striped') is True
         and YB['median']['sEnd'] > YB['median']['sStart'] + 500
+        and len(YB['median']['lamps']) >= 20 and YB['median']['sign']['value'] == 60
+        and -60.0 < YB['median']['sign']['s'] < 60.0
         and abs(YBM['outerEdge'] - 11.3) < 1e-9,
-        f"median lat={YBM['medianLat']} s {YB['median']['sStart']:.1f}…{YB['median']['sEnd']:.1f} · outerEdge={YBM['outerEdge']}")
+        f"median lat={YBM['medianLat']} s {YB['median']['sStart']:.1f}…{YB['median']['sEnd']:.1f} · 높이 {YB['median']['height']} m · 가로등 {len(YB['median']['lamps'])}기 · 60 표지 s={YB['median']['sign']['s']:.1f} · outerEdge={YBM['outerEdge']}")
 
     # ─────────────────────────────── S6 ───────────────────────────────
     chk('S6', '전수 유한값 NaN/Inf 0건 — 선유교·전망대·양화대교 기하 전체',
@@ -440,7 +462,8 @@ JSON.stringify(out);
         all(k in sm for k in ('seonyugyo', 'observatory', 'yanghwa'))
         and all(k in sm['seonyugyo'] for k in ('skewDeg', 'archRotationDeg', 'springSouth', 'springNorth', 'foundations', 'northBridge'))
         and all(k in sm['observatory'] for k in ('deckEL', 'deckY', 'ramp', 'stair', 'connection'))
-        and all(k in sm['yanghwa'] for k in ('deckEL', 'deckY', 'laneCount', 'pockets', 'cpAccess', 'checkpointPlate', 'gateRamp', 'gateRoad', 'abutments'))
+        and all(k in sm['yanghwa'] for k in ('deckEL', 'deckY', 'laneCount', 'pockets', 'cpAccess', 'checkpointPlate', 'gateFront', 'gatePath', 'abutments'))
+        and sm['yanghwa']['median'].get('striped') is True and sm['yanghwa']['gatePath']['columns'] == 0
         and sm['seonyugyo']['foundations'][0]['inPark'] is True
         and sm['seonyugyo']['foundations'][1]['inIsland'] is True
         and sm['yanghwa']['east']['northEnd']['inNorthBank'] is True

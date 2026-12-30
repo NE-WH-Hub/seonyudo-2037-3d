@@ -84,17 +84,22 @@ export const ANCHORS = Object.freeze({
     "outerEdgeLat": 11.3,
     "innerEdgeLat": -7.3,
     "northLandingField": 10.0,
-    "gateRamp": { "deck": "W", "station": -35.06, "lat": 10.9, "width": 3.0, "landing": [182.0, 122.0], "leave": 10.0, "approach": [15.5, 10.0] },
-    "gateRoad": {
-      "width": 4.0, "curb": 0.22, "curbH": 0.16, "slabT": 0.45,
-      "startStation": -31.6, "startLat": 8.1, "flatLat": 10.4,
-      "h1Deg": 194.0, "k1": 15.0, "h2Deg": 220.0, "k2": 19.0,
-      "landing": [179.64, 125.95],
-      "forecourt": { "x0": 168.2, "x1": 182.4, "z0": 122.9, "z1": 131.2 },
-      "plaza": { "main": { "x0": 174.0, "x1": 183.0, "z0": 119.3, "z1": 122.9 }, "link": { "x0": 167.5, "x1": 174.0, "z0": 121.6, "z1": 123.4 } },
-      "sign": { "x": 177.6, "z": 122.75, "rotY": 0.0, "title": "선유도공원", "sub": "Seonyudo Park · 정문" },
-      "bollards": [[169.8, 123.55], [171.8, 123.55], [173.8, 123.55], [175.8, 123.55]]
+    "gateFront": {
+      "s0": -44.0, "s1": -17.0, "outerLat": 13.4, "curb": 0.22, "curbH": 0.16, "walkLift": 0.08, "slabT": 0.9,
+      "fence": { "lat": 13.3, "height": 1.15, "postEvery": 2.4, "picketEvery": 0.13 },
+      "gate": { "s": -31.0, "width": 4.4, "postW": 0.42, "postD": 0.5, "postH": 1.6, "leafH": 1.85, "openDeg": 98 },
+      "signWall": { "s": -35.6, "width": 4.2, "lat": 13.2, "thickness": 0.36, "height": 2.15, "title": "선유도공원", "sub": "Seonyudo Park" },
+      "bench": { "s": -38.9, "lat": 12.35, "length": 1.8 },
+      "busPole": { "s": -40.8, "lat": 12.35 },
+      "infoBoard": { "s": -25.7, "lat": 12.35, "width": 1.25, "height": 1.65 },
+      "bollardEvery": 3.1, "bollardInset": 0.55
     },
+    "gatePath": {
+      "halfWidth": 2.0, "driveWidth": 2.2, "walkWidth": 1.8,
+      "lift": 0.07, "rampGrade": 0.105, "blendLen": 9.0,
+      "waypoints": [[-31.0, 13.55], [-31.0, 15.7], [-28.5, 15.75], [-24.0, 15.7], [-20.0, 15.7], [-17.6, 15.7], [-9.1, 17.5], [1.9, 19.5], [13.4, 21.5], [24.2, 23.5], [33.2, 25.5], [39.3, 27.5], [41.3, 29.3], [40.5, 33.5], [37.5, 39.0], [32.0, 46.0], [26.0, 53.0], [20.0, 59.0], [14.5, 62.5], [11.5, 63.8], [10.4, 63.8]],
+      "plaza": { "main": { "x0": 174.0, "x1": 183.0, "z0": 119.3, "z1": 122.9 }, "link": { "x0": 167.5, "x1": 174.0, "z0": 121.6, "z1": 123.4 } }
+    }, 
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
     "checkpointPlate": { "thickness": 0.25 },
     "cpLinkUV": [[4.2, 6.6], [11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]],

@@ -91,6 +91,8 @@ export function createStage3Materials(textures, envTexture) {
     graniteDark: pbr(textures, 'granite', { color: '#cfccc5', normalScale: 0.7 }),
     // 적벽돌
     brick: pbr(textures, 'brick', { color: '#ffffff', normalScale: 1.1 }),
+    // v3.8 정문 보도블록 (붉은/황토 점토블록 포장 — 적벽돌 텍스처에 따뜻한 황토 틴트)
+    brickPaving: pbr(textures, 'brick', { color: '#d9a184', normalScale: 0.9 }),
     // 코르텐 강판
     corten: pbr(textures, 'corten', { color: '#f8efe4', normalScale: 1.2 }),
     // 목재

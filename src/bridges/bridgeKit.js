@@ -47,7 +47,10 @@ export function createMaterials(lib) {
       asphalt: M.asphalt, asphaltBus: M.asphaltBus, sidewalk: M.granite, shoulder: M.concreteDark,
       urethane: new THREE.MeshStandardMaterial({ color: '#c57d67', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide }),
       wood: M.woodDark, woodDark: M.woodDark, woodDeck: M.wood,
-      paintWhite: paint('#f5f5f1'), paintBlue: paint('#1f5fbf'), paintYellow: paint('#e0b13a'),
+      paintWhite: paint('#f5f5f1'), paintBlue: paint('#1f5fbf'), paintYellow: paint('#e0b13a'), paintOrange: paint('#ef6a1e'),
+      // v3.8 정문 출입구: 붉은/황토 보도블록 · 검은 철제 문
+      brickPaving: M.brickPaving || new THREE.MeshStandardMaterial({ color: '#c9765a', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide }),
+      ironBlack: new THREE.MeshStandardMaterial({ color: '#1d2024', roughness: 0.55, metalness: 0.45, side: THREE.DoubleSide }),
       pathPale: M.granite,
       darkRubber: new THREE.MeshStandardMaterial({ color: '#3d3f42', roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide }),
     };
@@ -72,6 +75,9 @@ export function createMaterials(lib) {
     paintWhite: std('#f5f5f1', 0.78, 0.0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     paintBlue: std('#1f5fbf', 0.78, 0.0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     paintYellow: std('#e0b13a', 0.8, 0.0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    paintOrange: std('#ef6a1e', 0.7, 0.0),
+    brickPaving: std('#c9765a', 0.92, 0.0),
+    ironBlack: std('#1d2024', 0.55, 0.45),
     pathPale: std('#d8d4c8', 0.95, 0.0, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     darkRubber: std('#3d3f42', 0.95, 0.0),
   };

@@ -74,17 +74,18 @@ function lsExclusions(L) {
   addRect(lsFrame(madang.center.slice(), madang.rot), madang.size[0], madang.size[1], 1.5);
   const ob = buildObservatoryLayout();
   addRect(lsFrame(ob.meta.center.slice(), ob.meta.rot), ob.meta.length, ob.meta.width, 2.2);
-  // 정문 진입 경사로 회랑 — 경사로 상판·난간 아래로 수목이 관통하지 않도록 제외
-  const yb = buildYanghwaLayout();
-  const gr = yb.gateRamp;
-  for (const p of gr.pts) circles.push({ x: p.x, z: p.z, r: gr.width / 2 + 2.4 });
-  // v3.7: 정문 진입 차도(병렬 아스팔트 진입로) + 차량/보행 광장 회랑 — PRNG 순서를 바꾸지 않기 위해
+  // v3.8: 정문 고가 램프는 제거됐지만, 배치 PRNG 순서(교목·관목·바위·갈대 위치)를 그대로 보존하기 위해
+  //      기존 램프 회랑 제외 원 5기(중심·반지름 동일)는 그대로 둔다 (서·중앙 구역 조경 불변).
+  const legacyGateCorridor = [[239.768, 111.051], [226.299, 115.34], [212.906, 119.874], [199.229, 123.426], [186.583, 123.793]];
+  for (const c of legacyGateCorridor) circles.push({ x: c[0], z: c[1], r: 3.0 / 2 + 2.4 });
+  // v3.8: 정문 지면 일체형 진입로(gatePath) + 관리사무소 앞 착지 광장 회랑 — PRNG 순서를 바꾸지 않기 위해
   //      lsExcluded(ex) 에는 넣지 않고, 배치 후 lsClearOfObservatory 에서 침범 교목만 재배치한다.
-  const grd = yb.gateRoad;
+  const yb = buildYanghwaLayout();
+  const gp = yb.gatePath;
   const gateRoadClear = {
-    half: grd.halfTotal,
-    pts: grd.pts.map((p) => ({ x: p.x, z: p.z })),
-    rects: [grd.forecourt, grd.walkPlaza.main, grd.walkPlaza.link],
+    half: gp.halfWidth + 1.0,
+    pts: gp.pts.filter((_, i) => i % 2 === 0).map((p) => ({ x: p.x, z: p.z })),
+    rects: [gp.walkPlaza.main, gp.walkPlaza.link],
   };
   for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });

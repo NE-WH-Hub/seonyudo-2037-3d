@@ -735,236 +735,191 @@ export function buildYanghwaLayout() {
     length: (() => { let L = 0; for (let i = 0; i < eastLoopPts.length - 1; i++) L += Math.hypot(eastLoopPts[i + 1].x - eastLoopPts[i].x, eastLoopPts[i + 1].z - eastLoopPts[i].z); return L; })(),
   };
 
-  // ── 정문 진출입 경사로: westDeck 게이트 포켓(버스베이) → 공원 상부(관리사무소 북동 광장)
-  //    v3.1: 온실 2동·수질정화원을 북측으로 우회해 관리사무소 북동 광장(182, 122)에 착지
-  const GR = YB.gateRamp || { deck: 'W', station: -35.06, lat: 10.9, width: 3.0, landing: [182.0, 122.0], leave: 10.0, approach: [15.5, 10.0] };
-  const gateDeck = GR.deck === 'W' ? west : east;
-  const gateStart = gateDeck.at(GR.station, GR.lat);
-  const gateStartDir = gateDeck.dirAt(GR.station);
-  const gateStartRight = vRight(gateStartDir);
-  const gateLanding = GR.landing.slice();
-  const gateP0 = gateStart;
-  const gateP1 = vAdd(gateP0, vScale(gateStartRight, GR.leave != null ? GR.leave : 10.0));
-  const gateP3 = gateLanding;
-  const gateP2 = [gateP3[0] + (GR.approach ? GR.approach[0] : 15.5), gateP3[1] + (GR.approach ? GR.approach[1] : 10.0)];
-  const gateBez = cubicBezier(gateP0, gateP1, gateP2, gateP3, 72);
-  const gateLen = gateBez.length;
-  const gateDrop = deckY - plateauY;
-  const gateGrade = gateDrop / gateLen;
-  const gatePts = gateBez.pts.map((p, i) => {
-    const u = i / (gateBez.pts.length - 1);
-    const sArc = gateBez.cum[i] / gateLen;
-    return { u, x: p[0], z: p[1], y: deckY - gateDrop * sArc, s: gateBez.cum[i] };
-  });
-  const gateEnd = gatePts[gatePts.length - 1];
-  const gateEndGroundY = getGroundHeight(gateEnd.x, gateEnd.z);
-  const gateWidth = GR.width || 3.0;
-  const gateColumns = [];
-  [0.15, 0.35, 0.55, 0.75, 0.93].forEach((t, i) => {
-    const q = bezierAtArc(gateBez, t);
-    const s = sampleSupport(q.p[0], q.p[1]);
-    gateColumns.push({
-      id: `gateRampCol_${i}`, owner: 'gateRamp', x: q.p[0], z: q.p[1],
-      topY: deckY - gateDrop * t - 0.35, baseY: s.baseY, groundY: s.groundY,
-      zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
-      height: deckY - gateDrop * t - 0.35 - s.baseY,
-    });
-  });
-  const gateRamp = {
-    id: 'gateAccessRamp', kind: 'park-gate-ramp',
-    deck: gateDeck.id, station: GR.station, start: gateStart, end: gateLanding,
-    bezier: { p0: gateP0, p1: gateP1, p2: gateP2, p3: gateP3 }, pts: gatePts,
-    width: gateWidth, startY: deckY, endY: gateEnd.y, endGroundY: gateEndGroundY,
-    length: gateLen, drop: gateDrop, averageGrade: gateGrade, maxGrade: gateGrade,
-    columns: gateColumns,
-    crossesRiver: gatePts.some((q) => getZoneAt(q.x, q.z) === ZONE_RIVER),
+  // ═══ v3.8 정문 출입구 — 2026.06 로드뷰 8장 기반 (허공 교각식 고가 램프 전면 제거) ═══
+  //  · 19721/19719/19727/19729: 서측(공원 쪽) +1차선 포켓 차로 옆, 도로와 같은 높이(y 22.08)의
+  //    붉은/황토 보도블록 인도 → 흰 세로 철제 울타리 → 담쟁이 덮인 `선유도공원` 간판 돌담 + 검은 세로 철문
+  //    + 안내판 + 버스정류장 표지판·벤치 + 주황 탄성봉(시선유도봉) 열
+  //  · 19717/19715: 인도 뒤 흰 울타리 너머 유리 온실 지붕이 보이는 구도
+  //  · 정문(검은 철문) 안쪽에서 성토 지형(EMBANKMENT) 사면을 그대로 따라 내려가는 완만한 지면 일체형
+  //    포장 산책로 + 관리 차량 통로(gatePath)가 관리사무소 앞 광장까지 연결한다 — 교각·기둥 0기.
+  const GF = Object.assign({
+    s0: -44.0, s1: -17.0, outerLat: 13.4, curb: 0.22, curbH: 0.16, walkLift: 0.08, slabT: 0.9,
+    fence: { lat: 13.3, height: 1.15, postEvery: 2.4, picketEvery: 0.13 },
+    gate: { s: -31.0, width: 4.4, postW: 0.42, postD: 0.5, postH: 1.6, leafH: 1.85, openDeg: 98 },
+    signWall: { s: -35.6, width: 4.2, lat: 13.2, thickness: 0.36, height: 2.15, title: '선유도공원', sub: 'Seonyudo Park' },
+    bench: { s: -38.9, lat: 12.35, length: 1.8 },
+    busPole: { s: -40.8, lat: 12.35 },
+    infoBoard: { s: -25.7, lat: 12.35, width: 1.25, height: 1.65 },
+    bollardEvery: 3.1, bollardInset: 0.55,
+  }, YB.gateFront || {});
+  const walkY = deckY + GF.walkLift;            // 22.08 — 보도블록 상면(도로와 같은 높이)
+  const curbTopY = walkY + 0.02;
+  const yawOfDir = (d) => Math.atan2(-d[1], d[0]);
+  const gfPk = pockets.find((pk) => pk.id === 'gate');
+  // 인도 안쪽 가장자리 lat — 포켓 차로 구간은 포켓 경계(이중 실선) 밖, 그 밖은 길어깨 바깥(7.75)
+  const gfInnerLat = (s) => { const e = gfPk ? gfPk.edge(s) : null; return e == null ? 7.75 : Math.max(7.75, e); };
+  const gfSamples = [];
+  {
+    const N = Math.round((GF.s1 - GF.s0) / 1.0);
+    for (let i = 0; i <= N; i++) gfSamples.push(GF.s0 + (GF.s1 - GF.s0) * (i / N));
+    for (const sp of [-40.0, -33.5, -29.0]) if (sp > GF.s0 + 1e-6 && sp < GF.s1 - 1e-6) gfSamples.push(sp);
+    gfSamples.sort((a, b) => a - b);
+    for (let i = gfSamples.length - 1; i > 0; i--) if (Math.abs(gfSamples[i] - gfSamples[i - 1]) < 1e-6) gfSamples.splice(i, 1);
+  }
+  const gfInnerLine = gfSamples.map((s) => west.at(s, gfInnerLat(s)));
+  const gfCurbOutLine = gfSamples.map((s) => west.at(s, gfInnerLat(s) + GF.curb));
+  const gfOuterLine = gfSamples.map((s) => west.at(s, GF.outerLat));
+  // 주황 탄성봉(시선유도봉) 열 — 연석 바깥 인도 가장자리 따라
+  const gfBollards = [];
+  for (let s = GF.s0 + 1.3; s < GF.s1 - 0.6; s += GF.bollardEvery) {
+    const lat = gfInnerLat(s) + GF.curb + GF.bollardInset;
+    const p = west.at(s, lat);
+    gfBollards.push({ s, lat, x: p[0], z: p[1], y: walkY, groundY: walkY });
+  }
+  // 검은 철문 개구부 · 간판 돌담 · 흰 세로 철제 울타리 구간
+  const gateS = GF.gate.s, gateHalf = GF.gate.width / 2;
+  const gateS0 = gateS - gateHalf, gateS1 = gateS + gateHalf;
+  const wallS0 = GF.signWall.s - GF.signWall.width / 2, wallS1 = GF.signWall.s + GF.signWall.width / 2;
+  const fenceSections = [[GF.s0, wallS0], [gateS1, GF.s1]];
+  const gfGate = {
+    s: gateS, s0: gateS0, s1: gateS1, width: GF.gate.width,
+    center: west.at(gateS, GF.fence.lat), yaw: yawOfDir(west.dirAt(gateS)),
+    postW: GF.gate.postW, postD: GF.gate.postD, postH: GF.gate.postH, leafH: GF.gate.leafH, openDeg: GF.gate.openDeg,
+    posts: [-1, 1].map((sd) => { const p = west.at(gateS + sd * (gateHalf + GF.gate.postW / 2), GF.fence.lat); return [p[0], p[1]]; }),
+    hinges: [-1, 1].map((sd) => { const p = west.at(gateS + sd * gateHalf, GF.fence.lat); return [p[0], p[1]]; }),
+    ys: walkY,
+  };
+  const gfSignWall = {
+    s: GF.signWall.s, s0: wallS0, s1: wallS1, width: GF.signWall.width, lat: GF.signWall.lat,
+    thickness: GF.signWall.thickness, height: GF.signWall.height, title: GF.signWall.title, sub: GF.signWall.sub,
+    center: west.at(GF.signWall.s, GF.signWall.lat), yaw: yawOfDir(west.dirAt(GF.signWall.s)), y: walkY,
+    topY: walkY + GF.signWall.height,
+  };
+  const gfBusPole = { s: GF.busPole.s, lat: GF.busPole.lat, center: west.at(GF.busPole.s, GF.busPole.lat), yaw: yawOfDir(west.dirAt(GF.busPole.s)), y: walkY };
+  const gfBench = { s: GF.bench.s, lat: GF.bench.lat, length: GF.bench.length, center: west.at(GF.bench.s, GF.bench.lat), yaw: yawOfDir(west.dirAt(GF.bench.s)), y: walkY };
+  const gfInfoBoard = { s: GF.infoBoard.s, lat: GF.infoBoard.lat, width: GF.infoBoard.width, height: GF.infoBoard.height, center: west.at(GF.infoBoard.s, GF.infoBoard.lat), yaw: yawOfDir(west.dirAt(GF.infoBoard.s)), y: walkY };
+  const gateFront = {
+    id: 'gateFrontage', deck: 'W', s0: GF.s0, s1: GF.s1, outerLat: GF.outerLat, curb: GF.curb, curbH: GF.curbH,
+    walkY, curbTopY, slabT: GF.slabT, fenceLat: GF.fence.lat, fenceHeight: GF.fence.height,
+    fencePostEvery: GF.fence.postEvery, fencePicketEvery: GF.fence.picketEvery,
+    sSamples: gfSamples, innerLat: gfSamples.map((s) => gfInnerLat(s)),
+    innerLine: gfInnerLine, curbOutLine: gfCurbOutLine, outerLine: gfOuterLine,
+    fenceSections, gate: gfGate, signWall: gfSignWall, busPole: gfBusPole, bench: gfBench, infoBoard: gfInfoBoard,
+    bollards: gfBollards, deckGap: [GF.s0, GF.s1],
+    sidewalkWidthMin: Math.min(...gfSamples.map((s) => GF.outerLat - gfInnerLat(s) - GF.curb)),
   };
 
-  // ── 정문 진입 차도 (v3.7) — 인도(게이트 경사로)와 나란히 분리된 아스팔트 차량 진입로 ──
-  //    · 서측 덱 정문 포켓 남단(차로 가장자리 lat 7.0 ↔ 바깥 가장자리 11.3 횡단 진입 목)에서 출발하는 3차 베지어
-  //    · 덱 위 평탄 구간(포켓·인도 횡단)은 성토 정상 가장자리(lat flatLat)까지 유지 → 그 뒤부터 완만 하강(≤12%)
-  //    · 인도 곡선 남측을 나란히 달리며(가장자리 이격 > 0), 착지: 공원 평탄면(y 13.80) 관리사무소 앞 차량 광장
-  //    · 인도는 별도 보행 정문 광장으로 연결 — 두 길은 중앙대(gateMedian)로 분리
-  const GRD = (YB.gateRoad) || {};
-  const roadWidth = GRD.width != null ? GRD.width : 4.0;
-  const roadHalf = roadWidth / 2;
-  const roadCurb = GRD.curb != null ? GRD.curb : 0.22;
-  const roadCurbH = GRD.curbH != null ? GRD.curbH : 0.16;
-  const roadSlabT = GRD.slabT != null ? GRD.slabT : 0.45;
-  const roadHalfTotal = roadHalf + roadCurb;
-  const roadStartStation = GRD.startStation != null ? GRD.startStation : -30.4;
-  const roadStartLat = GRD.startLat != null ? GRD.startLat : 9.22;
-  const roadFlatLat = GRD.flatLat != null ? GRD.flatLat : 10.6;
-  const roadStartY = GRD.startY != null ? GRD.startY : deckY + 0.10;
-  const roadEndY = GRD.endY != null ? GRD.endY : plateauY + 0.06;
-  const roadP0 = west.at(roadStartStation, roadStartLat);
-  const roadH1 = (GRD.h1Deg != null ? GRD.h1Deg : 188.0) * DEG;
-  const roadH2 = (GRD.h2Deg != null ? GRD.h2Deg : 226.0) * DEG;
-  const roadP1 = vAdd(roadP0, vScale([Math.cos(roadH1), Math.sin(roadH1)], GRD.k1 != null ? GRD.k1 : 11.0));
-  const roadP3 = (GRD.landing || [179.64, 125.95]).slice();
-  const roadP2 = vSub(roadP3, vScale([Math.cos(roadH2), Math.sin(roadH2)], GRD.k2 != null ? GRD.k2 : 16.0));
-  const roadBez = cubicBezier(roadP0, roadP1, roadP2, roadP3, 72);
-  const roadCumZ = roadBez.cum;
-  const roadLen = roadBez.length;
-  let roadFlatLen = 0;
-  for (let i = 0; i < roadBez.pts.length; i++) {
-    const pr = projectToPolyline(west.pts, west.cum, roadBez.pts[i]);
-    if (pr.lat >= roadFlatLat) { roadFlatLen = roadCumZ[i]; break; }
-  }
-  const roadPts = roadBez.pts.map((c, i) => {
-    const s = roadCumZ[i];
-    const y = s <= roadFlatLen ? roadStartY : roadStartY - (roadStartY - roadEndY) * (s - roadFlatLen) / Math.max(1e-9, roadLen - roadFlatLen);
-    return { u: s / roadLen, x: c[0], z: c[1], y, s };
-  });
-  const roadDrop = roadStartY - roadEndY;
-  const roadGrade = roadDrop / (roadLen - roadFlatLen);
-  const roadEnd = roadPts[roadPts.length - 1];
-  const roadEndGroundY = getGroundHeight(roadEnd.x, roadEnd.z);
-  const roadXZ = roadPts.map((p) => [p.x, p.z]);
-  const roadRights = roadPts.map((p, i) => {
-    const a = roadPts[Math.max(0, i - 1)], b = roadPts[Math.min(roadPts.length - 1, i + 1)];
-    const dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
-    return [-dz / dl, dx / dl];                  // 진행 오른쪽(북측) 단위법선
-  });
-  const roadDirAt = (i) => vNorm(vSub([roadPts[Math.min(roadPts.length - 1, i + 1)].x, roadPts[Math.min(roadPts.length - 1, i + 1)].z], [roadPts[Math.max(0, i - 1)].x, roadPts[Math.max(0, i - 1)].z]));
-  const roadYAt = (x, z) => {
-    const pr = projectToPolyline(roadXZ, roadCumZ, [x, z]);
-    const cs = Math.max(0, Math.min(roadLen, pr.s));
-    for (let i = 0; i < roadPts.length - 1; i++) {
-      if (cs <= roadPts[i + 1].s + 1e-9) {
-        const f = (cs - roadPts[i].s) / Math.max(1e-9, roadPts[i + 1].s - roadPts[i].s);
-        return roadPts[i].y + (roadPts[i + 1].y - roadPts[i].y) * f;
+  // ── 정문 → 관리사무소 앞 광장 — 성토 지형(EMBANKMENT) 사면에 밀착한 지면 일체형 진입로 ──
+  //    · 검은 철문(개구부)에서 성토 사면 위를 완만하게(≤12%) 가로질러 내려가 평탄면(13.80)에 오른 뒤
+  //      관리사무소 앞 광장(gateWalkPlaza)에 착지한다. 경사로 구간 외에는 전 구간 지반 높이를 그대로 따라간다.
+  //    · (s, lat) 웨이포인트 → Catmull-Rom 샘플 → 중심선(x,z,d) + 좌(관리차량 통로)·우(보행 산책로) 가장자리
+  const GP = Object.assign({
+    halfWidth: 2.0, driveWidth: 2.2, walkWidth: 1.8, lift: 0.07, rampGrade: 0.105, blendLen: 9.0,
+    waypoints: [[-31.0, 13.55], [-31.0, 15.7], [-28.5, 15.75], [-24.0, 15.7], [-20.0, 15.7], [-17.6, 15.7], [-9.1, 17.5], [1.9, 19.5], [13.4, 21.5], [24.2, 23.5], [33.2, 25.5], [39.3, 27.5], [41.3, 29.3], [40.5, 33.5], [37.5, 39.0], [32.0, 46.0], [26.0, 53.0], [20.0, 59.0], [14.5, 62.5], [11.5, 63.8], [10.4, 63.8]],
+    plaza: { main: { x0: 174.0, x1: 183.0, z0: 119.3, z1: 122.9 }, link: { x0: 167.5, x1: 174.0, z0: 121.6, z1: 123.4 } },
+  }, YB.gatePath || {});
+  const gpHalf = GP.halfWidth;
+  const gpWps = GP.waypoints.map((w) => [w[0], w[1]]);
+  const gpCr = (p0, p1, p2, p3, t) => {
+    const t2 = t * t, t3 = t2 * t;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  };
+  const gpSL = [];
+  {
+    const extW = [gpWps[0]].concat(gpWps, [gpWps[gpWps.length - 1]]);
+    for (let i = 1; i < extW.length - 2; i++) {
+      for (let k = 0; k < 8; k++) {
+        const t = k / 8;
+        gpSL.push([gpCr(extW[i - 1][0], extW[i][0], extW[i + 1][0], extW[i + 2][0], t), gpCr(extW[i - 1][1], extW[i][1], extW[i + 1][1], extW[i + 2][1], t)]);
       }
     }
-    return roadEnd.y;
-  };
-  // 인도·차도 사이 분리 중앙대 — 인도 남측 가장자리(1.5) ↔ 차도 북측 연석 바깥(halfTotal)을 잇는 가변 폭 띠
-  const gateLefts = gatePts.map((p, i) => {
-    const a = gatePts[Math.max(0, i - 1)], b = gatePts[Math.min(gatePts.length - 1, i + 1)];
-    const dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
-    return [dz / dl, -dx / dl];                  // 진행 왼쪽(남측) 단위법선
-  });
-  const medEdgeA = [], medEdgeB = [], medYA = [], medYB = [];
-  let medStartIdx = -1, medEndIdx = -1;
-  for (let i = 0; i < gatePts.length; i++) {
-    let kBest = 0, dBest = Infinity;
-    for (let k = 0; k < roadPts.length; k++) { const d = Math.hypot(gatePts[i].x - roadPts[k].x, gatePts[i].z - roadPts[k].z); if (d < dBest) { dBest = d; kBest = k; } }
-    const pxN = roadPts[kBest].x + roadRights[kBest][0] * roadHalfTotal, pzN = roadPts[kBest].z + roadRights[kBest][1] * roadHalfTotal;
-    const ax = gatePts[i].x + gateLefts[i][0] * (gateWidth / 2), az = gatePts[i].z + gateLefts[i][1] * (gateWidth / 2);
-    const gap = Math.hypot(pxN - ax, pzN - az);
-    // 중앙대 후보 구간: 인도가 덱을 벗어난 뒤(~s 7 m)부터 착지 전(~s len−8 m), 이격 0.4~2.4 m
-    if (gatePts[i].s >= 7.0 && gatePts[i].s <= gateLen - 8.0 && gap >= 0.4 && gap <= 2.4 && dBest < 12) {
-      medEdgeA.push([ax, az]); medEdgeB.push([pxN, pzN]);
-      medYA.push(gatePts[i].y + 0.20); medYB.push(gatePts[i].y + 0.20);
-      if (medStartIdx < 0) medStartIdx = i;
-      medEndIdx = i;
-    } else if (medStartIdx >= 0 && medEdgeA.length > 1 && !(gatePts[i].s <= gateLen - 8.0)) {
-      break;
+    gpSL.push(gpWps[gpWps.length - 1]);
+  }
+  const gpN = gpSL.length;
+  const gpXZ = gpSL.map(([s, lat]) => { const p = west.at(s, lat); return [p[0], p[1]]; });
+  const gpD = [0];
+  for (let i = 1; i < gpN; i++) gpD.push(gpD[i - 1] + Math.hypot(gpXZ[i][0] - gpXZ[i - 1][0], gpXZ[i][1] - gpXZ[i - 1][1]));
+  const gpLen = gpD[gpN - 1];
+  const gpDir = [], gpRight = [];
+  for (let i = 0; i < gpN; i++) {
+    const a = gpXZ[Math.max(0, i - 1)], b = gpXZ[Math.min(gpN - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    gpDir.push([dx / L, dz / L]);
+    gpRight.push([-dz / L, dx / L]);
+  }
+  const gpLift = GP.lift, gpStartY = walkY;
+  const gpGC = [], gpGL = [], gpGR = [];
+  for (let i = 0; i < gpN; i++) {
+    const x = gpXZ[i][0], z = gpXZ[i][1], rx = gpRight[i][0], rz = gpRight[i][1];
+    gpGC.push(getGroundHeight(x, z));
+    gpGL.push(getGroundHeight(x - rx * gpHalf, z - rz * gpHalf));
+    gpGR.push(getGroundHeight(x + rx * gpHalf, z + rz * gpHalf));
+  }
+  let gpMeetIdx = gpN - 1;
+  for (let i = 0; i < gpN; i++) { if (gpStartY - GP.rampGrade * gpD[i] <= gpGC[i] + gpLift) { gpMeetIdx = i; break; } }
+  const gpMeetD = gpD[gpMeetIdx];
+  const gpYMeet = gpStartY - GP.rampGrade * gpMeetD;
+  const gpPts = [];
+  let gpMaxGrade = 0, gpMaxUp = 0;
+  for (let i = 0; i < gpN; i++) {
+    const level = gpStartY - GP.rampGrade * gpD[i];
+    let blend = 0, levelY = level, yA, yB, y;
+    if (i <= gpMeetIdx) { yA = level; yB = level; y = level; }
+    else {
+      const k = Math.max(0, Math.min(1, (gpD[i] - gpMeetD) / GP.blendLen));
+      blend = k * k * (3 - 2 * k);
+      const gA = gpGL[i] + gpLift, gB = gpGR[i] + gpLift;
+      yA = (1 - blend) * level + blend * gA;
+      yB = (1 - blend) * level + blend * gB;
+      y = (1 - blend) * level + blend * (gpGC[i] + gpLift);   // 중심선 표고 = 중심 지반 + lift (사면 횡단 기복과 무관)
+    }
+    gpPts.push({
+      i, s: gpSL[i][0], lat: gpSL[i][1], x: gpXZ[i][0], z: gpXZ[i][1], d: gpD[i],
+      rx: gpRight[i][0], rz: gpRight[i][1], gC: gpGC[i], gL: gpGL[i], gR: gpGR[i],
+      levelY, blend, y, yA, yB,
+    });
+    if (i > gpMeetIdx) {
+      const g = (y - gpPts[i - 1].y) / Math.max(1e-9, gpD[i] - gpD[i - 1]);
+      if (g < 0) gpMaxGrade = Math.max(gpMaxGrade, -g); else gpMaxUp = Math.max(gpMaxUp, g);
     }
   }
-  const medCount = medEdgeA.length;
-  let medianWidthSum = 0, medianMin = Infinity, medianMax = 0;
-  for (let i = 0; i < medCount; i++) { const w = Math.hypot(medEdgeB[i][0] - medEdgeA[i][0], medEdgeB[i][1] - medEdgeA[i][1]); medianWidthSum += w; if (w < medianMin) medianMin = w; if (w > medianMax) medianMax = w; }
-  const gateMedian = {
-    edgeA: medEdgeA, edgeB: medEdgeB, ysA: medYA, ysB: medYB,
-    count: medCount, thickness: 0.72,
-    width: medCount ? medianWidthSum / medCount : 0, minWidth: medCount ? medianMin : 0, maxWidth: medianMax,
-  };
-  // 차도 남측(외곽) 가드레일 — 덱을 벗어난 지점부터 착지 전까지
-  let iGuard = roadPts.findIndex((p) => p.s >= roadFlatLen - 0.1);
-  if (iGuard < 1) iGuard = 1;
-  const guardLine = [], guardYs = [];
-  for (let i = iGuard; i < roadPts.length; i++) {
-    guardLine.push([roadPts[i].x - roadRights[i][0] * (roadHalfTotal - 0.05), roadPts[i].z - roadRights[i][1] * (roadHalfTotal - 0.05)]);
-    guardYs.push(roadPts[i].y);
-  }
-  // 교각 벤트 (도로 슬래브 하부 — 2주식 + 가로 캡보)
-  const bents = [];
-  [0.14, 0.25, 0.36, 0.47, 0.58, 0.69, 0.80, 0.91].forEach((t, bi) => {
-    const s = t * roadLen;
-    let k = 0;
-    while (k < roadPts.length - 2 && roadPts[k + 1].s < s) k++;
-    const f = (s - roadPts[k].s) / Math.max(1e-9, roadPts[k + 1].s - roadPts[k].s);
-    const cx = roadPts[k].x + (roadPts[k + 1].x - roadPts[k].x) * f;
-    const cz = roadPts[k].z + (roadPts[k + 1].z - roadPts[k].z) * f;
-    const cy = roadPts[k].y + (roadPts[k + 1].y - roadPts[k].y) * f;
-    const dir = roadDirAt(k);
-    const r = [-dir[1], dir[0]];
-    const cols = [];
-    for (const side of [-1, 1]) {
-      const x = cx + r[0] * side * 1.5, z = cz + r[1] * side * 1.5;
-      const sup = sampleSupport(x, z);
-      const topY = cy - roadSlabT - 0.02;
-      if (topY - sup.baseY > 0.25) cols.push({ x, z, topY, baseY: sup.baseY, groundY: sup.groundY, zone: sup.zone, inRiver: sup.inRiver, embedded: sup.embedded, height: topY - sup.baseY });
+  const gpEnd = gpPts[gpN - 1];
+  const gpDrop = gpPts[0].y - gpEnd.y;
+  // 정문 안쪽 짧은 금속 볼라드(말뚝) 열 — 진입로 양측 2열
+  const gateBollards = [];
+  for (const side of [-1, 1]) {
+    for (const d of [3.4, 5.6, 7.8]) {
+      let k = 0;
+      while (k < gpN - 2 && gpD[k + 1] < d) k++;
+      const f = (d - gpD[k]) / Math.max(1e-9, gpD[k + 1] - gpD[k]);
+      const cx = gpXZ[k][0] + (gpXZ[k + 1][0] - gpXZ[k][0]) * f;
+      const cz = gpXZ[k][1] + (gpXZ[k + 1][1] - gpXZ[k][1]) * f;
+      const rx = gpRight[k][0], rz = gpRight[k][1];
+      const off = side * (gpHalf - 0.22);
+      const x = cx + rx * off, z = cz + rz * off;
+      gateBollards.push({ x, z, d, side, groundY: getGroundHeight(x, z), topY: getGroundHeight(x, z) + 0.92 });
     }
-    if (cols.length) bents.push({ id: `gateRoadBent_${bi}`, owner: 'gateRoad', x: cx, z: cz, y: cy, dir, clearance: cy - roadSlabT - getGroundHeight(cx, cz), cols });
-  });
-  const roadColumns = bents.flatMap((bt) => bt.cols);
-  // 차량 광장(아스팔트) · 보행 정문 광장(화강암) · 상징 안내판 · 볼라드
-  const FCT = GRD.forecourt || { x0: 168.2, x1: 182.4, z0: 122.9, z1: 131.2 };
-  const forecourtTopY = plateauY + 0.06;
-  const forecourt = {
-    id: 'gateVehicleForecourt', kind: 'vehicle-forecourt',
-    x0: FCT.x0, x1: FCT.x1, z0: FCT.z0, z1: FCT.z1,
-    center: [(FCT.x0 + FCT.x1) / 2, (FCT.z0 + FCT.z1) / 2], size: [FCT.x1 - FCT.x0, FCT.z1 - FCT.z0],
-    topY: forecourtTopY, thickness: 0.08, zone: getZoneAt((FCT.x0 + FCT.x1) / 2, (FCT.z0 + FCT.z1) / 2),
-    parkingBayCount: 2,
-  };
-  {
-    // 장애인·방문자 주차면 2칸 — 남서쪽 열(흰 선: 구분 3본 + 뒤쪽 마감 1본). 차도 착지부는 동쪽에 비워 둔다
-    const bx0 = 170.0, bx1 = 176.6, bz0 = 126.4, bz1 = 130.8, n = 2;
-    forecourt.bays = { x0: bx0, x1: bx1, z0: bz0, z1: bz1, count: n };
-    forecourt.bayLines = [];
-    for (let i = 0; i <= n; i++) {
-      const x = bx0 + (bx1 - bx0) * (i / n);
-      forecourt.bayLines.push({ a: [x, bz0], b: [x, bz1] });
-    }
-    forecourt.bayLines.push({ a: [bx0, bz1], b: [bx1, bz1] });
   }
-  const PLZ = GRD.plaza || { main: { x0: 174.0, x1: 183.0, z0: 119.3, z1: 122.9 }, link: { x0: 167.5, x1: 174.0, z0: 121.6, z1: 123.4 } };
+  // 관리사무소 앞 착지 광장 (화강암)
+  const PLZ = GP.plaza;
   const walkPlaza = {
     id: 'gateWalkPlaza', kind: 'pedestrian-plaza',
     main: { ...PLZ.main }, link: { ...PLZ.link },
     topY: plateauY + 0.04, thickness: 0.12,
   };
-  const SG = GRD.sign || { x: 177.6, z: 122.75, rotY: 0, title: '선유도공원', sub: 'Seonyudo Park · 정문' };
-  const entranceSign = { x: SG.x, z: SG.z, y: walkPlaza.topY, rotY: SG.rotY || 0, title: SG.title || '선유도공원', sub: SG.sub || 'Seonyudo Park' };
-  const bollards = (GRD.bollards || []).map((b) => ({ x: b[0], z: b[1], y: forecourtTopY, zone: getZoneAt(b[0], b[1]) }));
-  // 덱 바깥 난간 개구부(차도 진입 목이 횡단하는 구간)
-  let gapS0 = Infinity, gapS1 = -Infinity;
-  for (let s = -45; s <= -20; s += 0.2) {
-    const p = west.at(s, outerEdge);
-    if (projectToPolyline(roadXZ, roadCumZ, p).d <= roadHalfTotal + 0.18) { if (s < gapS0) gapS0 = s; if (s > gapS1) gapS1 = s; }
-  }
-  const roadDeckGap = Number.isFinite(gapS0) ? [gapS0 - 0.15, gapS1 + 0.15] : null;
-  // 인도↔차도 최소 이격(가장자리 기준) 및 덱 위 진입 목 위치
-  const gateXZ = gatePts.map((p) => [p.x, p.z]);
-  const gateCumZ = polylineCum(gateXZ);
-  let roadSeparation = Infinity;
-  for (const p of roadPts) roadSeparation = Math.min(roadSeparation, projectToPolyline(gateXZ, gateCumZ, [p.x, p.z]).d - gateWidth / 2 - roadHalf);
-  const roadStartProj = projectToPolyline(west.pts, west.cum, roadP0);
-  const roadEdgeS0 = vSub(roadP0, vScale(roadRights[0], roadHalfTotal));
-  const roadEdgeN0 = vAdd(roadP0, vScale(roadRights[0], roadHalfTotal));
-  const projS0 = projectToPolyline(west.pts, west.cum, roadEdgeS0);
-  const projN0 = projectToPolyline(west.pts, west.cum, roadEdgeN0);
-  const startEdges = {
-    south: roadEdgeS0, north: roadEdgeN0,
-    southDeck: { station: west.absToStation(projS0.s), lat: projS0.lat },
-    northDeck: { station: west.absToStation(projN0.s), lat: projN0.lat },
-  };
-  const gateRoad = {
-    id: 'gateVehicleRoad', kind: 'park-gate-road',
-    deck: 'W', width: roadWidth, halfWidth: roadHalf, curb: roadCurb, curbH: roadCurbH, slabT: roadSlabT,
-    halfTotal: roadHalfTotal, flatLat: roadFlatLat,
-    bezier: { p0: roadP0, p1: roadP1, p2: roadP2, p3: roadP3 },
-    start: roadP0.slice(), startDeck: { station: west.absToStation(roadStartProj.s), lat: roadStartProj.lat }, startEdges,
-    end: [roadEnd.x, roadEnd.z], startY: roadStartY, endY: roadEnd.y, endGroundY: roadEndGroundY,
-    length: roadLen, flatLen: roadFlatLen, drop: roadDrop, averageGrade: roadGrade, maxGrade: roadGrade,
-    pts: roadPts, dirAt: roadDirAt, yAt: roadYAt,
-    median: gateMedian, guardrail: { pts: guardLine, ys: guardYs }, bents, columns: roadColumns,
-    forecourt, walkPlaza, entranceSign, bollards, deckGap: roadDeckGap,
-    separation: roadSeparation,
-    crossesRiver: roadPts.some((q) => getZoneAt(q.x, q.z) === ZONE_RIVER),
+  const gatePath = {
+    id: 'gateEntryPath', kind: 'ground-draped-entry-path',
+    deck: 'W', halfWidth: gpHalf, width: gpHalf * 2, driveWidth: GP.driveWidth, walkWidth: GP.walkWidth,
+    lift: gpLift, rampGrade: GP.rampGrade, blendLen: GP.blendLen, rampGradeMax: gpMaxGrade, upGradeMax: gpMaxUp,
+    start: [gpPts[0].x, gpPts[0].z], end: [gpEnd.x, gpEnd.z],
+    startS: gpPts[0].s, startLat: gpPts[0].lat, endS: gpEnd.s, endLat: gpEnd.lat,
+    startY: gpPts[0].y, endY: gpEnd.y, endGroundY: gpGC[gpN - 1],
+    length: gpLen, drop: gpDrop, averageGrade: gpDrop / gpLen, maxGrade: Math.max(gpMaxGrade, GP.rampGrade),
+    meetD: gpMeetD, meetIdx: gpMeetIdx, meet: [gpPts[gpMeetIdx].x, gpPts[gpMeetIdx].z], yMeet: gpYMeet,
+    pts: gpPts, columns: [], bents: [], crossesRiver: gpPts.some((q) => q.gC <= WATER_Y + 1e-6 && getZoneAt(q.x, q.z) === ZONE_RIVER),
+    bollards: gateBollards, walkPlaza,
+    plaza: walkPlaza,
+    drip: 'EMBANKMENT',
   };
 
   // ── 교각: 두 덱 본선을 따라 약 46 m 간격 + 양단 교대(abutment)
@@ -1007,11 +962,29 @@ export function buildYanghwaLayout() {
   addAbut(west, west.northEnd, westExt.dir, 'westNorthAbutment');
 
   // ── 중앙분리대: 동측 덱 왼쪽 가장자리(lat −7.7)를 따라 서측 덱이 존재하는 구간
+  //    v3.8 (19723/19725): 노랑·검정 사선 방호벽 + T자형 쌍두 가로등 + `60` 속도제한 표지
   const westNorthProj = projectToPolyline(east.pts, east.cum, west.northEnd);
+  const medSStart = east.absToStation(4.0);
+  const medSEnd = east.absToStation(Math.min(east.length - 4, westNorthProj.s));
+  // 서측 덱 정문 앞(개구부 중심)에서 중앙분리대까지의 정합 station — 그 자리에 `60` 표지 T자 가로등
+  const medSignProj = projectToPolyline(east.pts, east.cum, west.at(GF.gate.s, medianLat));
+  const medSignStation = Math.max(medSStart + 12, Math.min(medSEnd - 12, east.absToStation(medSignProj.s)));
+  const medianLampStations = [];
+  for (let k = -12; k <= 24; k++) {
+    const s = medSignStation + k * 38.0;
+    if (s >= medSStart + 12 && s <= medSEnd - 12) medianLampStations.push(s);
+  }
+  const medianSign = {
+    s: medSignStation, value: 60, radius: 0.42, height: 4.65,
+    point: east.at(medSignStation, medianLat),
+    dir: vNorm(vSub(east.at(medSignStation - 2, medianLat), east.at(medSignStation + 2, medianLat))), // 표지 정면(접근 차량 쪽)
+  };
   const median = {
-    lat: medianLat, width: 0.78, height: 0.9,
-    sStart: east.absToStation(4.0),
-    sEnd: east.absToStation(Math.min(east.length - 4, westNorthProj.s)),
+    lat: medianLat, width: 0.78, height: 0.9, topY: deckY + 0.9, striped: true,
+    sStart: medSStart, sEnd: medSEnd,
+    stripe: { period: 1.8, colors: ['#f2c21d', '#23262a'] },
+    lamps: medianLampStations.map((s) => ({ s, x: east.at(s, medianLat)[0], z: east.at(s, medianLat)[1], height: 10.2, arm: 2.35, y: deckY }) ),
+    sign: { s: medianSign.s, value: 60, radius: medianSign.radius, height: medianSign.height, x: medianSign.point[0], z: medianSign.point[1], dir: medianSign.dir },
   };
 
   // ── 차선 수: 덱 2 × 4차선 = 8차선
@@ -1042,9 +1015,23 @@ export function buildYanghwaLayout() {
     },
     east, west, eastExt, westExt,
     pockets, cpAccess, checkpointPlate, cpLink, cpLinkUV, eastLoop,
-    gateRamp, gateRoad, median, piers, abutments,
+    gateRamp: null, gateRoad: null, gateFront, gatePath, median, piers, abutments,
     getGroundHeight,
   };
+}
+
+// 정문 진입로(gatePath) 가장자리 라인 — offset<0 = 진행 왼쪽(관리 차량 통로 쪽), >0 = 오른쪽(보행 산책로 쪽)
+// · 경사로 구간(blend 0)은 수평 단면, 그 뒤는 지반 높이(lift)를 그대로 따라가는 지면 밀착 단면.
+export function gatePathEdge(gp, offset) {
+  const pts = [], ys = [], gYs = [];
+  for (let i = 0; i < gp.pts.length; i++) {
+    const p = gp.pts[i];
+    const x = p.x + p.rx * offset, z = p.z + p.rz * offset;
+    const g = getGroundHeight(x, z);
+    const y = p.blend <= 0 ? p.levelY : (1 - p.blend) * p.levelY + p.blend * (g + gp.lift);
+    pts.push([x, z]); ys.push(y); gYs.push(g);
+  }
+  return { pts, ys, gYs };
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1118,28 +1105,31 @@ export function buildBridgeSummary() {
       checkpointPlate: { center: r2(yb.checkpointPlate.center), rot: yb.checkpointPlate.rot, size: yb.checkpointPlate.size, topY: rnd(yb.checkpointPlate.topY), baseY: rnd(yb.checkpointPlate.baseY), groundY: rnd(yb.checkpointPlate.groundY), minCornerGroundY: rnd(yb.checkpointPlate.minCornerGroundY), thickness: rnd(yb.checkpointPlate.thickness), embedded: yb.checkpointPlate.embedded, zone: yb.checkpointPlate.zone },
       cpLink: { length: rnd(yb.cpLink.length), width: yb.cpLink.width, points: yb.cpLink.points.map((p) => ({ x: rnd(p.x), z: rnd(p.z), y: rnd(p.y), zone: p.zone })) },
       eastLoop: { length: rnd(yb.eastLoop.length), width: yb.eastLoop.width },
-      gateRamp: {
-        start: r2(yb.gateRamp.start), end: r2(yb.gateRamp.end), startY: rnd(yb.gateRamp.startY), endY: rnd(yb.gateRamp.endY), endGroundY: rnd(yb.gateRamp.endGroundY),
-        length: rnd(yb.gateRamp.length), drop: rnd(yb.gateRamp.drop), avgGradePct: rnd(yb.gateRamp.averageGrade * 100, 2), maxGradePct: rnd(yb.gateRamp.maxGrade * 100, 2),
-        width: yb.gateRamp.width, crossesRiver: yb.gateRamp.crossesRiver, columns: yb.gateRamp.columns.length,
+      gateFront: {
+        s0: yb.gateFront.s0, s1: yb.gateFront.s1, outerLat: yb.gateFront.outerLat, curb: yb.gateFront.curb,
+        walkY: rnd(yb.gateFront.walkY), fenceLat: yb.gateFront.fenceLat, fenceHeight: yb.gateFront.fenceHeight,
+        fenceSections: yb.gateFront.fenceSections.map((r) => r.map((v) => rnd(v, 2))),
+        gate: { s: yb.gateFront.gate.s, s0: rnd(yb.gateFront.gate.s0), s1: rnd(yb.gateFront.gate.s1), width: yb.gateFront.gate.width, center: r2(yb.gateFront.gate.center) },
+        signWall: { s: yb.gateFront.signWall.s, width: yb.gateFront.signWall.width, height: yb.gateFront.signWall.height, lat: yb.gateFront.signWall.lat, center: r2(yb.gateFront.signWall.center), title: yb.gateFront.signWall.title },
+        busPole: { s: yb.gateFront.busPole.s, center: r2(yb.gateFront.busPole.center) },
+        bench: { s: yb.gateFront.bench.s, center: r2(yb.gateFront.bench.center) },
+        infoBoard: { s: yb.gateFront.infoBoard.s, center: r2(yb.gateFront.infoBoard.center) },
+        bollards: yb.gateFront.bollards.length, deckGap: yb.gateFront.deckGap.map((v) => rnd(v, 2)),
+        sidewalkWidthMin: rnd(yb.gateFront.sidewalkWidthMin, 2),
       },
-      gateRoad: {
-        start: r2(yb.gateRoad.start), startDeck: { station: rnd(yb.gateRoad.startDeck.station), lat: rnd(yb.gateRoad.startDeck.lat) },
-        startEdges: { southDeck: { station: rnd(yb.gateRoad.startEdges.southDeck.station), lat: rnd(yb.gateRoad.startEdges.southDeck.lat) }, northDeck: { station: rnd(yb.gateRoad.startEdges.northDeck.station), lat: rnd(yb.gateRoad.startEdges.northDeck.lat) } },
-        end: r2(yb.gateRoad.end), startY: rnd(yb.gateRoad.startY), endY: rnd(yb.gateRoad.endY), endGroundY: rnd(yb.gateRoad.endGroundY),
-        length: rnd(yb.gateRoad.length), flatLen: rnd(yb.gateRoad.flatLen), drop: rnd(yb.gateRoad.drop), averageGradePct: rnd(yb.gateRoad.averageGrade * 100, 2), maxGradePct: rnd(yb.gateRoad.maxGrade * 100, 2),
-        width: yb.gateRoad.width, curb: yb.gateRoad.curb, halfTotal: rnd(yb.gateRoad.halfTotal), flatLat: yb.gateRoad.flatLat, separation: rnd(yb.gateRoad.separation, 2),
-        median: { count: yb.gateRoad.median.count, width: rnd(yb.gateRoad.median.width, 2), minWidth: rnd(yb.gateRoad.median.minWidth, 2), maxWidth: rnd(yb.gateRoad.median.maxWidth, 2) },
-        crossesRiver: yb.gateRoad.crossesRiver, bents: yb.gateRoad.bents.length, columns: yb.gateRoad.columns.length,
-        deckGap: yb.gateRoad.deckGap ? yb.gateRoad.deckGap.map((v) => rnd(v, 2)) : null,
-        forecourt: { center: r2(yb.gateRoad.forecourt.center), size: yb.gateRoad.forecourt.size.map((v) => rnd(v, 2)), topY: rnd(yb.gateRoad.forecourt.topY), zone: yb.gateRoad.forecourt.zone, bays: yb.gateRoad.forecourt.parkingBayCount },
-        plaza: { main: yb.gateRoad.walkPlaza.main, link: yb.gateRoad.walkPlaza.link, topY: rnd(yb.gateRoad.walkPlaza.topY) },
-        sign: { x: rnd(yb.gateRoad.entranceSign.x), z: rnd(yb.gateRoad.entranceSign.z), y: rnd(yb.gateRoad.entranceSign.y), title: yb.gateRoad.entranceSign.title },
-        bollards: yb.gateRoad.bollards.length,
+      gatePath: {
+        start: r2(yb.gatePath.start), end: r2(yb.gatePath.end), startY: rnd(yb.gatePath.startY), endY: rnd(yb.gatePath.endY), endGroundY: rnd(yb.gatePath.endGroundY),
+        length: rnd(yb.gatePath.length), drop: rnd(yb.gatePath.drop), averageGradePct: rnd(yb.gatePath.averageGrade * 100, 2), maxGradePct: rnd(yb.gatePath.maxGrade * 100, 2),
+        width: yb.gatePath.width, halfWidth: yb.gatePath.halfWidth, driveWidth: yb.gatePath.driveWidth, walkWidth: yb.gatePath.walkWidth,
+        meetD: rnd(yb.gatePath.meetD), meet: r2(yb.gatePath.meet), yMeet: rnd(yb.gatePath.yMeet),
+        columns: yb.gatePath.columns.length, bents: yb.gatePath.bents.length, bollards: yb.gatePath.bollards.length,
+        crossesRiver: yb.gatePath.crossesRiver,
+        plaza: { main: yb.gatePath.walkPlaza.main, link: yb.gatePath.walkPlaza.link, topY: rnd(yb.gatePath.walkPlaza.topY) },
+        pts: yb.gatePath.pts.filter((_, i) => i % 4 === 0 || i === yb.gatePath.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), y: rnd(p.y), gC: rnd(p.gC), blend: rnd(p.blend) })),
       },
       pierCount: yb.piers.length, piersInRiver: yb.piers.filter((p) => p.inRiver).length,
       abutments: yb.abutments.map((a) => ({ id: a.id, zone: a.zone, endZone: a.endZone, embedded: a.embedded, baseY: rnd(a.baseY), groundY: rnd(a.groundY), endField: rnd(a.endField) })),
-      median: { lat: yb.median.lat, sStart: rnd(yb.median.sStart), sEnd: rnd(yb.median.sEnd) },
+      median: { lat: yb.median.lat, sStart: rnd(yb.median.sStart), sEnd: rnd(yb.median.sEnd), striped: true, height: yb.median.height, lamps: yb.median.lamps.length, sign: { s: rnd(yb.median.sign.s), value: yb.median.sign.value, x: rnd(yb.median.sign.x), z: rnd(yb.median.sign.z) } },
     },
   };
 }
