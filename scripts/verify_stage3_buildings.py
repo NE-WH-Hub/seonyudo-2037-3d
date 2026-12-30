@@ -238,6 +238,7 @@ const BL = buildBuildingsLayout();
 const BS = buildBuildingsSummary();
 const LS = buildLandscapeSummary(BL);
 const YB = buildYanghwaLayout();
+const OB = buildObservatoryLayout();
 
 function finiteScan(o, seen) {
   if (typeof o === 'number') return Number.isFinite(o);
@@ -302,6 +303,9 @@ for (const [name, fr, hw, hl] of gateObstacles) {
 }
 const out = {
   bs: BS, ls: LS, overlaps, circleOverlaps,
+  ob: { ramp: { pts: OB.ramp.pts.map(p => ({ x: p.x, z: p.z })), width: OB.ramp.width, end: OB.ramp.end },
+        stair: { top: OB.stair.top, foot: OB.stair.foot, width: OB.stair.width } },
+  basins: BL.circularBasins.basins.map(b => ({ id: b.id, center: b.center, radius: b.radius })),
   cpAccess: { y: YB.cpAccess.y, s0: YB.cpAccess.s0, s1: YB.cpAccess.s1, latIn: YB.cpAccess.latIn, latOut: YB.cpAccess.latOut },
   plate: { topY: YB.checkpointPlate.topY, baseY: YB.checkpointPlate.baseY, thickness: YB.checkpointPlate.thickness },
   gateRampClear,
@@ -433,6 +437,23 @@ JSON.stringify(out);
         LS['treeCount'] >= 60 and LS['treesValid'] and all(t['groundY'] >= 0.5 for t in LS['trees'])
         and all(abs(t['baseY'] - (t['groundY'] - 0.35)) < 1e-6 for t in LS['trees']),
         f"{LS['treeCount']}그루 · groundY {LS['ranges']['treeGroundY']} · baseY {LS['ranges']['treeBaseY']}")
+    # 2026-12-30: 경사로 착지부에 걸린 활엽수 1그루 재배치 — 교목 수관이 전망대 경사로·계단·원형 수조 3기를 침범하지 않음
+    _ob = D['ob']; _rpts = _ob['ramp']['pts']; _rh = _ob['ramp']['width'] / 2
+    _st_t, _st_f, _sh = _ob['stair']['top'], _ob['stair']['foot'], _ob['stair']['width'] / 2
+    _bsn = D['basins']
+    def _tree_clear(t):
+        reach = t['crownR'] * (1.1 if t['type'] == 'pine' else 1.45)
+        d_r = min(math.hypot(t['x'] - p['x'], t['z'] - p['z']) for p in _rpts) - _rh
+        d_s = min(math.hypot(t['x'] - (_st_t[0] + (_st_f[0] - _st_t[0]) * k / 20), t['z'] - (_st_t[1] + (_st_f[1] - _st_t[1]) * k / 20)) for k in range(21)) - _sh
+        d_b = min(math.hypot(t['x'] - b['center'][0], t['z'] - b['center'][1]) - b['radius'] for b in _bsn)
+        return min(d_r - reach, d_s - reach, d_b - reach)
+    _tclear = [(round(_tree_clear(t), 3), t['id'], t['type']) for t in LS['trees']]
+    _tmin = min(_tclear)
+    _reloc = LS.get('relocatedTrees', [])
+    chk('B5', '전망대 경사로·계단·원형 수조 3기 여유 — 교목 수관이 경사로 착지부·수조를 침범 0건 (수관 도달−여유 ≥ 0.5 m · 경사로 끝 걸침 활엽수 재배치)',
+        _tmin[0] >= 0.5 and len(_bsn) == 3 and len(_rpts) >= 40
+        and any(r['id'] == 'tree_31' for r in _reloc),
+        f"최소 여유 {_tmin[0]:.2f} m ({_tmin[1]} {_tmin[2]}) · 재배치 {[(r['id'], r['from'], '→', r['to']) for r in _reloc]}")
     chk('B5', '강변 수양버들 10그루 — 호안 산책로 가장자리(y 0.70) 착지',
         LS['willowCount'] == 10 and LS['willowsValid'] and all(abs(w['groundY'] - 0.70) < 1e-6 for w in LS['willows']),
         f"{LS['willowCount']}그루 · groundY {LS['ranges']['willowGroundY']}")

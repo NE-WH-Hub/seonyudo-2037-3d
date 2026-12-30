@@ -4,7 +4,7 @@
 선유도 v2 리빌드 — 2단계 교량·전망대·양화대교 동선 자동 검증 (S1~S6)
 
 S1  선유교 원호 아치 실측 — R 127.5 · L 120 · f 15 · crest EL 18.106(y 15.606) · 스프링 EL 6.50(y 4.00)
-S2  선유교 평면 교차각 7° — 아치 주경간 축 회전/오프셋 (anchors.js · __SY_BRIDGES 기록)
+S2  선유교 평면 교차각 0° (항공 일직선) — 아치 주경간 축 = 접근로 축 · 스프링~북측 목재교 접합 일직선 (anchors.js · __SY_BRIDGES 기록)
 S3  선유교 기초·접속 — 남 스프링 지반 B(inPark) · 북 스프링 지반 A(inIsland) 내부 매립 착지(부유 0)
     · 남측 접근(B′ far → B south → 접속교량) · 북측 목재교 → 전망대 서측 모서리 단차 0.000 m
     · 모든 교각: 수중 → 수저면 −6.50 / 육지 → getGroundHeight − 0.50
@@ -183,13 +183,27 @@ JSON.stringify(out);
     an_rot = AN['seonyugyo'].get('archRotationDeg')
     sum_skew = D['summary']['seonyugyo']['skewDeg']
     sum_rot = D['summary']['seonyugyo']['archRotationDeg']
-    chk('S2', '선유교 평면 교차각 7° — 아치 주경간 축 vs 접근로 축 (실제 기하 반영)',
-        abs(angle - 7.0) <= 0.01 and abs(abs(SGM['archRotationDeg']) - 7.0) < 1e-9
-        and an_skew == 7.0 and an_rot == -7.0 and sum_skew == 7.0 and sum_rot == -7.0
-        and AN['seonyugyo'].get('archSkew', {}).get('magnitudeDeg') == 7.0,
-        f"계산 교차각={angle:.4f}° · archRotationDeg={SGM['archRotationDeg']}° · anchors skewDeg={an_skew}")
-    # 스프링 = 아치중심 ± 60·ur
+    # 항공 일직선 정렬: 기존 육교 → 남측 접속교량 → 아치(스프링·양단) → 북측 목재교 → 전망대 접합까지 접근로 축(ua) 기준 횡오차
     C0 = SGM['archCenter']
+    ra0 = [-ua[1], ua[0]]
+    def lat0(p): return (p[0] - C0[0]) * ra0[0] + (p[1] - C0[1]) * ra0[1]
+    align_pts = {
+        '기존 육교 시작': SG['existingBridge']['start'], '접속교량 시작': SG['southApproach']['start'],
+        '접속교량 끝(아치 남단)': SG['southApproach']['end'],
+        '아치 남 스프링': SGM['springSouth'], '아치 북 스프링': SGM['springNorth'],
+        '아치 남단': SGM['archEndSouth'], '아치 북단(목재교 시작)': SGM['archEndNorth'],
+        '북측 목재교 끝(전망대 접합)': SG['northBridge']['end'],
+    }
+    align_lat = {k: abs(lat0(v)) for k, v in align_pts.items()}
+    max_align_name = max(align_lat, key=align_lat.get)
+    max_align = align_lat[max_align_name]
+    chk('S2', '선유교 평면 교차각 0°(항공 일직선) — 아치 주경간 축 = 접근로 축 · 전 구간 횡오차 ≤ 0.10 m (2026-12-30 사용자 요청)',
+        abs(angle - 0.0) <= 0.01 and abs(SGM['archRotationDeg']) < 1e-9
+        and an_skew == 0.0 and an_rot == 0.0 and sum_skew == 0.0 and sum_rot == 0.0
+        and AN['seonyugyo'].get('archSkew', {}).get('magnitudeDeg') == 0.0
+        and max_align <= 0.10,
+        f"계산 교차각={angle:.4f}° · archRotationDeg={SGM['archRotationDeg']}° · anchors skewDeg={an_skew} · 일직선 최대 횡오차={max_align:.3f} m ({max_align_name})")
+    # 스프링 = 아치중심 ± 60·ur
     exp_s = [C0[0] - 60 * ur[0], C0[1] - 60 * ur[1]]
     exp_n = [C0[0] + 60 * ur[0], C0[1] + 60 * ur[1]]
     d_s = math.hypot(SGM['springSouth'][0] - exp_s[0], SGM['springSouth'][1] - exp_s[1])

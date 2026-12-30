@@ -73,7 +73,80 @@ function lsExclusions(L) {
   for (const p of gr.pts) circles.push({ x: p.x, z: p.z, r: gr.width / 2 + 2.4 });
   for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
-  return { rects, circles };
+  // 전망대 하강로(경사로·계단) · 원형 수조 여유 — 교목 배치 후 재배치 검사(lsClearOfObservatory) 전용.
+  // 기존 trees/shrubs/rocks 배치의 PRNG 열을 바꾸지 않기 위해 위 rects·circles 에는 넣지 않는다.
+  const obsClear = {
+    rampHalf: ob.ramp.width / 2,
+    rampPts: ob.ramp.pts.map((p) => ({ x: p.x, z: p.z })),
+    landing: ob.ramp.end.slice(),
+    stairHalf: ob.stair.width / 2,
+    stair: [ob.stair.top.slice(), ob.stair.foot.slice()],
+    basins: L.circularBasins.basins.map((b) => ({ x: b.center[0], z: b.center[1], r: b.radius })),
+  };
+  return { rects, circles, obsClear };
+}
+
+// ── 전망대 경사로·계단·원형 수조 여유 ────────────────────────────────────────
+// 수관이 경사로·계단·원형 수조를 침범하는 교목만 원위치 근처의 유효 위치로 재배치한다.
+// 공유 PRNG(rand)를 소비하지 않으므로 나머지 교목·관목·바위 배치는 그대로 유지된다.
+function lsObsClearance(ex, x, z) {
+  const oc = ex.obsClear;
+  let dRamp = Infinity;
+  for (const p of oc.rampPts) { const d = Math.hypot(x - p.x, z - p.z); if (d < dRamp) dRamp = d; }
+  dRamp -= oc.rampHalf;
+  let dStair = Infinity;
+  for (let k = 0; k <= 12; k++) {
+    const t = k / 12;
+    const sx = oc.stair[0][0] + (oc.stair[1][0] - oc.stair[0][0]) * t;
+    const sz = oc.stair[0][1] + (oc.stair[1][1] - oc.stair[0][1]) * t;
+    const d = Math.hypot(x - sx, z - sz);
+    if (d < dStair) dStair = d;
+  }
+  dStair -= oc.stairHalf;
+  let dBasin = Infinity;
+  for (const b of oc.basins) { const d = Math.hypot(x - b.x, z - b.z) - b.r; if (d < dBasin) dBasin = d; }
+  return { dRamp, dStair, dBasin };
+}
+
+function lsCanopyReach(t) { return t.crownR * (t.type === 'pine' ? 1.1 : 1.45); }
+
+function lsClearOfObservatory(trees, ex, shrubs, rocks) {
+  const moved = [];
+  const valid = (t, x, z) => {
+    const s = lsSample(x, z);
+    if (s.inRiver || s.zone !== 'A_seonyudo' || s.field < 7.0) return null;
+    if (lsExcluded(ex, x, z)) return null;
+    const reach = lsCanopyReach(t);
+    const c = lsObsClearance(ex, x, z);
+    const margin = Math.min(c.dRamp, c.dStair, c.dBasin) - (reach + 1.5);
+    if (margin < 0) return null;
+    let dTree = Infinity;
+    for (const o of trees) { if (o === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < dTree) dTree = d; }
+    if (dTree < 5.0) return null;
+    for (const sh of shrubs) if (Math.hypot(sh.x - x, sh.z - z) < 2.4) return null;
+    for (const rk of rocks) if (Math.hypot(rk.x - x, rk.z - z) < 3.0) return null;
+    return { s, margin: Math.min(margin, dTree - 5.0) };
+  };
+  for (const t of trees) {
+    const reach = lsCanopyReach(t);
+    const c = lsObsClearance(ex, t.x, t.z);
+    if (c.dRamp >= reach + 1.0 && c.dStair >= reach + 1.0 && c.dBasin >= reach + 0.5) continue;
+    // 원위치에서 가장 가까운 반지름(0.5 m 간격·36방위, 최대 24 m)부터 — 같은 반지름에서는 여유(margin)가 가장 큰 자리
+    let best = null;
+    for (let r = 3.0; r <= 24.0 + 1e-9 && !best; r += 0.5) {
+      for (let a = 0; a < 36; a++) {
+        const ang = (a / 36) * Math.PI * 2;
+        const x = t.x + Math.cos(ang) * r, z = t.z + Math.sin(ang) * r;
+        const v = valid(t, x, z);
+        if (v && (!best || v.margin > best.margin + 1e-9)) best = { x, z, r, ...v };
+      }
+    }
+    if (!best) continue;
+    moved.push({ id: t.id, type: t.type, from: [+t.x.toFixed(3), +t.z.toFixed(3)], to: [+best.x.toFixed(3), +best.z.toFixed(3)], radius: best.r });
+    t.x = best.x; t.z = best.z;
+    t.groundY = best.s.groundY; t.baseY = best.s.groundY - 0.35; t.field = best.s.field;
+  }
+  return moved;
 }
 
 function lsExcluded(ex, x, z) {
@@ -423,12 +496,15 @@ export function buildLandscapeLayout(Lbuildings) {
   const reeds = layoutReeds(rand);
   const shrubs = layoutShrubs(ex, trees, rand);
   const rocks = layoutRocks(ex, trees, rand);
+  // 2026-12-30: 경사로 착지부에 걸린 활엽수(또는 수관이 경사로·계단·원형 수조를 침범하는 교목)만 재배치
+  const relocatedTrees = lsClearOfObservatory(trees, ex, shrubs, rocks);
   const props = layoutProps(rand);
   const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
     seed: 20371230,
     trees, treeCount: trees.length, treesValid,
+    relocatedTrees,
     willows, willowCount: willows.length, willowsValid,
     reeds, reedCount: reeds.length,
     shrubs, shrubCount: shrubs.length,
@@ -451,6 +527,7 @@ export function buildLandscapeSummary(Lbuildings) {
   return {
     seed: L.seed,
     treeCount: L.treeCount, treesValid: L.treesValid,
+    relocatedTrees: L.relocatedTrees,
     willowCount: L.willowCount, willowsValid: L.willowsValid,
     reedCount: L.reedCount, shrubCount: L.shrubCount, rockCount: L.rockCount,
     benchCount: L.benchCount, lampCount: L.lampCount, signCount: L.signCount,

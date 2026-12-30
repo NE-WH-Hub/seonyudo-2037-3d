@@ -147,7 +147,7 @@ export function bezierAtArc(b, u) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 1. 선유교 — 원호 아치 R127.5 · L120 · f15 + 평면 교차각 7° + 남측 접근·램프·북측 목재 접속교
+// 1. 선유교 — 원호 아치 R127.5 · L120 · f15 + 평면 교차각 0°(항공 일직선) + 남측 접근·램프·북측 목재 접속교
 // ═════════════════════════════════════════════════════════════════════════════
 export function buildSeonyugyoLayout(ov = null) {
   const SG = ANCHORS.seonyugyo;
@@ -160,7 +160,7 @@ export function buildSeonyugyoLayout(ov = null) {
   const ua = vNorm(vSub(north, south));            // 접근로 축(남→북) 단위벡터
   const ra = vRight(ua);
   const rotationDeg = SG.archRotationDeg != null ? SG.archRotationDeg : -SG.skewDeg;
-  const ur = vRotate(ua, rotationDeg * DEG);       // 아치 주경간 축(접근로 축에서 7° 회전)
+  const ur = vRotate(ua, rotationDeg * DEG);       // 아치 주경간 축(교차각 0° = 접근로 축과 동일)
   const rr = vRight(ur);
   const tC = vDot(vSub(C, south), ua);             // 아치 중심의 접근로 축 호장 (178.82 m)
 

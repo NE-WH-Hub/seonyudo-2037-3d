@@ -3,6 +3,9 @@
 // 검증 스크립트(scripts/verify_stage1_ground.py)도 이 ANCHORS 리터럴을 그대로 읽는다.
 // (ANCHORS 안은 pure JSON — 주석· trailing comma 금지)
 // 2026-12-30: observatory.ramp*/stair* 값은 사용자가 🛠️ 편집 패널에서 맞춰 내보낸 JSON을 그대로 영구 기본값으로 반영.
+// 2026-12-30: 사용자 요청 "선유교 다리는 항공기준 수평하게 맞춰줘" — 아치 교차각 7° → 0°(일직선).
+//   남측 접근(south→north) 축과 아치 주경간·북측 목재교(→전망대 남단 서측 접합부)가 항공 탑다운에서 일직선.
+//   archSpringSouth/North 는 종전부터 0° 축(archCenter ± 60·u_approach) 값 그대로.
 
 export const ANCHORS = Object.freeze({
   "origin": [0.0, 0.0],
@@ -26,9 +29,9 @@ export const ANCHORS = Object.freeze({
     "deckWidth": 4.3,
     "deckHeight": 1.3,
     "walkWidth": 3.0,
-    "skewDeg": 7.0,
-    "archRotationDeg": -7.0,
-    "archSkew": { "pivot": [-274.16, -3.31], "rotationDeg": -7.0, "magnitudeDeg": 7.0, "referenceAxis": "approachAxis south→north" },
+    "skewDeg": 0.0,
+    "archRotationDeg": 0.0,
+    "archSkew": { "pivot": [-274.16, -3.31], "rotationDeg": 0.0, "magnitudeDeg": 0.0, "referenceAxis": "approachAxis south→north" },
     "archDeckHalfSpan": 29.669007,
     "approachLength": 44.7
   },
