@@ -118,7 +118,7 @@ function lsClearOfObservatory(trees, ex, shrubs, rocks) {
     if (lsExcluded(ex, x, z)) return null;
     const reach = lsCanopyReach(t);
     const c = lsObsClearance(ex, x, z);
-    const margin = Math.min(c.dRamp, c.dStair, c.dBasin) - (reach + 1.5);
+    const margin = Math.min(c.dRamp, c.dStair, c.dBasin) - (reach + 2.5); // 재배치 위치는 수관 도달 + 2.5 m 여유 (기존 위반 판정 1.0/0.5 m 보다 훨씬 바깥)
     if (margin < 0) return null;
     let dTree = Infinity;
     for (const o of trees) { if (o === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < dTree) dTree = d; }
