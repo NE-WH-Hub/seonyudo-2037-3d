@@ -632,7 +632,7 @@ export function buildYanghwaBridge(matLib) {
       grp.name = 'gate-front-bench';
       grp.position.set(BN.center[0], yW, BN.center[1]);
       grp.rotation.y = BN.yaw;
-      const wood = M.benchWood || M.wood;
+      const wood = M.benchWood || M.woodDeck || M.wood;
       const steel = M.steelGrey;
       const L2 = BN.length;
       // 좌판 3슬랫 · 등받이 2슬랫 (로컬 +x = 도로 진행(+s), −z = 도로 쪽)
