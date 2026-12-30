@@ -84,7 +84,7 @@ function makeLeafClusterTexture(seed) {
       const rot = rnd() * Math.PI * 2;
       const hue = 86 + rnd() * 28;
       const sat = 30 + rnd() * 18;
-      const lit = 20 + rnd() * 18 + (1 - rad / (0.47 * W)) * 8;
+      const lit = 24 + rnd() * 20 + (1 - rad / (0.47 * W)) * 8;
       g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
       g.beginPath();
       g.ellipse(cx, cy, sz, sz * (0.4 + rnd() * 0.18), rot, 0, Math.PI * 2);
@@ -169,7 +169,7 @@ function makeCanopyBlob(detail, seed, amp) {
     const r = 1.0 + amp * n;
     x *= r; y *= r; z *= r;
     pos.setXYZ(i, x, y, z);
-    const shade = 0.62 + 0.38 * Math.min(1, Math.max(0, y * 0.5 + 0.55));
+    const shade = 0.56 + 0.36 * Math.min(1, Math.max(0, y * 0.5 + 0.55));
     col[i * 3] = shade; col[i * 3 + 1] = shade; col[i * 3 + 2] = shade * 0.96;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -225,8 +225,8 @@ export function buildTrees(L, M) {
   trunkGeo.translate(0, 0.5, 0);
   const branchGeo = new THREE.CylinderGeometry(0.34, 0.62, 1, 6, 1);
   branchGeo.translate(0, 0.5, 0);
-  const blobMainGeo = makeCanopyBlob(2, 1.7, 0.17);
-  const blobSubGeo = makeCanopyBlob(1, 4.3, 0.22);
+  const blobMainGeo = makeCanopyBlob(2, 1.7, 0.21);
+  const blobSubGeo = makeCanopyBlob(1, 4.3, 0.27);
   const pineGeo = makePineTierGeometry(2.1);
   const cardGeo = new THREE.PlaneGeometry(1, 1);
 
@@ -279,24 +279,24 @@ export function buildTrees(L, M) {
       return;
     }
 
-    // ── 활엽수: 비대칭 다층 수관 (메인 1 + 서브 6) + 3지 + 잎 카드 10장 ──
+    // ── 활엽수: 비대칭 다층 수관 (메인 1 + 서브 8) + 3지 + 잎 카드 12장 ──
     const useB = (t.type === 'maple' || t.tint > 0.62);
     const cy = topY + cH * 0.40;
     const tMain = leafTint(t.tint);
     lobesMain.push({
-      x: t.x, y: cy + cH * 0.05, z: t.z, sx: cR * 0.80, sy: cH * 0.54, sz: cR * 0.76,
+      x: t.x, y: cy + cH * 0.05, z: t.z, sx: cR * 0.64, sy: cH * 0.46, sz: cR * 0.62,
       rx: (tr() - 0.5) * 0.32, ry: t.rotY, rz: (tr() - 0.5) * 0.32, tint: tMain, toB: useB,
     });
-    const nSub = 6;
+    const nSub = 8;
     for (let k = 0; k < nSub; k++) {
       const a = t.rotY + k * 2.399 + (tr() - 0.5) * 0.7;
-      const d = cR * (0.30 + tr() * 0.34);
-      const hf = 0.10 + tr() * 0.50;
-      const s = 0.44 + tr() * 0.22;
+      const d = cR * (0.26 + tr() * 0.36);
+      const hf = 0.08 + tr() * 0.52;
+      const s = 0.40 + tr() * 0.22;
       const tint = leafTint(tr());
       const entry = {
         x: t.x + Math.cos(a) * d, y: topY + cH * hf + cH * 0.12, z: t.z + Math.sin(a) * d,
-        sx: cR * s, sy: cH * (0.26 + tr() * 0.14), sz: cR * s * (0.85 + tr() * 0.30),
+        sx: cR * s, sy: cH * (0.24 + tr() * 0.14), sz: cR * s * (0.85 + tr() * 0.30),
         rx: (tr() - 0.5) * 1.1, ry: a + tr(), rz: (tr() - 0.5) * 1.1, tint,
       };
       if (useB ? (tr() < 0.78) : (tr() < 0.28)) lobesSubB.push(entry); else lobesSubA.push(entry);
@@ -311,12 +311,12 @@ export function buildTrees(L, M) {
         len, r: 0.15 + tr() * 0.08,
       });
     }
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 12; k++) {
       const a = tr() * Math.PI * 2;
       const elv = (tr() - 0.32) * 1.15;
       const dx = Math.cos(a) * Math.cos(elv), dz = Math.sin(a) * Math.cos(elv);
       const dy = Math.sin(elv) * 0.9 + 0.18;
-      const rad = cR * (0.70 + tr() * 0.30);
+      const rad = cR * (0.62 + tr() * 0.36);
       const size = cR * (0.85 + tr() * 0.55);
       const tint = leafTint(tr());
       const card = {
