@@ -152,6 +152,12 @@ export function layoutGreenPillars() {
     }
   }
   const frameSpan = (S.cols - 1) * S.spacing + S.beamOverhang * 2;
+  // 상부 격자 프레임 보의 배치선 — 기둥 줄(±12.5 m)과 1:1 일치해야 한다 (오프셋에 spacing 을 이중 곱하지 말 것)
+  const frameBeamOffsets = [];
+  for (let r = 0; r < S.rows; r++) frameBeamOffsets.push((r - half) * S.spacing);
+  const frameBeamMaxOff = Math.max.apply(null, frameBeamOffsets.map((o) => Math.abs(o)));
+  const frameBeamWithoutOK = frameBeamOffsets.every((o) => columns.some((c) => Math.abs(c.v - o) < 1e-9));
+  const frameBeamWithinFootprint = (frameSpan / 2 <= A.size[0] / 2 - 0.2) && (frameBeamMaxOff + S.beamWidth / 2 <= A.size[1] / 2 - 0.2) && frameBeamWithoutOK;
   const basins = (S.basins || []).map((b, i) => {
     const p = frame.uv(b.u, b.v);
     const s = blSample(p[0], p[1]);
@@ -175,7 +181,7 @@ export function layoutGreenPillars() {
     groundY, pavingTopY, pavingBaseY, pavingEmbedded: pavingBaseY <= groundY - 0.4 + BL_EPS,
     height: S.height, spacing: S.spacing, rows: S.rows, cols: S.cols,
     columns, columnCount: columns.length,
-    frameSpan, beamTopY: groundY + S.height, beamBottomY: groundY + S.height - S.beamDepth,
+    frameSpan, frameBeamOffsets, frameHalf: half * S.spacing, frameBeamWithinFootprint, beamTopY: groundY + S.height, beamBottomY: groundY + S.height - S.beamDepth,
     basins, planters, rect,
     allColumnsEmbedded: columns.every((c) => c.baseY <= c.groundY - S.embed + BL_EPS && c.topY > c.groundY),
   };
@@ -591,6 +597,7 @@ export function buildBuildingsSummary() {
       columnCount: L.greenPillars.columnCount, allColumnsEmbedded: L.greenPillars.allColumnsEmbedded,
       columns: L.greenPillars.columns.map((c) => ({ id: c.id, u: c.u, v: c.v, x: r3(c.x), z: r3(c.z), baseY: r3(c.baseY), topY: r3(c.topY), groundY: r3(c.groundY), h: r3(c.topY - c.groundY) })),
       frameSpan: r3(L.greenPillars.frameSpan), beamTopY: r3(L.greenPillars.beamTopY), beamBottomY: r3(L.greenPillars.beamBottomY),
+      frameBeamOffsets: L.greenPillars.frameBeamOffsets, frameHalf: r3(L.greenPillars.frameHalf), frameBeamWithinFootprint: L.greenPillars.frameBeamWithinFootprint,
       basins: L.greenPillars.basins.map((b) => ({ x: r3(b.x), z: r3(b.z), waterY: r3(b.waterY), groundY: r3(b.groundY), baseY: r3(b.baseY), wallTopY: r3(b.wallTopY) })),
       planters: L.greenPillars.planters.map((b) => ({ x: r3(b.x), z: r3(b.z), soilY: r3(b.soilY), groundY: r3(b.groundY), baseY: r3(b.baseY) })),
       rectAllZoneA: L.greenPillars.rect.allZoneA,

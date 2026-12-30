@@ -6,7 +6,7 @@
 import { ANCHORS } from '../config/anchors.js';
 import { yFromEL, OBSERVATORY_DECK_EL, WATER_Y } from '../config/datum.js';
 import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER } from '../terrain/heightQuery.js';
-import { buildObservatoryLayout } from '../bridges/bridgeGeometry.js';
+import { buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
 
 // ── 시드 PRNG (mulberry32) ───────────────────────────────────────────────────
 function lsMulberry32(seed) {
@@ -67,6 +67,10 @@ function lsExclusions(L) {
   addRect(lsFrame(madang.center.slice(), madang.rot), madang.size[0], madang.size[1], 1.5);
   const ob = buildObservatoryLayout();
   addRect(lsFrame(ob.meta.center.slice(), ob.meta.rot), ob.meta.length, ob.meta.width, 2.2);
+  // 정문 진입 경사로 회랑 — 경사로 상판·난간 아래로 수목이 관통하지 않도록 제외
+  const yb = buildYanghwaLayout();
+  const gr = yb.gateRamp;
+  for (const p of gr.pts) circles.push({ x: p.x, z: p.z, r: gr.width / 2 + 2.4 });
   for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
   return { rects, circles };

@@ -1,14 +1,23 @@
-// 선유도 v2 — 3단계 조경 식생 (Three.js)
-// · 교목 82그루(느티/단풍 블롭 · 소나무 3단 원뿔) · 강변 수양버들 10그루 · 호안 갈대 293클러스터
+// 선유도 v2 — 3단계 조경 식생 (Three.js) · v3.1 유기적 수관·알파 컷아웃 잎 카드 업그레이드
+// · 교목 82그루: 느티/단풍(비대칭 다층 수관 7층 + 잎 클러스터 알파 카드 10장 + 3지 줄기) · 소나무(5단 유기적 티어 + 바늘 카드)
+// · 강변 수양버들 10그루: 다층 수관 로브 + 곡선 드레이프 스트립(알파 컷아웃 텍스처) 2링
 // · CC0 .glb 관목(shrub_a·shrub_b·fern)과 바위(rock) 인스턴싱 — 모든 뿌리 getGroundHeight 아래 착지
+// · 성능 가드레일: 모든 부품은 InstancedMesh 재사용(드로우콜 1자리 증가), 잎 카드 텍스처는 캔버스 1회 생성.
 
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const _vmtx = new THREE.Matrix4();
 const _vq = new THREE.Quaternion();
 const _ve = new THREE.Euler();
 const _vp = new THREE.Vector3();
 const _vs = new THREE.Vector3();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+const _yAxis = new THREE.Vector3(0, 1, 0);
+const _dir = new THREE.Vector3();
+const _qAlign = new THREE.Quaternion();
+const _qSpin = new THREE.Quaternion();
+const _color = new THREE.Color();
 
 function setInst(inst, i, x, y, z, sx, sy, sz, rx, ry, rz) {
   _ve.set(rx || 0, ry || 0, rz || 0);
@@ -19,117 +28,497 @@ function setInst(inst, i, x, y, z, sx, sy, sz, rx, ry, rz) {
   inst.setMatrixAt(i, _vmtx);
 }
 
+// Y축 회전(방위) 후 로컬 X축 기울기 순서(YXZ) — 수양버들 드레이프용
+function setInstYXZ(inst, i, x, y, z, sx, sy, sz, rx, ry) {
+  _ve.set(rx || 0, ry || 0, 0, 'YXZ');
+  _vq.setFromEuler(_ve);
+  _vp.set(x, y, z);
+  _vs.set(sx, sy, sz);
+  _vmtx.compose(_vp, _vq, _vs);
+  inst.setMatrixAt(i, _vmtx);
+}
+
+// 결정론적 시드 PRNG (mulberry32) — 식생 디테일 변주용
+function vMulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 잎 색조 변조 (인스턴스 컬러 배수 — 밝기·따뜻함 편차)
+function leafTint(h) {
+  const b = 0.80 + h * 0.36;
+  return [b * (0.92 + 0.14 * (1 - h)), b, b * (0.80 + 0.18 * h)];
+}
+
+// ── 절차적 알파 컷아웃 텍스처 (자체 생성 · 외부 에셋 0) ─────────────────────────
+function makeCanvasTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+// 활엽수 잎 클러스터 카드 — 작은 잎사귀들이 중심 밀도 높게 흩어진 알파 컷아웃
+function makeLeafClusterTexture(seed) {
+  return makeCanvasTex(256, 256, (g, W, H) => {
+    const rnd = vMulberry32(seed);
+    g.clearRect(0, 0, W, H);
+    const N = 230;
+    for (let k = 0; k < N; k++) {
+      const a = rnd() * Math.PI * 2;
+      const rad = Math.pow(rnd(), 0.62) * 0.47 * W;
+      const cx = W * 0.5 + Math.cos(a) * rad;
+      const cy = H * 0.5 + Math.sin(a) * rad * 0.92;
+      const sz = 8 + rnd() * 12;
+      const rot = rnd() * Math.PI * 2;
+      const hue = 86 + rnd() * 28;
+      const sat = 30 + rnd() * 18;
+      const lit = 20 + rnd() * 18 + (1 - rad / (0.47 * W)) * 8;
+      g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
+      g.beginPath();
+      g.ellipse(cx, cy, sz, sz * (0.4 + rnd() * 0.18), rot, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+
+// 소나무 바늘 다발 카드 — 바늘 모양 방사형 스프릭
+function makeNeedleSprigTexture(seed) {
+  return makeCanvasTex(256, 256, (g, W, H) => {
+    const rnd = vMulberry32(seed);
+    g.clearRect(0, 0, W, H);
+    const cx = W * 0.5, cy = H * 0.5;
+    const sprigs = 34;
+    for (let s = 0; s < sprigs; s++) {
+      const a = rnd() * Math.PI * 2;
+      const len = W * (0.20 + rnd() * 0.24);
+      const ox = cx + Math.cos(a) * len * 0.42, oy = cy + Math.sin(a) * len * 0.42;
+      const spread = 0.30 + rnd() * 0.22;
+      const hue = 128 + rnd() * 24;
+      const lit = 18 + rnd() * 16;
+      g.strokeStyle = `hsl(${hue.toFixed(0)}, ${34 + rnd() * 14}%, ${lit.toFixed(0)}%)`;
+      g.lineWidth = 1.7 + rnd() * 1.4;
+      g.lineCap = 'round';
+      for (let n = -2; n <= 2; n++) {
+        const aa = a + n * spread * 0.42;
+        const l2 = len * (0.7 + rnd() * 0.4);
+        g.beginPath();
+        g.moveTo(ox, oy);
+        g.lineTo(ox + Math.cos(aa) * l2, oy + Math.sin(aa) * l2);
+        g.stroke();
+      }
+    }
+  });
+}
+
+// 수양버들 드레이프 카드 — 위에서 아래로 늘어진 가는 가지와 잎
+function makeWillowDrapeTexture(seed) {
+  return makeCanvasTex(128, 256, (g, W, H) => {
+    const rnd = vMulberry32(seed);
+    g.clearRect(0, 0, W, H);
+    const strands = 7;
+    for (let s = 0; s < strands; s++) {
+      const x0 = W * (0.08 + 0.84 * (s + 0.5) / strands) + (rnd() - 0.5) * 6;
+      let x = x0;
+      g.strokeStyle = `hsl(${76 + rnd() * 16}, ${32 + rnd() * 10}%, ${26 + rnd() * 12}%)`;
+      g.lineWidth = 1.7;
+      g.beginPath();
+      g.moveTo(x, 0);
+      const steps = 26;
+      for (let i = 1; i <= steps; i++) {
+        x += (rnd() - 0.5) * 3.2;
+        g.lineTo(x, (i / steps) * H * 0.985);
+      }
+      g.stroke();
+      for (let i = 0; i < 38; i++) {
+        const t = 0.03 + 0.95 * rnd();
+        const yy = t * H * 0.98;
+        const px = x0 + Math.sin(t * 9.0 + s) * 5.0 + (rnd() - 0.5) * 7;
+        const sz = 4.5 + rnd() * 5.0;
+        g.fillStyle = `hsl(${80 + rnd() * 22}, ${34 + rnd() * 14}%, ${24 + rnd() * 18}%)`;
+        g.beginPath();
+        g.ellipse(px, yy, sz * 0.5, sz * 1.75, (rnd() - 0.5) * 0.7, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  });
+}
+
+// ── 유기적 수관 지오메트리 ───────────────────────────────────────────────────
+// 정이십면체 구를 방사 노이즈로 변형(정점 병합 → 매끄러운 법선) + 아래 어두운 정점 AO
+function makeCanopyBlob(detail, seed, amp) {
+  let geo = new THREE.IcosahedronGeometry(1, detail);
+  geo = mergeVertices(geo, 1e-4);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = Math.sin(x * 3.3 + seed) * 0.46 + Math.sin(y * 4.1 + seed * 1.7) * 0.28
+      + Math.sin(z * 3.7 - seed * 0.9) * 0.2 + Math.sin((x + y) * 6.1 + seed * 2.3) * 0.16;
+    const r = 1.0 + amp * n;
+    x *= r; y *= r; z *= r;
+    pos.setXYZ(i, x, y, z);
+    const shade = 0.62 + 0.38 * Math.min(1, Math.max(0, y * 0.5 + 0.55));
+    col[i * 3] = shade; col[i * 3 + 1] = shade; col[i * 3 + 2] = shade * 0.96;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 소나무 티어 — 원뿔을 방사 노이즈로 주름잡은 유기적 스커트
+function makePineTierGeometry(seed) {
+  const geo = new THREE.ConeGeometry(1, 1, 12, 4, false);
+  geo.translate(0, 0.5, 0);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const a = Math.atan2(z, x);
+    const rr = Math.hypot(x, z);
+    const k = 1.0 + 0.17 * Math.sin(a * 3.0 + seed + y * 4.5) + 0.09 * Math.sin(a * 6.0 - seed * 1.7 + y * 2.0);
+    const rimDrop = rr > 0.3 && y < 0.03 ? 0.07 * Math.sin(a * 4.0 + seed) : 0.0;
+    const ny = Math.max(0, Math.min(1, y + rimDrop * 0.5 + 0.02 * Math.sin(a * 2.0 + seed)));
+    pos.setXYZ(i, x * k, ny, z * k);
+    const shade = 0.56 + 0.44 * Math.min(1, Math.max(0, y * 0.85 + 0.18));
+    col[i * 3] = shade; col[i * 3 + 1] = shade; col[i * 3 + 2] = shade * 0.96;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 수양버들 드레이프 곡면 — 위(y=0)에서 아래(y=-1)로 늘어지며 바깥(+z)으로 완만히 굽는다
+function makeWillowDrapeGeometry() {
+  const geo = new THREE.PlaneGeometry(1, 1, 2, 10);
+  geo.translate(0, -0.5, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const v = -y;                                       // 0 위 → 1 아래
+    const px = x * (1 - 0.32 * v);
+    const pz = 0.17 * v * v + 0.045 * Math.sin(v * 5.0 + x * 3.0);
+    pos.setXYZ(i, px, y, pz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// ── 교목 82그루 ──────────────────────────────────────────────────────────────
 export function buildTrees(L, M) {
   const grp = new THREE.Group();
   grp.name = 'veg-trees';
   const trees = L.trees;
-  // 줄기 (아래→위 원통, 바닥 원점)
-  const trunkGeo = new THREE.CylinderGeometry(0.62, 1.0, 1, 7, 1);
+
+  const trunkGeo = new THREE.CylinderGeometry(0.56, 1.0, 1, 8, 1);
   trunkGeo.translate(0, 0.5, 0);
+  const branchGeo = new THREE.CylinderGeometry(0.34, 0.62, 1, 6, 1);
+  branchGeo.translate(0, 0.5, 0);
+  const blobMainGeo = makeCanopyBlob(2, 1.7, 0.17);
+  const blobSubGeo = makeCanopyBlob(1, 4.3, 0.22);
+  const pineGeo = makePineTierGeometry(2.1);
+  const cardGeo = new THREE.PlaneGeometry(1, 1);
+
+  // 알파 컷아웃 잎 카드 재질 (인스턴스 컬러로 색조 변주)
+  const cardMatA = new THREE.MeshStandardMaterial({ map: makeLeafClusterTexture(11), roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide, alphaTest: 0.42 });
+  const cardMatB = new THREE.MeshStandardMaterial({ map: makeLeafClusterTexture(29), roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide, alphaTest: 0.42 });
+  const cardMatPine = new THREE.MeshStandardMaterial({ map: makeNeedleSprigTexture(7), roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, alphaTest: 0.36 });
+
   const trunkInst = new THREE.InstancedMesh(trunkGeo, M.trunk, trees.length);
   trunkInst.name = 'tree-trunks';
-  const blobGeo = new THREE.IcosahedronGeometry(1, 1);
-  const coneGeo = new THREE.ConeGeometry(1, 1, 8, 1);
-  coneGeo.translate(0, 0.5, 0);
-  const blobsA = [], blobsB = [], cones = [];
+
+  const branches = [];
+  const lobesMain = [], lobesSubA = [], lobesSubB = [];
+  const pineTiers = [];
+  const cardsA = [], cardsB = [], cardsPine = [];
+
   trees.forEach((t, i) => {
+    const tr = vMulberry32(1000 + i * 7919);              // 그루별 독립 결정론 변주
     const leanX = ((i * 37) % 11 - 5) * 0.012, leanZ = ((i * 53) % 13 - 6) * 0.012;
     setInst(trunkInst, i, t.x, t.baseY, t.z, t.trunkR, t.trunkH + 0.55, t.trunkR, leanX, t.rotY, leanZ);
     const topY = t.baseY + t.trunkH + 0.55;
+    const cR = t.crownR, cH = t.crownH;
+
     if (t.type === 'pine') {
-      const layers = 3;
-      for (let k = 0; k < layers; k++) {
-        const f = k / (layers - 1);
-        const rr = t.crownR * (1.0 - 0.42 * f);
-        const hh = t.crownH * (0.52 - 0.1 * f);
-        cones.push({ x: t.x, y: topY - 0.4 + f * t.crownH * 0.52, z: t.z, r: rr, h: hh, rot: t.rotY + k });
-      }
-    } else {
-      const mat = (t.type === 'maple' || t.tint > 0.62) ? blobsB : blobsA;
-      const baseCrown = { x: t.x, y: topY + t.crownH * 0.36, z: t.z, rx: t.crownR, ry: t.crownH * 0.52, rz: t.crownR * (0.92 + t.tint * 0.14), rot: t.rotY };
-      mat.push(baseCrown);
-      const nSub = 2 + (i % 2);
-      for (let k = 0; k < nSub; k++) {
-        const a = t.rotY + k * 2.1 + i * 0.7;
-        const d = t.crownR * 0.48;
-        mat.push({
-          x: t.x + Math.cos(a) * d, y: topY + t.crownH * (0.26 + 0.12 * (k % 2)), z: t.z + Math.sin(a) * d,
-          rx: t.crownR * 0.62, ry: t.crownH * 0.34, rz: t.crownR * 0.62, rot: a * 1.7,
+      const tiers = 5;
+      for (let k = 0; k < tiers; k++) {
+        const f = k / (tiers - 1);
+        const rr = cR * (1.0 - 0.54 * f) * (0.90 + 0.20 * tr());
+        const hh = cH * (0.46 - 0.17 * f) * (0.9 + 0.2 * tr());
+        const yy = topY - 0.55 + f * cH * 0.60;
+        const tint = leafTint(tr());
+        pineTiers.push({
+          x: t.x + (tr() - 0.5) * 0.4, y: yy, z: t.z + (tr() - 0.5) * 0.4, r: rr, h: hh,
+          rx: (tr() - 0.5) * 0.16, ry: tr() * Math.PI * 2, rz: (tr() - 0.5) * 0.16, tint,
         });
       }
+      // 바늘 스프릭 카드 6장 — 티어 사이 실루엣을 부드럽게
+      for (let k = 0; k < 6; k++) {
+        const a = t.rotY + k * 1.047 + tr() * 0.6;
+        const d = cR * (0.30 + tr() * 0.40);
+        const yy = topY + 0.10 + tr() * cH * 0.66;
+        const size = cR * (0.80 + tr() * 0.50);
+        const tint = leafTint(tr());
+        cardsPine.push({
+          x: t.x + Math.cos(a) * d, y: yy, z: t.z + Math.sin(a) * d,
+          dx: Math.cos(a) * 0.85, dy: 0.25 + tr() * 0.35, dz: Math.sin(a) * 0.85,
+          w: size, h: size * (0.85 + tr() * 0.25), spin: tr() * Math.PI * 2, tint,
+        });
+      }
+      return;
+    }
+
+    // ── 활엽수: 비대칭 다층 수관 (메인 1 + 서브 6) + 3지 + 잎 카드 10장 ──
+    const useB = (t.type === 'maple' || t.tint > 0.62);
+    const cy = topY + cH * 0.40;
+    const tMain = leafTint(t.tint);
+    lobesMain.push({
+      x: t.x, y: cy + cH * 0.05, z: t.z, sx: cR * 0.80, sy: cH * 0.54, sz: cR * 0.76,
+      rx: (tr() - 0.5) * 0.32, ry: t.rotY, rz: (tr() - 0.5) * 0.32, tint: tMain, toB: useB,
+    });
+    const nSub = 6;
+    for (let k = 0; k < nSub; k++) {
+      const a = t.rotY + k * 2.399 + (tr() - 0.5) * 0.7;
+      const d = cR * (0.30 + tr() * 0.34);
+      const hf = 0.10 + tr() * 0.50;
+      const s = 0.44 + tr() * 0.22;
+      const tint = leafTint(tr());
+      const entry = {
+        x: t.x + Math.cos(a) * d, y: topY + cH * hf + cH * 0.12, z: t.z + Math.sin(a) * d,
+        sx: cR * s, sy: cH * (0.26 + tr() * 0.14), sz: cR * s * (0.85 + tr() * 0.30),
+        rx: (tr() - 0.5) * 1.1, ry: a + tr(), rz: (tr() - 0.5) * 1.1, tint,
+      };
+      if (useB ? (tr() < 0.78) : (tr() < 0.28)) lobesSubB.push(entry); else lobesSubA.push(entry);
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = t.rotY + k * 2.1 + tr() * 0.5;
+      const tilt = 0.55 + tr() * 0.35;
+      const len = cR * (0.55 + tr() * 0.30);
+      branches.push({
+        x: t.x, y: topY - 0.3, z: t.z,
+        dx: Math.cos(a) * Math.sin(tilt), dy: Math.cos(tilt), dz: Math.sin(a) * Math.sin(tilt),
+        len, r: 0.15 + tr() * 0.08,
+      });
+    }
+    for (let k = 0; k < 10; k++) {
+      const a = tr() * Math.PI * 2;
+      const elv = (tr() - 0.32) * 1.15;
+      const dx = Math.cos(a) * Math.cos(elv), dz = Math.sin(a) * Math.cos(elv);
+      const dy = Math.sin(elv) * 0.9 + 0.18;
+      const rad = cR * (0.70 + tr() * 0.30);
+      const size = cR * (0.85 + tr() * 0.55);
+      const tint = leafTint(tr());
+      const card = {
+        x: t.x + dx * rad, y: cy + dy * cH * 0.42 + cH * 0.08, z: t.z + dz * rad,
+        dx, dy: dy * 0.85 + 0.12, dz, w: size, h: size * (0.82 + tr() * 0.26),
+        spin: tr() * Math.PI * 2, tint,
+      };
+      if (useB ? (tr() < 0.72) : (tr() < 0.38)) cardsB.push(card); else cardsA.push(card);
     }
   });
+
   trunkInst.instanceMatrix.needsUpdate = true;
   trunkInst.frustumCulled = false;
   grp.add(trunkInst);
-  const mkBlobs = (list, mat, name) => {
+
+  // 가지 (줄기 상단 → 수관 로브)
+  if (branches.length) {
+    const brInst = new THREE.InstancedMesh(branchGeo, M.trunk, branches.length);
+    brInst.name = 'tree-branches';
+    branches.forEach((b, i) => {
+      _dir.set(b.dx, b.dy, b.dz).normalize();
+      _qAlign.setFromUnitVectors(_yAxis, _dir);
+      _vp.set(b.x, b.y, b.z);
+      _vs.set(b.r, b.len, b.r);
+      _vmtx.compose(_vp, _qAlign, _vs);
+      brInst.setMatrixAt(i, _vmtx);
+    });
+    brInst.instanceMatrix.needsUpdate = true;
+    brInst.frustumCulled = false;
+    grp.add(brInst);
+  }
+
+  const mkLobes = (list, geo, mat, name) => {
     if (!list.length) return;
-    const inst = new THREE.InstancedMesh(blobGeo, mat, list.length);
+    const inst = new THREE.InstancedMesh(geo, mat, list.length);
     inst.name = name;
-    list.forEach((b, i) => setInst(inst, i, b.x, b.y, b.z, b.rx, b.ry, b.rz, 0.2, b.rot, 0.15));
+    list.forEach((b, i) => {
+      _ve.set(b.rx || 0, b.ry || 0, b.rz || 0);
+      _vq.setFromEuler(_ve);
+      _vp.set(b.x, b.y, b.z);
+      _vs.set(b.sx, b.sy, b.sz);
+      _vmtx.compose(_vp, _vq, _vs);
+      inst.setMatrixAt(i, _vmtx);
+      if (b.tint) inst.setColorAt(i, _color.setRGB(b.tint[0], b.tint[1], b.tint[2]));
+    });
     inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.frustumCulled = false;
     grp.add(inst);
   };
-  mkBlobs(blobsA, M.leafA, 'tree-crowns-a');
-  mkBlobs(blobsB, M.leafB, 'tree-crowns-b');
-  if (cones.length) {
-    const inst = new THREE.InstancedMesh(coneGeo, M.leafPine, cones.length);
-    inst.name = 'tree-pine-cones';
-    cones.forEach((b, i) => setInst(inst, i, b.x, b.y, b.z, b.r, b.h, b.r, 0, b.rot, 0));
+  mkLobes(lobesMain.filter((b) => !b.toB), blobMainGeo, M.leafCanopyA, 'tree-crown-main-a');
+  mkLobes(lobesMain.filter((b) => b.toB), blobMainGeo, M.leafCanopyB, 'tree-crown-main-b');
+  mkLobes(lobesSubA, blobSubGeo, M.leafCanopyA, 'tree-crown-sub-a');
+  mkLobes(lobesSubB, blobSubGeo, M.leafCanopyB, 'tree-crown-sub-b');
+
+  if (pineTiers.length) {
+    const inst = new THREE.InstancedMesh(pineGeo, M.leafCanopyPine, pineTiers.length);
+    inst.name = 'tree-pine-tiers';
+    pineTiers.forEach((b, i) => {
+      _ve.set(b.rx, b.ry, b.rz);
+      _vq.setFromEuler(_ve);
+      _vp.set(b.x, b.y, b.z);
+      _vs.set(b.r, b.h, b.r);
+      _vmtx.compose(_vp, _vq, _vs);
+      inst.setMatrixAt(i, _vmtx);
+      if (b.tint) inst.setColorAt(i, _color.setRGB(b.tint[0], b.tint[1], b.tint[2]));
+    });
     inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.frustumCulled = false;
     grp.add(inst);
   }
-  grp.userData = { trunkCount: trees.length, blobCount: blobsA.length + blobsB.length, coneCount: cones.length };
+
+  const mkCards = (list, mat, name) => {
+    if (!list.length) return;
+    const inst = new THREE.InstancedMesh(cardGeo, mat, list.length);
+    inst.name = name;
+    list.forEach((c, i) => {
+      _dir.set(c.dx, c.dy, c.dz).normalize();
+      _qAlign.setFromUnitVectors(_zAxis, _dir);
+      _qSpin.setFromAxisAngle(_zAxis, c.spin);
+      _vq.copy(_qAlign).multiply(_qSpin);
+      _vp.set(c.x, c.y, c.z);
+      _vs.set(c.w, c.h, 1);
+      _vmtx.compose(_vp, _vq, _vs);
+      inst.setMatrixAt(i, _vmtx);
+      if (c.tint) inst.setColorAt(i, _color.setRGB(c.tint[0], c.tint[1], c.tint[2]));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.frustumCulled = false;
+    grp.add(inst);
+  };
+  mkCards(cardsA, cardMatA, 'tree-leaf-cards-a');
+  mkCards(cardsB, cardMatB, 'tree-leaf-cards-b');
+  mkCards(cardsPine, cardMatPine, 'tree-needle-cards');
+
+  grp.userData = {
+    trunkCount: trees.length,
+    branchCount: branches.length,
+    blobCount: lobesMain.length + lobesSubA.length + lobesSubB.length,
+    coneCount: pineTiers.length,
+    cardCount: cardsA.length + cardsB.length + cardsPine.length,
+  };
   return grp;
 }
 
+// ── 강변 수양버들 10그루 ─────────────────────────────────────────────────────
 export function buildWillows(L, M) {
   const grp = new THREE.Group();
   grp.name = 'veg-willows';
   const ws = L.willows;
-  const trunkGeo = new THREE.CylinderGeometry(0.62, 1.0, 1, 8, 1);
+  const trunkGeo = new THREE.CylinderGeometry(0.52, 1.0, 1, 9, 1);
   trunkGeo.translate(0, 0.5, 0);
   const trunkInst = new THREE.InstancedMesh(trunkGeo, M.trunk, ws.length);
   trunkInst.name = 'willow-trunks';
-  const crownGeo = new THREE.IcosahedronGeometry(1, 1);
-  const crownInst = new THREE.InstancedMesh(crownGeo, M.leafWillow, ws.length * 2);
-  crownInst.name = 'willow-crowns';
-  // 처지는 가지 커튼 (세로 평면 스트립) — 둘레 8장 × 2링
-  const strandGeo = new THREE.PlaneGeometry(0.9, 1, 1, 4);
-  strandGeo.translate(0, -0.5, 0);   // 위쪽이 원점, 아래로 처짐
-  const strands = [];
+
+  const lobeGeo = makeCanopyBlob(1, 6.1, 0.2);
+  const drapeGeo = makeWillowDrapeGeometry();
+  const drapeMat = new THREE.MeshStandardMaterial({
+    map: makeWillowDrapeTexture(5), roughness: 0.9, metalness: 0.0,
+    side: THREE.DoubleSide, alphaTest: 0.38,
+  });
+  const lobes = [], drapes = [];
+
   ws.forEach((w, i) => {
+    const tr = vMulberry32(5000 + i * 6151);
     const topY = w.baseY + w.trunkH + 0.4;
-    setInst(trunkInst, i, w.x, w.baseY, w.z, w.trunkR, w.trunkH + 0.5, w.trunkR, w.leanX, w.rotY, w.leanZ);
-    setInst(crownInst, i * 2, w.x + w.leanX * 2, topY + 0.55, w.z + w.leanZ * 2, w.crownR, w.crownR * 0.52, w.crownR, 0, w.rotY, 0);
-    setInst(crownInst, i * 2 + 1, w.x + w.leanX * 2, topY + 1.25, w.z + w.leanZ * 2, w.crownR * 0.68, w.crownR * 0.42, w.crownR * 0.68, 0, w.rotY + 1, 0);
-    const cx = w.x + w.leanX * 2, cz = w.z + w.leanZ * 2;
+    const stem = w.trunkH + 0.5;
+    setInst(trunkInst, i, w.x, w.baseY, w.z, w.trunkR, stem, w.trunkR, w.leanX, w.rotY, w.leanZ);
+    const cx = w.x + w.leanX * stem * 0.9, cz = w.z + w.leanZ * stem * 0.9;
+
+    // 수관 코어 로브 4개 (다층)
+    for (let k = 0; k < 4; k++) {
+      const a = tr() * Math.PI * 2;
+      const d = k === 0 ? 0 : w.crownR * (0.26 + tr() * 0.22);
+      const yy = topY + 0.25 + (k === 0 ? 0.35 : tr() * 0.55);
+      const tint = leafTint(tr());
+      lobes.push({
+        x: cx + Math.cos(a) * d, y: yy, z: cz + Math.sin(a) * d,
+        sx: w.crownR * (k === 0 ? 0.72 : 0.44 + tr() * 0.14),
+        sy: w.crownR * (k === 0 ? 0.36 : 0.24 + tr() * 0.10),
+        sz: w.crownR * (k === 0 ? 0.66 : 0.40 + tr() * 0.14),
+        rx: (tr() - 0.5) * 0.4, ry: tr() * Math.PI * 2, rz: (tr() - 0.5) * 0.4, tint,
+      });
+    }
+    // 곡선 드레이프 스트립 2링 (바깥 12 + 안쪽 8)
     for (let ring = 0; ring < 2; ring++) {
-      const rr = w.crownR * (ring === 0 ? 0.92 : 0.62);
-      const n = ring === 0 ? 9 : 6;
+      const n = ring === 0 ? 12 : 8;
+      const rr = w.crownR * (ring === 0 ? 0.86 : 0.54);
       for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + ring * 0.35 + i;
-        const sx = cx + Math.cos(a) * rr, sz = cz + Math.sin(a) * rr;
-        strands.push({ x: sx, y: topY + 0.55 - ring * 0.2, z: sz, ry: -a + Math.PI / 2, h: w.droop * (0.95 + 0.35 * ((k + ring) % 3) / 2), w: 1.15 });
+        const a = (k / n) * Math.PI * 2 + ring * 0.31 + w.rotY + (tr() - 0.5) * 0.18;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        const len = w.droop * (ring === 0 ? (0.82 + tr() * 0.32) : (0.52 + tr() * 0.30));
+        const width = (ring === 0 ? 1.30 : 1.05) * (0.85 + tr() * 0.35);
+        const tint = leafTint(tr());
+        drapes.push({
+          x: cx + dx * rr, y: topY + 0.35 - ring * 0.24 + (tr() - 0.5) * 0.22, z: cz + dz * rr,
+          rx: -(0.05 + tr() * 0.15), ry: Math.atan2(dx, dz), w: width, len, tint,
+        });
       }
     }
   });
+
   trunkInst.instanceMatrix.needsUpdate = true;
-  crownInst.instanceMatrix.needsUpdate = true;
-  trunkInst.frustumCulled = false; crownInst.frustumCulled = false;
-  grp.add(trunkInst, crownInst);
-  const strandInst = new THREE.InstancedMesh(strandGeo, M.leafWillow, strands.length);
-  strandInst.name = 'willow-droop-strands';
-  strands.forEach((s, i) => setInst(strandInst, i, s.x, s.y, s.z, s.w, s.h, 1, 0, s.ry, 0));
-  strandInst.instanceMatrix.needsUpdate = true;
-  strandInst.frustumCulled = false;
-  grp.add(strandInst);
-  grp.userData = { willowCount: ws.length, strandCount: strands.length };
+  trunkInst.frustumCulled = false;
+  grp.add(trunkInst);
+
+  if (lobes.length) {
+    const lobeInst = new THREE.InstancedMesh(lobeGeo, M.leafCanopyWillow, lobes.length);
+    lobeInst.name = 'willow-crown-lobes';
+    lobes.forEach((b, i) => {
+      _ve.set(b.rx, b.ry, b.rz);
+      _vq.setFromEuler(_ve);
+      _vp.set(b.x, b.y, b.z);
+      _vs.set(b.sx, b.sy, b.sz);
+      _vmtx.compose(_vp, _vq, _vs);
+      lobeInst.setMatrixAt(i, _vmtx);
+      if (b.tint) lobeInst.setColorAt(i, _color.setRGB(b.tint[0], b.tint[1], b.tint[2]));
+    });
+    lobeInst.instanceMatrix.needsUpdate = true;
+    if (lobeInst.instanceColor) lobeInst.instanceColor.needsUpdate = true;
+    lobeInst.frustumCulled = false;
+    grp.add(lobeInst);
+  }
+  if (drapes.length) {
+    const drapeInst = new THREE.InstancedMesh(drapeGeo, drapeMat, drapes.length);
+    drapeInst.name = 'willow-droop-drapes';
+    drapes.forEach((s, i) => {
+      setInstYXZ(drapeInst, i, s.x, s.y, s.z, s.w, s.len, s.len, s.rx, s.ry);
+      if (s.tint) drapeInst.setColorAt(i, _color.setRGB(s.tint[0], s.tint[1], s.tint[2]));
+    });
+    drapeInst.instanceMatrix.needsUpdate = true;
+    if (drapeInst.instanceColor) drapeInst.instanceColor.needsUpdate = true;
+    drapeInst.frustumCulled = false;
+    grp.add(drapeInst);
+  }
+  grp.userData = { willowCount: ws.length, lobeCount: lobes.length, strandCount: drapes.length };
   return grp;
 }
 
+// ── 호안 갈대 (기존 유지) ────────────────────────────────────────────────────
 export function buildReeds(L, M) {
   const grp = new THREE.Group();
   grp.name = 'veg-reeds';

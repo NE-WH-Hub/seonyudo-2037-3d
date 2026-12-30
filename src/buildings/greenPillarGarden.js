@@ -84,21 +84,22 @@ export function buildGreenPillarGarden(L, M) {
   g.add(ivyInst);
 
   // 4) 상부 격자 프레임 보 (기둥 상단 연결 — 6+6)
+  //    배치선은 레이아웃의 frameBeamOffsets(기둥 줄 ±12.5 m) 를 그대로 쓴다 → 포장·기둥 그리드 안에 정확히 안착.
   const span = L.frameSpan;
   const bw = 0.52, bh = 0.6;
   const beamY = L.beamTopY - bh / 2;
-  const half = (L.cols - 1) / 2 * L.spacing;
-  for (let i = 0; i < L.rows; i++) {
-    const v = (i - half) * L.spacing;   // −12.5 .. +12.5
+  const beamOffsets = L.frameBeamOffsets || L.columns.filter((c) => c.row === 0).map((c) => c.v);
+  for (let i = 0; i < beamOffsets.length; i++) {
+    const v = beamOffsets[i];
     addBox(g, M.concrete, span, bh, bw, 0, beamY, v, { tile: 2.0, name: 'gp-frame-beam-u' });
   }
-  for (let j = 0; j < L.cols; j++) {
-    const u = (j - half) * L.spacing;
+  for (let j = 0; j < beamOffsets.length; j++) {
+    const u = beamOffsets[j];
     addBox(g, M.concrete, bw, bh, span, u, beamY, 0, { tile: 2.0, name: 'gp-frame-beam-v' });
   }
   // 상부 프레임 위 이끼·초화 스트립 (교차하는 보 일부)
-  for (let i = 1; i < L.rows; i += 2) {
-    const v = (i - half) * L.spacing;
+  for (let i = 1; i < beamOffsets.length; i += 2) {
+    const v = beamOffsets[i];
     addBox(g, M.leafIvy, span - 2.0, 0.12, bw + 0.08, 0, L.beamTopY + 0.06, v, { tile: 2.0, name: 'gp-frame-moss' });
   }
 

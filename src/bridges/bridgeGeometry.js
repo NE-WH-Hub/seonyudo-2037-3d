@@ -674,16 +674,17 @@ export function buildYanghwaLayout() {
   };
 
   // ── 정문 진출입 경사로: westDeck 게이트 포켓(버스베이) → 공원 상부(관리사무소 북동 광장)
-  const GR = YB.gateRamp || { deck: 'W', station: -35.06, lat: 10.9, width: 3.0, landing: [180.5, 94.5] };
+  //    v3.1: 온실 2동·수질정화원을 북측으로 우회해 관리사무소 북동 광장(182, 122)에 착지
+  const GR = YB.gateRamp || { deck: 'W', station: -35.06, lat: 10.9, width: 3.0, landing: [182.0, 122.0], leave: 10.0, approach: [15.5, 10.0] };
   const gateDeck = GR.deck === 'W' ? west : east;
   const gateStart = gateDeck.at(GR.station, GR.lat);
   const gateStartDir = gateDeck.dirAt(GR.station);
   const gateStartRight = vRight(gateStartDir);
   const gateLanding = GR.landing.slice();
   const gateP0 = gateStart;
-  const gateP1 = vAdd(gateP0, vScale(gateStartRight, 20.0));
+  const gateP1 = vAdd(gateP0, vScale(gateStartRight, GR.leave != null ? GR.leave : 10.0));
   const gateP3 = gateLanding;
-  const gateP2 = [gateP3[0] + 15.5, gateP3[1] + 10.0];
+  const gateP2 = [gateP3[0] + (GR.approach ? GR.approach[0] : 15.5), gateP3[1] + (GR.approach ? GR.approach[1] : 10.0)];
   const gateBez = cubicBezier(gateP0, gateP1, gateP2, gateP3, 72);
   const gateLen = gateBez.length;
   const gateDrop = deckY - plateauY;

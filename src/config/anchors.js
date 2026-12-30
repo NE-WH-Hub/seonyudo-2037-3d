@@ -71,7 +71,7 @@ export const ANCHORS = Object.freeze({
     "outerEdgeLat": 11.3,
     "innerEdgeLat": -7.3,
     "northLandingField": 10.0,
-    "gateRamp": { "deck": "W", "station": -35.06, "lat": 10.9, "width": 3.0, "landing": [180.5, 94.5] },
+    "gateRamp": { "deck": "W", "station": -35.06, "lat": 10.9, "width": 3.0, "landing": [182.0, 122.0], "leave": 10.0, "approach": [15.5, 10.0] },
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
     "checkpointPlate": { "thickness": 0.25 },
     "cpLinkUV": [[4.2, 6.6], [11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]],

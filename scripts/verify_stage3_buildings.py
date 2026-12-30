@@ -276,10 +276,35 @@ for (let i=0;i<BL.circularBasins.basins.length;i++) for (let j=i+1;j<BL.circular
   const a = BL.circularBasins.basins[i], b = BL.circularBasins.basins[j];
   if (Math.hypot(a.center[0]-b.center[0], a.center[1]-b.center[1]) < a.radius * 2 + 0.5) circleOverlaps.push(a.id + '×' + b.id);
 }
+// v3.1 — 정문 경사로(폴리라인 × 상판 폭·난간 여유) ↔ 유리 온실 2동 · 수질정화원 · 관리사무소 OBB 비겹침 검사
+function invUV(frame, p) { const dx = p[0] - frame.center[0], dz = p[1] - frame.center[1]; return [dx * frame.cos - dz * frame.sin, dx * frame.sin + dz * frame.cos]; }
+function obbClear(p, frame, hw, hl) { const uv = invUV(frame, p); return Math.max(Math.abs(uv[0]) - hw, Math.abs(uv[1]) - hl); }
+const gr = YB.gateRamp;
+const gateFootPts = [];
+const gateHalf = gr.width / 2 + 0.15;
+for (let i = 0; i < gr.pts.length; i++) {
+  const a = gr.pts[Math.max(0, i - 1)], b = gr.pts[Math.min(gr.pts.length - 1, i + 1)];
+  const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+  const nx = -dz / l, nz = dx / l;
+  for (const off of [-gateHalf, 0, gateHalf]) gateFootPts.push([gr.pts[i].x + nx * off, gr.pts[i].z + nz * off]);
+}
+const gateObstacles = [
+  ['greenhouse_0', BL.waterPurification.greenhouses[0].frame, BL.waterPurification.greenhouses[0].size[0] / 2, BL.waterPurification.greenhouses[0].size[1] / 2],
+  ['greenhouse_1', BL.waterPurification.greenhouses[1].frame, BL.waterPurification.greenhouses[1].size[0] / 2, BL.waterPurification.greenhouses[1].size[1] / 2],
+  ['waterPurification', BL.waterPurification.frame, BL.waterPurification.size[0] / 2, BL.waterPurification.size[1] / 2],
+  ['managementOffice', BL.managementOffice.frame, BL.managementOffice.size[0] / 2, BL.managementOffice.size[1] / 2],
+];
+const gateRampClear = { samples: gateFootPts.length, halfWidth: gateHalf, obstacles: {} };
+for (const [name, fr, hw, hl] of gateObstacles) {
+  let minC = 1e9, hits = 0;
+  for (const p of gateFootPts) { const c = obbClear(p, fr, hw, hl); if (c < minC) minC = c; if (c <= 0) hits++; }
+  gateRampClear.obstacles[name] = { minClearance: Math.round(minC * 1000) / 1000, hits };
+}
 const out = {
   bs: BS, ls: LS, overlaps, circleOverlaps,
   cpAccess: { y: YB.cpAccess.y, s0: YB.cpAccess.s0, s1: YB.cpAccess.s1, latIn: YB.cpAccess.latIn, latOut: YB.cpAccess.latOut },
   plate: { topY: YB.checkpointPlate.topY, baseY: YB.checkpointPlate.baseY, thickness: YB.checkpointPlate.thickness },
+  gateRampClear,
   finite: finiteScan({ bs: BS, ls: LS }, new Set()),
 };
 JSON.stringify(out);
@@ -440,6 +465,21 @@ JSON.stringify(out);
     chk('B6', '원형공간 4개 · 원형 수조 3기 상호 이격 겹침 0건',
         len(D['circleOverlaps']) == 0,
         '겹침 없음' if not D['circleOverlaps'] else 'OVERLAP: ' + ', '.join(D['circleOverlaps']))
+    GRC = D['gateRampClear']
+    go = GRC['obstacles']
+    gate_overlap = {k: v for k, v in go.items() if v['hits'] > 0}
+    chk('B6', '정문 진입 경사로 ↔ 유리 온실 2동 · 수질정화원 OBB 겹침 0건 (경사로 폴리라인 × 상판 폭·난간 여유 샘플)',
+        len(gate_overlap) == 0 and go['greenhouse_0']['minClearance'] > 0 and go['greenhouse_1']['minClearance'] > 0
+        and go['waterPurification']['minClearance'] > 0,
+        f"{GRC['samples']} 샘플(반폭 {GRC['halfWidth']:.2f} m) · 최소 이격 온실0 {go['greenhouse_0']['minClearance']:.2f} m · 온실1 {go['greenhouse_1']['minClearance']:.2f} m"
+        f" · 수질정화원 {go['waterPurification']['minClearance']:.2f} m · 관리사무소 {go['managementOffice']['minClearance']:.2f} m"
+        + (f" · OVERLAP {gate_overlap}" if gate_overlap else ''))
+    GPB = BS['greenPillars']
+    gpo = GPB.get('frameBeamOffsets', [])
+    chk('B6', '녹색기둥의 정원 상부 프레임 보 12개 — 기둥 줄 ±12.5 m 와 1:1 일치·포장(32×30 m) 내부 안착 (사면 이탈 0)',
+        GPB.get('frameBeamWithinFootprint') is True and len(gpo) == 6 and abs(max(map(abs, gpo)) - 12.5) < 1e-9
+        and abs(GPB.get('frameSpan', 0) / 2 - 13.75) < 1e-9,
+        f"보 배치선 {gpo} m · span {GPB.get('frameSpan')} m · 반폭 {GPB.get('frameSpan', 0) / 2:.2f} m ≤ 16.0 m")
 
     # ───────────────────────────── B7 유한값·구문·배선 ───────────────────────────
     chk('B7', '3단계 레이아웃 전수 유한값 NaN/Inf 0건', D['finite'] is True, 'buildBuildingsSummary + buildLandscapeSummary 전수 스캔')
