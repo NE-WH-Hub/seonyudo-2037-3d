@@ -5,7 +5,7 @@
 
 import { ANCHORS } from '../config/anchors.js';
 import { yFromEL, OBSERVATORY_DECK_EL, WATER_Y } from '../config/datum.js';
-import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER } from '../terrain/heightQuery.js';
+import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER, getBridgeFillInfo } from '../terrain/heightQuery.js';
 import { buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
 
 // ── 시드 PRNG (mulberry32) ───────────────────────────────────────────────────
@@ -24,6 +24,13 @@ function lsSample(x, z) {
   const zone = getZoneAt(x, z);
   if (zone === ZONE_RIVER) return { zone, inRiver: true, groundY: WATER_Y, field: 0 };
   return { zone, inRiver: false, groundY: getGroundHeight(x, z), field: getFieldAt(x, z, zone) };
+}
+
+// 양화대교 교차부 성토 둔덕 정상(도로 덱 아래 · 지반 y ≥ 14.0) — 식생·바위가 도로 상판을 뚫지 않도록 배치 후 제외
+function lsOnBridgeFillCrest(x, z) {
+  if (getZoneAt(x, z) !== 'A_seonyudo') return false;
+  if (getBridgeFillInfo(x, z).frac < 0.5) return false;
+  return getGroundHeight(x, z) >= 14.0;
 }
 
 function lsInFrame(frame, x, z) {
@@ -448,7 +455,8 @@ function layoutProps(rand) {
     p = visF.uv(-11.5, 11.2); addLamp(p[0], p[1], null, 'management');
     p = visF.uv(11.5, 11.2); addLamp(p[0], p[1], null, 'management');
     p = madF.uv(-9, 11.4); addLamp(p[0], p[1], null, 'madang');
-    p = cpF.uv(-7.2, -8.0); addLamp(p[0], p[1], null, 'checkpoint');
+    // v2.1: 검문소 서측은 양화대교 성토 둔덕(서쪽 벽면이 옹벽) — 가로등을 동측 1F 출입문 앞으로 옮겼다
+    p = cpF.uv(6.2, -5.6); addLamp(p[0], p[1], null, 'checkpoint');
     p = obsUV(8, 5.6); addLamp(p[0], p[1], deckY, 'observatory-deck');
     p = obsUV(-26, -5.6); addLamp(p[0], p[1], deckY, 'observatory-deck');
     addLamp(288.0, 118.5, null, 'bird-hide');
@@ -491,11 +499,15 @@ export function buildLandscapeLayout(Lbuildings) {
   const rand = lsMulberry32(20371230);
   // 건물 레이아웃은 호출자가 넘기거나 여기서 계산 (순환 import 방지 위해 동적 주입 X — 고정 배치 사용)
   const ex = lsExclusions(Lbuildings);
-  const trees = layoutTrees(ex, rand);
+  // 배치 PRNG 순서는 그대로 두고(기존 교목·관목 위치 보존), 성토 둔덕 정상에 걸린 것만 사후 제외
+  const treesRaw = layoutTrees(ex, rand);
   const willows = layoutWillows(ex);
   const reeds = layoutReeds(rand);
-  const shrubs = layoutShrubs(ex, trees, rand);
-  const rocks = layoutRocks(ex, trees, rand);
+  const shrubsRaw = layoutShrubs(ex, treesRaw, rand);
+  const rocksRaw = layoutRocks(ex, treesRaw, rand);
+  const trees = treesRaw.filter((t) => !lsOnBridgeFillCrest(t.x, t.z));
+  const shrubs = shrubsRaw.filter((s) => !lsOnBridgeFillCrest(s.x, s.z));
+  const rocks = rocksRaw.filter((r) => !lsOnBridgeFillCrest(r.x, r.z));
   // 2026-12-30: 경사로 착지부에 걸린 활엽수(또는 수관이 경사로·계단·원형 수조를 침범하는 교목)만 재배치
   const relocatedTrees = lsClearOfObservatory(trees, ex, shrubs, rocks);
   const props = layoutProps(rand);

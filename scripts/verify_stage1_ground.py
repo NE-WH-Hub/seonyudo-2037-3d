@@ -11,6 +11,7 @@ G4  yFromEL 1:1 일치 (kEL = 1.0) · 설계 표고표 · 구 상수(WORLD_SCALE
 G5  경계 단차 연속성 — B↔B′ 공유 경계, 선유도 호안→산책로→사면→상부, 북측 수변 밴드/사면
 G6  수평 datum 회귀 — 원점 (0,0) ↔ 37.5435°N 126.9000°E, 방위, 월드 범위, 수면/수저면
 G7  JS 구문(esprima) · JSON 유효 · heightQuery 런타임 유한성(NaN/Inf 0건) 및 구역/높이 회귀
+G8  양화대교 교차부 성토 둔덕 — 정상 21.55(상판−0.45) · 서 18 m/동 10.79 m 사면 · 검문소 패드 13.80·서벽 기단 접합 · 공원 서·중앙 13.80 보존
 
 실행: python3 scripts/verify_stage1_ground.py   (종료코드 0 = 전부 통과)
 """
@@ -338,6 +339,93 @@ def main():
     add_probe('river_east', 450, 0, {'zone': 'river', 'y': 0.0, 'band': 'water'})
     add_probe('river_mid_north', 500, -100, {'zone': 'river', 'y': 0.0, 'band': 'water'})
 
+    # ── G8 양화대교 교차부 성토 둔덕 — 참조 구현 (heightQuery.js EMBANKMENT / islandFillExtra 와 동일 식) ──
+    #    정상: 덱 바깥 가장자리 11.3 m 까지 · 높이 = 상판(y 22.00) − 0.45 = 21.55
+    #    서쪽 사면: 11.3 → 29.3 m (폭 18 m) smoothstep 하강 → 공원 상부 13.80
+    #    동쪽 사면: 11.3 → 검문소 동측 벽면(22.09 m, 폭 10.79 m) 하강 → 평탄면 13.80
+    #    외곽 호안 사면에서는 호안 프로파일 비율(shore)에 비례 · 검문소 풋프린트(8.4×34.4 m) 안은 평탄 유지
+    def _signed_nearest(x, z, pts):
+        best = 1e18; blat = 0.0
+        for i in range(len(pts) - 1):
+            ax, az = pts[i]; bx, bz = pts[i + 1]
+            dx, dz = bx - ax, bz - az; l2 = dx * dx + dz * dz
+            t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / l2))
+            qx, qz = ax + t * dx, az + t * dz
+            d2 = (x - qx) ** 2 + (z - qz) ** 2
+            if d2 < best:
+                best = d2; L = math.sqrt(l2) or 1.0
+                blat = (dx * (z - az) - dz * (x - ax)) / L
+        return math.sqrt(best), blat
+
+    _YB8 = anchors['yanghwaBridge']; _CP8 = anchors['checkpoint']
+    EMB_CREST_Y = _YB8['deckEL'] - 2.50 - 0.45      # EL 24.50 → world y 22.00 − 0.45 = 21.55
+    EMB_CREST_LAT = _YB8['outerEdgeLat']
+    EMB_WEST_SLOPE = 18.0
+    _cp8_lat = _signed_nearest(_CP8['center'][0], _CP8['center'][1], _YB8['eastDeck'])[1]
+    EMB_EAST_TOE = _cp8_lat + _CP8['size'][0] / 2
+
+    def _emb_frac(x, z):
+        de, le = _signed_nearest(x, z, _YB8['eastDeck'])
+        dw, lw = _signed_nearest(x, z, _YB8['westDeck'])
+        if de <= dw:
+            dist, lat, side = de, le, ('E' if le >= 0 else 'W')
+        else:
+            dist, lat, side = dw, lw, ('W' if lw >= 0 else 'E')
+        if dist <= EMB_CREST_LAT:
+            return 1.0
+        toe = EMB_EAST_TOE if side == 'E' else EMB_CREST_LAT + EMB_WEST_SLOPE
+        if dist >= toe:
+            return 0.0
+        t = (dist - EMB_CREST_LAT) / (toe - EMB_CREST_LAT)
+        return 1.0 - t * t * (3 - 2 * t)
+
+    def _emb_ref(x, z):
+        ring = R['A_seonyudo']
+        if not pip(x, z, ring):
+            return None
+        d = dist_to_boundary(x, z, ring)
+        t = max(0.0, min(1.0, (d - 4.6) / 30.0)); s = t * t * (3 - 2 * t)
+        base = 0.70 + (13.80 - 0.70) * s
+        c8, s8 = math.cos(_CP8['rot']), math.sin(_CP8['rot'])
+        dx, dz = x - _CP8['center'][0], z - _CP8['center'][1]
+        u = dx * c8 - dz * s8; v = dx * s8 + dz * c8
+        if abs(u) <= _CP8['size'][0] / 2 + 1e-6 and abs(v) <= _CP8['size'][1] / 2 + 1e-6:
+            return base
+        f = _emb_frac(x, z)
+        if f <= 0 or s <= 0:
+            return base
+        return base + (EMB_CREST_Y - 13.80) * f * s
+
+    emb_probes = {}
+    def add_emb_probe(pid, x, z):
+        add_probe(pid, x, z, {'emb': True})
+        emb_probes[pid] = (x, z)
+
+    # 정상(양화대교 덱 아래·덱 사이) — 21.55
+    add_emb_probe('emb_crest_e', 256.9, 146.2)      # 동측 덱 중심선(섬 안, 평탄 구간)
+    add_emb_probe('emb_crest_w', 246.65, 134.05)    # 서측 덱 중심선
+    add_emb_probe('emb_crest_mid', 244.6, 150.1)    # 두 덱 사이(중앙분리대 아래)
+    # 서쪽 사면 — W[5]=(255.1,122.3) 바깥(서) 법선 방향 거리 15 / 20 / 25 / 29.3(발끝) / 32 m
+    _wn8 = (-0.8019650455197473, -0.59737096160134)
+    for dd in [15.0, 20.0, 25.0, 29.3, 32.0]:
+        add_emb_probe(f'emb_west_d{dd}', 255.1 + _wn8[0] * dd, 122.3 + _wn8[1] * dd)
+    # 동쪽 사면 — E[3]=(251.0,154.4) 바깥(동) 법선 방향 13 / 22.1(발끝) / 25 m
+    _en8 = (0.836628137936323, 0.547771265048835)
+    for dd, nm in [(13.0, 'emb_east_d13'), (22.1, 'emb_east_toe'), (25.0, 'emb_east_d25')]:
+        add_emb_probe(nm, 251.0 + _en8[0] * dd, 154.4 + _en8[1] * dd)
+    # 검문소 기단(패드) — 중심 · 서벽 바깥(u −4.5) · 동벽 바깥(u +4.5) · 패드 안(u +3.5)
+    _c8c, _c8s = math.cos(_CP8['rot']), math.sin(_CP8['rot'])
+    def _cp8uv(u, v):
+        return (_CP8['center'][0] + u * _c8c + v * _c8s, _CP8['center'][1] - u * _c8s + v * _c8c)
+    for nm, uv8 in [('emb_cp_center', (0, 0)), ('emb_cp_west_out', (-4.5, 0)),
+                    ('emb_cp_east_out', (4.5, 0)), ('emb_cp_pad_e', (3.5, 0))]:
+        add_emb_probe(nm, *_cp8uv(*uv8))
+    # 공원 서·중앙 대표점 — 성토 영향 0 (13.80 그대로)
+    _ISa = anchors['island']
+    add_emb_probe('emb_park_gh1', *_ISa['greenhouses']['centers'][0])
+    add_emb_probe('emb_park_purif', *_ISa['waterPurificationGarden']['center'])
+    add_emb_probe('emb_park_mgmt', *_ISa['visitorCenter']['center'])
+
     # 선유도 남측 호안 → 산책로 → 사면 → 상부 단면 프로파일
     ia, ib = 80, 81  # seonyudo_outline edge (81.9,163.0) → (149.7,197.6)
     midx, midz = (R['A_seonyudo'][ia][0] + R['A_seonyudo'][ib][0]) * 0.5, (R['A_seonyudo'][ia][1] + R['A_seonyudo'][ib][1]) * 0.5
@@ -414,10 +502,12 @@ def main():
         chk('G7', 'quickjs 런타임 사용 가능', False, 'python quickjs 모듈 없음')
     else:
         datum_js = strip_esm(datum_src)
+        anchors_js = strip_esm(anchors_src)
         hq_js = strip_esm(hq_src)
         js = f"""
 const GROUNDS = {json.dumps(grounds_data, ensure_ascii=False)};
 {datum_js}
+{anchors_js}
 {hq_js}
 const __probes = {json.dumps(probes, ensure_ascii=False)};
 const out = {{}};
@@ -443,7 +533,7 @@ out.probes = __probes.map(p => {{
 let bad = 0, n = 0, hmin = 1e9, hmax = -1e9, cnt = {{}};
 for (let x = -1000; x <= 1100; x += 10) for (let z = -1100; z <= 1150; z += 10) {{
   const zone = getZoneAt(x, z); const h = getGroundHeight(x, z); n++;
-  if (!Number.isFinite(h) || h < -0.001 || h > 14.0) bad++;
+  if (!Number.isFinite(h) || h < -0.001 || h > 21.56) bad++;
   if (h < hmin) hmin = h; if (h > hmax) hmax = h;
   cnt[zone] = (cnt[zone] || 0) + 1;
 }}
@@ -452,7 +542,7 @@ let bad2 = 0, n2 = 0, hmin2 = 1e9, hmax2 = -1e9;
 for (let x = -360; x <= 305; x += 4) for (let z = -216; z <= 225; z += 4) {{
   if (getZoneAt(x, z) !== 'A_seonyudo') continue;
   const h = getGroundHeight(x, z); n2++;
-  if (!Number.isFinite(h) || h < 0.699 || h > 13.801) bad2++;
+  if (!Number.isFinite(h) || h < 0.699 || h > 21.56) bad2++;
   if (h < hmin2) hmin2 = h; if (h > hmax2) hmax2 = h;
 }}
 out.gridIsland = {{ n: n2, bad: bad2, hmin: hmin2, hmax: hmax2 }};
@@ -641,6 +731,48 @@ JSON.stringify(out);
             f"프로브 {len(runtime['probes'])}점 (profile+seam+C+고정)")
     else:
         chk('G7', 'heightQuery 런타임 NaN/Inf 0건', False, 'quickjs 없음')
+
+    # ─────────────────────────────── G8 양화대교 교차부 성토 둔덕 ───────────────────────────────
+    if runtime:
+        gw = runtime['gridWorld']; gi = runtime['gridIsland']
+        crest_ids = ['emb_crest_e', 'emb_crest_w', 'emb_crest_mid']
+        crest_vals = [probe_map[k]['y'] for k in crest_ids if k in probe_map]
+        crest_ok = (len(crest_vals) == 3 and abs(EMB_CREST_Y - 21.55) < 1e-9
+                    and all(abs(v - EMB_CREST_Y) <= 0.02 for v in crest_vals)
+                    and abs(gi['hmax'] - EMB_CREST_Y) <= 0.02 and abs(gw['hmax'] - EMB_CREST_Y) <= 0.02)
+        chk('G8', '양화대교 교차부 성토 정상 — 덱 바로 아래·덱 사이(y 21.55 = 상판 22.00 − 0.45) · 섬 최고점 y 21.55',
+            crest_ok,
+            f"정상 프로브 {[round(v, 2) for v in crest_vals]} · 섬 4 m 격자 hmax {gi['hmax']:.2f} · 월드 hmax {gw['hmax']:.2f}")
+
+        # 사면: 참조 구현(_emb_ref)과 ±0.03 m 일치 · 단조 하강 · 발끝(서 29.3 m · 동 22.1 m)에서 평탄면 13.80
+        slope_ids = ['emb_crest_w', 'emb_west_d15.0', 'emb_west_d20.0', 'emb_west_d25.0', 'emb_west_d29.3', 'emb_west_d32.0',
+                     'emb_crest_e', 'emb_east_d13']
+        ref_errs = []
+        for pid, (x, z) in emb_probes.items():
+            want = _emb_ref(x, z); got = probe_map[pid]['y']
+            if want is None or abs(got - want) > 0.03:
+                ref_errs.append(f"{pid} {got:.3f}≠{round(want, 3) if want is not None else None}")
+        wv = [probe_map[f'emb_west_d{d}']['y'] for d in [15.0, 20.0, 25.0, 29.3, 32.0]]
+        mono = all(wv[i] > wv[i + 1] - 1e-9 for i in range(len(wv) - 1)) and abs(wv[-1] - 13.80) <= 0.02 and abs(wv[-2] - 13.80) <= 0.02
+        ev = {k: probe_map[k]['y'] for k in ['emb_east_d13', 'emb_east_toe', 'emb_east_d25']}
+        east_ok = (ev['emb_east_d13'] < EMB_CREST_Y and abs(ev['emb_east_d13'] - _emb_ref(*emb_probes['emb_east_d13'])) <= 0.03
+                   and _emb_frac(*emb_probes['emb_east_toe']) <= 1e-3 and _emb_frac(*emb_probes['emb_east_d25']) == 0.0
+                   and ev['emb_east_toe'] >= 13.5)
+        chk('G8', '성토 사면 — 서쪽 18 m 폭(11.3→29.3 m) · 동쪽 10.79 m 폭(11.3→22.09 m 검문소 동벽) smoothstep 하강 → 공원 상부 13.80',
+            len(ref_errs) == 0 and mono and east_ok,
+            f"서쪽 d15·20·25·29.3·32 m = {[round(v, 2) for v in wv]} · 동쪽 d13={ev['emb_east_d13']:.2f} → 발끝 {ev['emb_east_toe']:.2f} (d25 {ev['emb_east_d25']:.2f})"
+            + (f" · 불일치 {'; '.join(ref_errs[:3])}" if ref_errs else ''))
+
+        # 검문소 패드(평탄 유지) · 서벽 기단 성토 접합 · 공원 서·중앙 대원 13.80 그대로
+        cp_ok = (abs(probe_map['emb_cp_center']['y'] - 13.80) <= 0.02 and abs(probe_map['emb_cp_pad_e']['y'] - 13.80) <= 0.02
+                 and abs(probe_map['emb_cp_east_out']['y'] - 13.80) <= 0.02 and probe_map['emb_cp_west_out']['y'] > 20.0
+                 and abs(probe_map['emb_cp_west_out']['y'] - _emb_ref(*emb_probes['emb_cp_west_out'])) <= 0.03)
+        park_ok = all(abs(probe_map[k]['y'] - 13.80) <= 0.02 for k in ['emb_park_gh1', 'emb_park_purif', 'emb_park_mgmt', 'origin'])
+        chk('G8', '검문소 패드·서벽 기단 접합 — 중심·동벽 13.80(3F↔데크 단차 0 유지) · 서벽 바깥 성토 > 20 m · 공원 서·중앙 13.80 그대로',
+            cp_ok and park_ok,
+            f"검문소 중심 {probe_map['emb_cp_center']['y']:.2f} · 패드 {probe_map['emb_cp_pad_e']['y']:.2f} · 동벽 밖 {probe_map['emb_cp_east_out']['y']:.2f} · 서벽 밖 {probe_map['emb_cp_west_out']['y']:.2f} · 온실 {probe_map['emb_park_gh1']['y']:.2f} · 수질정화원 {probe_map['emb_park_purif']['y']:.2f} · 관리사무소 {probe_map['emb_park_mgmt']['y']:.2f}")
+    else:
+        chk('G8', '양화대교 교차부 성토 둔덕', False, 'quickjs 없음')
 
     # ─────────────────────────────── summary ───────────────────────────────
     passed = sum(1 for r in RESULTS if r[2])

@@ -781,9 +781,12 @@ export function buildYanghwaLayout() {
   };
 
   // ── 교각: 두 덱 본선을 따라 약 46 m 간격 + 양단 교대(abutment)
+  //    v2.1: 양화대교 교차부 성토 둔덕(상판−0.45 m)에 파묻혀 노출 높이 ≤ 0.2 m 인 육지 교각은 생략
+  //    (yanghwaBridge.js 빌더의 `if (h <= 0.2) continue` 와 동일 기준 — 지반 매립/부유 0 단언 유지)
   const piers = [];
   const addPier = (deckId, x, z, topY, idx) => {
     const s = sampleSupport(x, z);
+    if (!s.inRiver && topY - s.baseY <= 0.2) return;
     piers.push({
       id: `${deckId}_pier_${idx}`, bridge: deckId, x, z, topY,
       baseY: s.baseY, groundY: s.groundY, zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,

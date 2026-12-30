@@ -10,7 +10,7 @@ import {
 import { ANCHORS } from '../config/anchors.js';
 import {
   configureGrounds, getAllGroundDefs, getGroundDef, getGroundHeight, getZoneAt,
-  getFieldAt, getBandAt, ZONE_RIVER,
+  getFieldAt, getBandAt, getIslandFillExtra, ZONE_RIVER,
 } from '../terrain/heightQuery.js';
 import { buildIsland } from '../terrain/island.js';
 import { buildSouthBank } from '../terrain/southBank.js';
@@ -336,7 +336,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     } else {
       const def = getGroundDef(zone);
       const band = getBandAt(x, z, zone);
-      label = `지반 ${def.code} · ${def.name} · ${ZONE_LABEL_KO[band] || band}`;
+      const fill = zone === 'A_seonyudo' ? getIslandFillExtra(x, z) : 0;
+      label = `지반 ${def.code} · ${def.name} · ${fill > 0.05 ? '양화대교 성토 둔덕/사면' : (ZONE_LABEL_KO[band] || band)}`;
     }
     return { x, z, y, el, zone, label };
   }

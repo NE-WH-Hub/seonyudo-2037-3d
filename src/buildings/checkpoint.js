@@ -25,12 +25,14 @@ export function buildCheckpoint(L, M) {
   // 3F 바닥 슬래브 (상면 y = 22.00 == 데크 y) — 본체와 동일 외곽선
   addBox(g, M.concretePale, W + 0.10, 0.22, D + 0.10, 0, f3 - 0.11, 0, { tile: 2.5, name: 'cp-floor3-slab' });
 
-  // 2) 1F·2F 청색 유리 창 띠 (근접면 u=−4.2 / 반대면 u=+4.2 / 남단면 v=−17.2)
+  // 2) 1F·2F 청색 유리 창 띠 (근접면 u=−4.2 / 반대면 u=+4.2 / 북단면 v=−17.2)
+  //    v2.1: 근접면(u=−4.2)은 양화대교 성토 둔덕이 기단까지 차오르는 옹벽 면(성토 높이 ≈ 20.6 m > 2F 띠 상단 20.72 직하)
+  //          → 흙에 묻힐 창 띠는 넣지 않고, 동쪽 반대면(1F·2F)만 유지. 북단면은 2F 띠(19.62~20.72)만 성토 위로 노출된다.
   const bandV0 = -15.0, bandV1 = 10.2;
   const bandLen = bandV1 - bandV0, bandVc = (bandV0 + bandV1) / 2;
   for (const wb of L.windowBands) {
     const h = wb.y1 - wb.y0, yc = (wb.y0 + wb.y1) / 2;
-    for (const sgn of [-1, 1]) {
+    for (const sgn of [1]) {
       addBox(g, M.glassBlueDark, 0.10, h, bandLen, sgn * (W / 2 + 0.01), yc, bandVc, { tile: 4.0, name: 'cp-window-band' });
       addBox(g, M.steelBlue, 0.14, 0.09, bandLen, sgn * (W / 2 + 0.02), wb.y0, bandVc, { tile: 2.0 });
       addBox(g, M.steelBlue, 0.14, 0.09, bandLen, sgn * (W / 2 + 0.02), wb.y1, bandVc, { tile: 2.0 });
@@ -39,8 +41,9 @@ export function buildCheckpoint(L, M) {
       }
     }
   }
-  // 남단면(−v) 창 띠
+  // 북단면(−v) 창 띠 — 2F 띠만 (1F 띠는 성토 사면에 잠긴다)
   for (const wb of L.windowBands) {
+    if (wb.y0 < f2 + 0.5) continue;
     const h = wb.y1 - wb.y0, yc = (wb.y0 + wb.y1) / 2;
     addBox(g, M.glassBlueDark, 5.6, h, 0.10, 0, yc, -D / 2 - 0.01, { tile: 4.0, name: 'cp-window-band-end' });
     for (let u = -2.8; u <= 2.8 + 1e-6; u += 1.4) addBox(g, M.steelBlue, 0.08, h, 0.14, u, yc, -D / 2 - 0.02, { tile: 2.0 });

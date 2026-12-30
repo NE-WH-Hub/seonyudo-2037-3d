@@ -97,6 +97,7 @@ function delaunayFlip(tris, vx, vz) {
 export function buildAdaptiveGround(def, opts) {
   const {
     fieldFn,
+    heightFn,               // (x,z) → 지반 높이 (단일 진실 소스: heightQuery.getHeightInZone) — 성토 둔덕 포함
     colors,                 // { zone: {bandKey:hex}, clay: {bandKey:hex} }
     maxEdge = 6.5,
     coarseEdge = 60.0,
@@ -110,9 +111,10 @@ export function buildAdaptiveGround(def, opts) {
   const profile = def.profile;
 
   const vx = [], vz = [], vy = [], vf = [], vi = [];
+  const heightAt = typeof heightFn === 'function' ? heightFn : (x, z, f) => getHeightFromField(profile, f);
   const addVertex = (x, z) => {
     const f = fieldFn(x, z);
-    const h = getHeightFromField(profile, f);
+    const h = heightAt(x, z, f);
     const b = getBandIndex(profile, f);
     vx.push(x); vz.push(z); vy.push(h); vf.push(f); vi.push(b);
     return vx.length - 1;
@@ -207,7 +209,7 @@ export function buildAdaptiveGround(def, opts) {
     if (inDetailZone(def.profile, fm) && len > lim) return 0.5;
 
     // 3) 곡률(높이 비선형성) 검사 — 큰 삼각형이 사면을 가로지르는 경우 분할
-    const hm = getHeightFromField(profile, fm);
+    const hm = heightAt(mx, mz, fm);
     if (Math.abs(hm - (vy[a] + vy[b]) * 0.5) > curvatureTol && len > 0.5) return 0.5;
     return -1;
   };
@@ -293,10 +295,10 @@ export function buildAdaptiveGround(def, opts) {
   for (let i = 0; i < n; i++) {
     if (profile === 'park') { normals[i * 3 + 1] = 1; continue; }
     const x = vx[i], z = vz[i];
-    const hxp = getHeightFromField(profile, fieldFn(x + nEps, z));
-    const hxm = getHeightFromField(profile, fieldFn(x - nEps, z));
-    const hzp = getHeightFromField(profile, fieldFn(x, z + nEps));
-    const hzm = getHeightFromField(profile, fieldFn(x, z - nEps));
+    const hxp = heightAt(x + nEps, z, fieldFn(x + nEps, z));
+    const hxm = heightAt(x - nEps, z, fieldFn(x - nEps, z));
+    const hzp = heightAt(x, z + nEps, fieldFn(x, z + nEps));
+    const hzm = heightAt(x, z - nEps, fieldFn(x, z - nEps));
     const nx = -(hxp - hxm) / (2 * nEps);
     const nz = -(hzp - hzm) / (2 * nEps);
     const ny = 1.0;

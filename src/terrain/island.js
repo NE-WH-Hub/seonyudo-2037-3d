@@ -28,6 +28,8 @@ export function buildIsland(groundDef, textures) {
 
   const surface = buildAdaptiveGround(groundDef, {
     fieldFn, heightFn,
+    // 양화대교 교차부 성토 둔덕(정상 → 사면 → 검문소 기단 절개부)의 곡률 세분화에 여유 패스 확보
+    maxPasses: 16,
     colors: { zone: ISLAND_PALETTE.zone, clay: ISLAND_PALETTE.clay },
   });
   const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial(textures));
