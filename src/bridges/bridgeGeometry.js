@@ -1130,7 +1130,7 @@ export function buildBridgeSummary() {
         columns: yb.gatePath.columns.length, bents: yb.gatePath.bents.length, bollards: yb.gatePath.bollards.length,
         crossesRiver: yb.gatePath.crossesRiver,
         plaza: { main: yb.gatePath.walkPlaza.main, link: yb.gatePath.walkPlaza.link, topY: rnd(yb.gatePath.walkPlaza.topY) },
-        pts: yb.gatePath.pts.filter((_, i) => i % 4 === 0 || i === yb.gatePath.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), y: rnd(p.y), gC: rnd(p.gC), blend: rnd(p.blend) })),
+        pts: yb.gatePath.pts.filter((_, i) => i % 4 === 0 || i === yb.gatePath.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), y: rnd(p.y), gC: rnd(p.gC), lift: rnd(p.lift), blend: rnd(p.blend) })),
       },
       pierCount: yb.piers.length, piersInRiver: yb.piers.filter((p) => p.inRiver).length,
       abutments: yb.abutments.map((a) => ({ id: a.id, zone: a.zone, endZone: a.endZone, embedded: a.embedded, baseY: rnd(a.baseY), groundY: rnd(a.groundY), endField: rnd(a.endField) })),

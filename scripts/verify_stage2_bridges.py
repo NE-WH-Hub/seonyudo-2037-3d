@@ -375,7 +375,7 @@ JSON.stringify(out);
     gp_pts = GP['pts']
     gp_ok_pts = all(math.isfinite(p['y']) and math.isfinite(p['gC']) and math.isfinite(p['x']) and math.isfinite(p['z']) for p in gp_pts)
     gp_blend_tail = [p for p in gp_pts if p['blend'] >= 1.0]
-    gp_draped_err = max(abs(p['y'] - (p['gC'] + GP['lift'])) for p in gp_blend_tail) if gp_blend_tail else 1e9
+    gp_draped_err = max(abs(p['y'] - (p['gC'] + p.get('lift', GP['lift']))) for p in gp_blend_tail) if gp_blend_tail else 1e9
     gp_edge_ok = all(abs(e['maxFloat']) < 1e-3 for e in YB['gatePathEdgeProbe'])
     chk('S5', '정문 출입구 전면(로드뷰 19721·19719·19727·19729) — 서측 포켓(−57…−29) 옆 도로 높이 보도블록 인도 y 22.08(연석 0.22·최소 폭 ≥2.5 m) · 흰 세로 철제 울타리 · `선유도공원` 간판 돌담 · 검은 철문(개구부 4.4 m) · 주황 탄성봉 9기 · 버스정류장/벤치/안내판',
         abs(FA['walkY'] - (YBM['deckY'] + 0.08)) < 1e-6 and abs(FA['curb'] - 0.22) < 1e-9
