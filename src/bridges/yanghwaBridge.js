@@ -156,10 +156,19 @@ export function buildYanghwaBridge(matLib) {
       g.add(stripMesh(lA, lB, deckY + tSurf + 0.05, deckY + tSurf + 0.05, M.paintWhite, `yanghwa-pocket-line-${pk.id}`));
     }
 
-    // 바깥 인도 난간 (개구부: 동측 검문소 진입 / 서측 정문 경사로)
+    // 바깥 인도 난간 (개구부: 동측 검문소 진입 / 서측 정문 보행 경사로 + 차도 진입 목)
     const gaps = [];
     if (deck.id === 'east') gaps.push([L.cpAccess.s0, L.cpAccess.s1]);
-    if (deck.id === 'west') gaps.push([L.gateRamp.station - L.gateRamp.width / 2 - 0.15, L.gateRamp.station + L.gateRamp.width / 2 + 0.15]);
+    if (deck.id === 'west') {
+      const r0 = L.gateRamp.station - L.gateRamp.width / 2 - 0.15;
+      const r1 = L.gateRamp.station + L.gateRamp.width / 2 + 0.15;
+      gaps.push([r0, r1]);
+      if (L.gateRoad.deckGap) {
+        const [g0, g1] = L.gateRoad.deckGap;
+        if (g0 <= r1 + 0.8) { gaps.pop(); gaps.push([Math.min(r0, g0), Math.max(r1, g1)]); } // 인도 개구부와 붙어 있으면 하나로 합침
+        else gaps.push([g0, g1]);
+      }
+    }
     addDeckRailing(railBatch, deck, outerEdge - 0.12, deckY + 0.02, gaps, { height: 1.15, postEvery: 2.8 });
 
     // 동측 덱은 서측 덱보다 북으로 더 길다 — 중앙분리대가 끝난 뒤 안쪽 가장자리 난간
@@ -234,6 +243,135 @@ export function buildYanghwaBridge(matLib) {
     gate.add(centerRibbon([vSub([stP.x, stP.z], vScale(dSt, 0.5)), [stP.x, stP.z]], G.width / 2, [G.startY, G.startY], 0.1, M.concrete, 'gate-ramp-start-threshold'));
   }
   group.add(gate);
+
+  // ── 4b) 정문 진입 차도 (v3.7) — 인도와 나란히 분리된 아스팔트 차량 진입로 · 중앙분리대 · 가드레일 · 차량/보행 광장 ──
+  const gateRoadGrp = new THREE.Group();
+  gateRoadGrp.name = 'yanghwa-gate-road';
+  {
+    const R = L.gateRoad;
+    const n = R.pts.length;
+    const ys = R.pts.map((p) => p.y);
+    const top = (dy) => ys.map((y) => y + dy);
+    // 진행 방향 오른쪽(북측) 법선 기준 오프셋 라인 (+lat = 북측, −lat = 남측)
+    const rightLine = (lat) => R.pts.map((p, i) => {
+      const d = R.dirAt(i);
+      const rx = -d[1], rz = d[0];
+      return [p.x + rx * lat, p.z + rz * lat];
+    });
+    const south = (lat) => rightLine(-lat);
+    const north = (lat) => rightLine(lat);
+    const hw = R.halfWidth, ct = R.curb, tot = R.halfTotal;
+
+    // 1) 콘크리트 슬래브 + 아스팔트 포장 + 양측 연석
+    gateRoadGrp.add(solidRibbonMesh(south(tot), north(tot), ys, ys, R.slabT, M.concrete, 'gate-road-slab'));
+    gateRoadGrp.add(stripMesh(south(hw), north(hw), top(0.02), top(0.02), M.asphalt, 'gate-road-asphalt'));
+    gateRoadGrp.add(solidRibbonMesh(south(tot), south(hw), top(R.curbH), top(R.curbH), 0.55, M.concreteCap, 'gate-road-curb-s'));
+    gateRoadGrp.add(solidRibbonMesh(north(hw), north(tot), top(R.curbH), top(R.curbH), 0.55, M.concreteCap, 'gate-road-curb-n'));
+    // 2) 차선 도장: 가장자리 흰 실선(±(hw−0.28…hw−0.14)) · 중앙 황색 실선(폭 0.14)
+    gateRoadGrp.add(stripMesh(south(hw - 0.14), south(hw - 0.28), top(0.045), top(0.045), M.paintWhite, 'gate-road-edge-line-s'));
+    gateRoadGrp.add(stripMesh(north(hw - 0.28), north(hw - 0.14), top(0.045), top(0.045), M.paintWhite, 'gate-road-edge-line-n'));
+    gateRoadGrp.add(stripMesh(south(0.07), north(0.07), top(0.045), top(0.045), M.paintYellow, 'gate-road-center-line'));
+
+    // 3) 분리 중앙대 (인도 남측 가장자리 ↔ 차도 북측 연석 바깥 — 가변 폭 콘크리트 띠 + 센터 인레이)
+    gateRoadGrp.add(solidRibbonMesh(R.median.edgeA, R.median.edgeB, R.median.ysA, R.median.ysB, R.median.thickness, M.concreteCap, 'gate-road-median'));
+    if (R.median.count >= 4) {
+      const inA = R.median.edgeA.map((p, i) => {
+        const q = R.median.edgeB[i]; const dx = q[0] - p[0], dz = q[1] - p[1]; const L = Math.hypot(dx, dz) || 1;
+        return [p[0] + (dx / L) * 0.16, p[1] + (dz / L) * 0.16];
+      });
+      const inB = R.median.edgeB.map((p, i) => {
+        const q = R.median.edgeA[i]; const dx = q[0] - p[0], dz = q[1] - p[1]; const L = Math.hypot(dx, dz) || 1;
+        return [p[0] + (dx / L) * 0.16, p[1] + (dz / L) * 0.16];
+      });
+      gateRoadGrp.add(stripMesh(inA, inB, R.median.ysA.map((y) => y + 0.012), R.median.ysB.map((y) => y + 0.012), M.concreteDark, 'gate-road-median-inlay'));
+    }
+
+    // 4) 가드레일 (차도 남측 외곽) · 교각 벤트 (2주식 + 캡보) · 볼라드
+    const roadRail = new BoxBatch();
+    addRailing(roadRail, R.guardrail.pts, R.guardrail.ys, { height: 1.05, postEvery: 2.4, cables: [0.36, 0.66, 0.96] });
+    const rrm = roadRail.build('gate-road-guardrail', M.silver);
+    if (rrm) gateRoadGrp.add(rrm);
+    const bentBatch = new BoxBatch();
+    for (const bt of R.bents) {
+      bentBatch.add(bt.x, bt.y - R.slabT - 0.22, bt.z, 0.74, 0.42, 4.5, yawForDir(bt.dir));
+      for (const c of bt.cols) colCyl.addColumn(c.x, c.z, c.baseY, c.topY, 0.32);
+    }
+    const bm = bentBatch.build('gate-road-bents', M.concrete);
+    if (bm) gateRoadGrp.add(bm);
+    const bollCyl = new CylBatch();
+    const bollBand = new CylBatch();
+    for (const b of R.bollards) {
+      bollCyl.addColumn(b.x, b.z, b.y, b.y + 0.85, 0.10);
+      bollBand.addColumn(b.x, b.z, b.y + 0.66, b.y + 0.78, 0.105);
+    }
+    const bc = bollCyl.build('gate-road-bollards', M.steelGrey);
+    if (bc) gateRoadGrp.add(bc);
+    const bb = bollBand.build('gate-road-bollard-bands', M.paintWhite);
+    if (bb) gateRoadGrp.add(bb);
+
+    // 5) 차량 광장(아스팔트 — 장애인·방문자 주차면 3칸) — 차도 착지부(13.86)와 같은 높이
+    const F = R.forecourt;
+    const fcx = (F.x0 + F.x1) / 2;
+    gateRoadGrp.add(centerRibbon([[fcx, F.z0], [fcx, F.z1]], (F.x1 - F.x0) / 2, [F.topY, F.topY], F.thickness, M.asphalt, 'gate-road-forecourt'));
+    const bayLines = new BoxBatch();
+    for (const ln of F.bayLines) bayLines.addBeam(ln.a, ln.b, F.topY + 0.022, 0.12, 0.012);
+    const bl = bayLines.build('gate-road-bay-lines', M.paintWhite);
+    if (bl) gateRoadGrp.add(bl);
+    // 차량 광장 가장자리 연석 (남측·동측 — 잔디와 구분)
+    const fCurb = new BoxBatch();
+    fCurb.add(fcx, F.topY + 0.04, F.z1 - 0.12, F.x1 - F.x0, 0.18, 0.24, 0);
+    fCurb.add(F.x1 - 0.12, F.topY + 0.04, (F.z0 + F.z1) / 2, 0.24, 0.18, F.z1 - F.z0, 0);
+    const fcm = fCurb.build('gate-road-forecourt-curb', M.concreteCap);
+    if (fcm) gateRoadGrp.add(fcm);
+
+    // 6) 보행 정문 광장(화강암 — 인도 착지부 ↔ 관리사무소 앞 광장 연결) + 상징 안내판
+    const P = R.walkPlaza;
+    for (const [key, rc] of [['main', P.main], ['link', P.link]]) {
+      const pcx = (rc.x0 + rc.x1) / 2;
+      gateRoadGrp.add(centerRibbon([[pcx, rc.z0], [pcx, rc.z1]], (rc.x1 - rc.x0) / 2, [P.topY, P.topY], P.thickness, M.sidewalk, `gate-walk-plaza-${key}`));
+    }
+    // 상징 안내판 (선유도공원 — 정문)
+    {
+      const S = R.entranceSign;
+      const sg = new THREE.Group();
+      sg.name = 'gate-entrance-sign';
+      sg.position.set(S.x, S.y, S.z);
+      sg.rotation.y = S.rotY;
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 200;
+      const g2 = c.getContext('2d');
+      g2.fillStyle = '#24323a'; g2.fillRect(0, 0, c.width, c.height);
+      g2.strokeStyle = '#b9a97c'; g2.lineWidth = 6; g2.strokeRect(8, 8, c.width - 16, c.height - 16);
+      g2.fillStyle = '#f3f0e8'; g2.font = 'bold 82px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.fillText(S.title, c.width / 2, 82);
+      g2.fillStyle = '#b9c7ce'; g2.font = '30px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      g2.fillText(S.sub, c.width / 2, 154);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const signMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.08 });
+      const postMat = M.steelGrey;
+      const postGeo = new THREE.BoxGeometry(0.14, 2.5, 0.14);
+      for (const su of [-1.15, 1.15]) {
+        const post = new THREE.Mesh(postGeo, postMat);
+        post.position.set(su, 1.15, 0);
+        post.name = 'gate-sign-post';
+        sg.add(post);
+      }
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.92, 0.12), signMat);
+      board.position.set(0, 2.0, 0.09);
+      board.rotation.x = -0.08;
+      board.name = 'gate-sign-board';
+      sg.add(board);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.1, 0.32), postMat);
+      cap.position.set(0, 2.56, 0.07);
+      cap.name = 'gate-sign-cap';
+      sg.add(cap);
+      gateRoadGrp.add(sg);
+    }
+  }
+  group.add(gateRoadGrp);
 
   // ── 5) 수도양화검문소 직접 진입 데크 (난간 개구부) ────────────────────────────
   const cpAccess = new THREE.Group();

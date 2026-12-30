@@ -78,6 +78,14 @@ function lsExclusions(L) {
   const yb = buildYanghwaLayout();
   const gr = yb.gateRamp;
   for (const p of gr.pts) circles.push({ x: p.x, z: p.z, r: gr.width / 2 + 2.4 });
+  // v3.7: 정문 진입 차도(병렬 아스팔트 진입로) + 차량/보행 광장 회랑 — PRNG 순서를 바꾸지 않기 위해
+  //      lsExcluded(ex) 에는 넣지 않고, 배치 후 lsClearOfObservatory 에서 침범 교목만 재배치한다.
+  const grd = yb.gateRoad;
+  const gateRoadClear = {
+    half: grd.halfTotal,
+    pts: grd.pts.map((p) => ({ x: p.x, z: p.z })),
+    rects: [grd.forecourt, grd.walkPlaza.main, grd.walkPlaza.link],
+  };
   for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
   // 전망대 하강로(경사로·계단) · 원형 수조 여유 — 교목 배치 후 재배치 검사(lsClearOfObservatory) 전용.
@@ -90,7 +98,7 @@ function lsExclusions(L) {
     stair: [ob.stair.top.slice(), ob.stair.foot.slice()],
     basins: L.circularBasins.basins.map((b) => ({ x: b.center[0], z: b.center[1], r: b.radius })),
   };
-  return { rects, circles, obsClear };
+  return { rects, circles, obsClear, gateRoadClear };
 }
 
 // ── 전망대 경사로·계단·원형 수조 여유 ────────────────────────────────────────
@@ -112,7 +120,16 @@ function lsObsClearance(ex, x, z) {
   dStair -= oc.stairHalf;
   let dBasin = Infinity;
   for (const b of oc.basins) { const d = Math.hypot(x - b.x, z - b.z) - b.r; if (d < dBasin) dBasin = d; }
-  return { dRamp, dStair, dBasin };
+  // v3.7: 정문 진입 차도(+연석)와 차량·보행 광장까지의 여유 (원 안이면 0)
+  const gc = ex.gateRoadClear;
+  let dRoad = Infinity;
+  for (const p of gc.pts) { const d = Math.hypot(x - p.x, z - p.z) - gc.half; if (d < dRoad) dRoad = d; }
+  for (const rc of gc.rects) {
+    const dx = Math.max(rc.x0 - x, 0, x - rc.x1), dz = Math.max(rc.z0 - z, 0, z - rc.z1);
+    const d = Math.hypot(dx, dz);
+    if (d < dRoad) dRoad = d;
+  }
+  return { dRamp, dStair, dBasin, dRoad };
 }
 
 function lsCanopyReach(t) { return t.crownR * (t.type === 'pine' ? 1.1 : 1.45); }
@@ -125,7 +142,7 @@ function lsClearOfObservatory(trees, ex, shrubs, rocks) {
     if (lsExcluded(ex, x, z)) return null;
     const reach = lsCanopyReach(t);
     const c = lsObsClearance(ex, x, z);
-    const margin = Math.min(c.dRamp, c.dStair, c.dBasin) - (reach + 2.5); // 재배치 위치는 수관 도달 + 2.5 m 여유 (기존 위반 판정 1.0/0.5 m 보다 훨씬 바깥)
+    const margin = Math.min(c.dRamp, c.dStair, c.dBasin, c.dRoad) - (reach + 2.5); // 재배치 위치는 수관 도달 + 2.5 m 여유 (기존 위반 판정 1.0/0.5 m 보다 훨씬 바깥)
     if (margin < 0) return null;
     let dTree = Infinity;
     for (const o of trees) { if (o === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < dTree) dTree = d; }
@@ -137,7 +154,7 @@ function lsClearOfObservatory(trees, ex, shrubs, rocks) {
   for (const t of trees) {
     const reach = lsCanopyReach(t);
     const c = lsObsClearance(ex, t.x, t.z);
-    if (c.dRamp >= reach + 1.0 && c.dStair >= reach + 1.0 && c.dBasin >= reach + 0.5) continue;
+    if (c.dRamp >= reach + 1.0 && c.dStair >= reach + 1.0 && c.dBasin >= reach + 0.5 && c.dRoad >= reach + 1.0) continue;
     // 원위치에서 가장 가까운 반지름(0.5 m 간격·36방위, 최대 24 m)부터 — 같은 반지름에서는 여유(margin)가 가장 큰 자리
     let best = null;
     for (let r = 3.0; r <= 24.0 + 1e-9 && !best; r += 0.5) {

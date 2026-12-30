@@ -281,13 +281,20 @@ for (let i=0;i<BL.circularBasins.basins.length;i++) for (let j=i+1;j<BL.circular
 function invUV(frame, p) { const dx = p[0] - frame.center[0], dz = p[1] - frame.center[1]; return [dx * frame.cos - dz * frame.sin, dx * frame.sin + dz * frame.cos]; }
 function obbClear(p, frame, hw, hl) { const uv = invUV(frame, p); return Math.max(Math.abs(uv[0]) - hw, Math.abs(uv[1]) - hl); }
 const gr = YB.gateRamp;
+const grd = YB.gateRoad;
 const gateFootPts = [];
 const gateHalf = gr.width / 2 + 0.15;
-for (let i = 0; i < gr.pts.length; i++) {
-  const a = gr.pts[Math.max(0, i - 1)], b = gr.pts[Math.min(gr.pts.length - 1, i + 1)];
-  const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-  const nx = -dz / l, nz = dx / l;
-  for (const off of [-gateHalf, 0, gateHalf]) gateFootPts.push([gr.pts[i].x + nx * off, gr.pts[i].z + nz * off]);
+for (const gl of [{ pts: gr.pts, half: gr.width / 2 + 0.15 }, { pts: grd.pts, half: grd.halfTotal + 0.15 }]) {
+  for (let i = 0; i < gl.pts.length; i++) {
+    const a = gl.pts[i > 0 ? i - 1 : 0], b = gl.pts[Math.min(gl.pts.length - 1, i + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+    const nx = -dz / l, nz = dx / l;
+    for (const off of [-gl.half, 0, gl.half]) gateFootPts.push([gl.pts[i].x + nx * off, gl.pts[i].z + nz * off]);
+  }
+}
+// v3.7: 차량 광장·보행 정문 광장 네 모서리도 검사 대상에 포함
+for (const rc of [grd.forecourt, grd.walkPlaza.main, grd.walkPlaza.link]) {
+  gateFootPts.push([rc.x0, rc.z0], [rc.x1, rc.z0], [rc.x1, rc.z1], [rc.x0, rc.z1]);
 }
 const gateObstacles = [
   ['greenhouse_0', BL.waterPurification.greenhouses[0].frame, BL.waterPurification.greenhouses[0].size[0] / 2, BL.waterPurification.greenhouses[0].size[1] / 2],
@@ -295,7 +302,7 @@ const gateObstacles = [
   ['waterPurification', BL.waterPurification.frame, BL.waterPurification.size[0] / 2, BL.waterPurification.size[1] / 2],
   ['managementOffice', BL.managementOffice.frame, BL.managementOffice.size[0] / 2, BL.managementOffice.size[1] / 2],
 ];
-const gateRampClear = { samples: gateFootPts.length, halfWidth: gateHalf, obstacles: {} };
+const gateRampClear = { samples: gateFootPts.length, halfWidth: gateHalf, roadHalf: grd.halfTotal + 0.15, obstacles: {} };
 for (const [name, fr, hw, hl] of gateObstacles) {
   let minC = 1e9, hits = 0;
   for (const p of gateFootPts) { const c = obbClear(p, fr, hw, hl); if (c < minC) minC = c; if (c <= 0) hits++; }
@@ -489,10 +496,10 @@ JSON.stringify(out);
     GRC = D['gateRampClear']
     go = GRC['obstacles']
     gate_overlap = {k: v for k, v in go.items() if v['hits'] > 0}
-    chk('B6', '정문 진입 경사로 ↔ 유리 온실 2동 · 수질정화원 OBB 겹침 0건 (경사로 폴리라인 × 상판 폭·난간 여유 샘플)',
+    chk('B6', '정문 진입 인도·차도(+광장) ↔ 유리 온실 2동 · 수질정화원 OBB 겹침 0건 (인도·차도 폴리라인 × 상판 폭·연석 여유 + 광장 모서리 샘플)',
         len(gate_overlap) == 0 and go['greenhouse_0']['minClearance'] > 0 and go['greenhouse_1']['minClearance'] > 0
-        and go['waterPurification']['minClearance'] > 0,
-        f"{GRC['samples']} 샘플(반폭 {GRC['halfWidth']:.2f} m) · 최소 이격 온실0 {go['greenhouse_0']['minClearance']:.2f} m · 온실1 {go['greenhouse_1']['minClearance']:.2f} m"
+        and go['waterPurification']['minClearance'] > 0 and go['managementOffice']['minClearance'] > 0,
+        f"{GRC['samples']} 샘플(인도 반폭 {GRC['halfWidth']:.2f} m · 차도 반폭 {GRC['roadHalf']:.2f} m) · 최소 이격 온실0 {go['greenhouse_0']['minClearance']:.2f} m · 온실1 {go['greenhouse_1']['minClearance']:.2f} m"
         f" · 수질정화원 {go['waterPurification']['minClearance']:.2f} m · 관리사무소 {go['managementOffice']['minClearance']:.2f} m"
         + (f" · OVERLAP {gate_overlap}" if gate_overlap else ''))
     GPB = BS['greenPillars']

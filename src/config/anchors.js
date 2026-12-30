@@ -85,6 +85,16 @@ export const ANCHORS = Object.freeze({
     "innerEdgeLat": -7.3,
     "northLandingField": 10.0,
     "gateRamp": { "deck": "W", "station": -35.06, "lat": 10.9, "width": 3.0, "landing": [182.0, 122.0], "leave": 10.0, "approach": [15.5, 10.0] },
+    "gateRoad": {
+      "width": 4.0, "curb": 0.22, "curbH": 0.16, "slabT": 0.45,
+      "startStation": -31.6, "startLat": 8.1, "flatLat": 10.4,
+      "h1Deg": 194.0, "k1": 15.0, "h2Deg": 220.0, "k2": 19.0,
+      "landing": [179.64, 125.95],
+      "forecourt": { "x0": 168.2, "x1": 182.4, "z0": 122.9, "z1": 131.2 },
+      "plaza": { "main": { "x0": 174.0, "x1": 183.0, "z0": 119.3, "z1": 122.9 }, "link": { "x0": 167.5, "x1": 174.0, "z0": 121.6, "z1": 123.4 } },
+      "sign": { "x": 177.6, "z": 122.75, "rotY": 0.0, "title": "선유도공원", "sub": "Seonyudo Park · 정문" },
+      "bollards": [[169.8, 123.55], [171.8, 123.55], [173.8, 123.55], [175.8, 123.55]]
+    },
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
     "checkpointPlate": { "thickness": 0.25 },
     "cpLinkUV": [[4.2, 6.6], [11.8, 6.6], [17.2, 6.35], [22.4, 6.8], [28.2, 7.6]],
