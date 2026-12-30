@@ -276,11 +276,18 @@ export function buildAdaptiveGround(def, opts) {
     positions[i * 3] = vx[i];
     positions[i * 3 + 1] = vy[i];
     positions[i * 3 + 2] = vz[i];
-    const cz = cZone[vi[i]], cc = cClay[vi[i]];
+    // 양화대교 교차부 성토 둔덕(선유도 profile)은 밴드 컬러·텍스처를 식생 사면(1)으로 표시 —
+    // 초본 평탄면과 구분되는 경사 띠가 탑다운에서도 뚜렷하다 (삼각망 세분화 기준 vi 는 그대로).
+    let vb = vi[i];
+    if (profile === 'island') {
+      const baseH = getHeightFromField(profile, vf[i]);
+      if (vy[i] - baseH > 0.5) vb = 1;
+    }
+    const cz = cZone[vb], cc = cClay[vb];
     colZone[i * 3] = cz.r; colZone[i * 3 + 1] = cz.g; colZone[i * 3 + 2] = cz.b;
     colClay[i * 3] = cc.r; colClay[i * 3 + 1] = cc.g; colClay[i * 3 + 2] = cc.b;
     uvArr[i * 2] = vx[i] / 6.0; uvArr[i * 2 + 1] = vz[i] / 6.0;
-    aTexArr[i] = texMap[vi[i]] == null ? 2 : texMap[vi[i]];
+    aTexArr[i] = texMap[vb] == null ? 2 : texMap[vb];
   }
 
   const geometry = new THREE.BufferGeometry();
