@@ -386,11 +386,11 @@ export function buildYanghwaBridge(matLib) {
       const pA = sList.map((s) => deck.at(s, pk.latIn));
       const pB = sList.map((s) => deck.at(s, pk.edge(s)));
       g.add(stripMesh(pA, pB, deckY + tSurf + 0.018, deckY + tSurf + 0.018, M.asphalt, `yanghwa-pocket-${pk.id}`));
-      // v3.8: 포켓 경계 이중 흰 실선 (19721/19719 로드뷰 — 이중 실선으로 분리되는 +1차선 포켓)
-      for (const off of [-0.18, 0.18]) {
+      // v3.8: 포켓 경계 이중 흰 실선 (19721/19719 로드뷰 — 이중 실선으로 분리되는 +1차선 포켓 · 포켓 가장자리 안쪽 2본)
+      for (const off of [-0.36, -0.13]) {
         const lA = sList.map((s) => deck.at(s, pk.edge(s) + off - 0.065));
         const lB = sList.map((s) => deck.at(s, pk.edge(s) + off + 0.065));
-        g.add(stripMesh(lA, lB, deckY + tSurf + 0.05, deckY + tSurf + 0.05, M.paintWhite, `yanghwa-pocket-line-${pk.id}-${off < 0 ? 'a' : 'b'}`));
+        g.add(stripMesh(lA, lB, deckY + tSurf + 0.05, deckY + tSurf + 0.05, M.paintWhite, `yanghwa-pocket-line-${pk.id}-${off < -0.2 ? 'a' : 'b'}`));
       }
     }
 
