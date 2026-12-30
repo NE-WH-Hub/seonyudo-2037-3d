@@ -586,7 +586,7 @@ export function buildYanghwaBridge(matLib) {
       sg.name = 'gate-front-sign-wall';
       sg.position.set(SW.center[0], yW, SW.center[1]);
       sg.rotation.y = SW.yaw;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(SW.width, SW.height, SW.thickness), M.concretePale);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(SW.width, SW.height, SW.thickness), M.concrete);
       body.position.set(0, SW.height / 2, 0);
       body.name = 'gate-sign-wall-body';
       sg.add(body);
@@ -610,7 +610,7 @@ export function buildYanghwaBridge(matLib) {
       grp.name = 'gate-front-bus-stop';
       grp.position.set(BP.center[0], yW, BP.center[1]);
       grp.rotation.y = BP.yaw;
-      const poleMat = M.steelDark;
+      const poleMat = M.steelGrey;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 3.05, 12), poleMat);
       pole.position.set(0, 1.525, 0); pole.name = 'bus-stop-pole';
       grp.add(pole);
@@ -633,7 +633,7 @@ export function buildYanghwaBridge(matLib) {
       grp.position.set(BN.center[0], yW, BN.center[1]);
       grp.rotation.y = BN.yaw;
       const wood = M.benchWood || M.wood;
-      const steel = M.steelDark;
+      const steel = M.steelGrey;
       const L2 = BN.length;
       // 좌판 3슬랫 · 등받이 2슬랫 (로컬 +x = 도로 진행(+s), −z = 도로 쪽)
       for (const dz of [-0.14, 0.0, 0.14]) {
@@ -660,7 +660,7 @@ export function buildYanghwaBridge(matLib) {
       grp.name = 'gate-front-info-board';
       grp.position.set(IB.center[0], yW, IB.center[1]);
       grp.rotation.y = IB.yaw;
-      const postMat = M.steelDark;
+      const postMat = M.steelGrey;
       for (const u of [-IB.width / 2 + 0.08, IB.width / 2 - 0.08]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.06), postMat);
         post.position.set(u, 1.075, 0.0); post.name = 'info-board-post'; grp.add(post);
@@ -720,7 +720,7 @@ export function buildYanghwaBridge(matLib) {
         cyl.addColumn(b.x, b.z, b.groundY - 0.05, b.topY, 0.068);
         band.addColumn(b.x, b.z, b.topY - 0.20, b.topY - 0.06, 0.074);
       }
-      const cm = cyl.build('gate-path-steel-bollards', M.steelDark);
+      const cm = cyl.build('gate-path-steel-bollards', M.steelGrey);
       if (cm) gatePathGrp.add(cm);
       const bdm = band.build('gate-path-steel-bollard-bands', M.whiteSteel);
       if (bdm) gatePathGrp.add(bdm);
