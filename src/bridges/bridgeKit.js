@@ -6,12 +6,28 @@ import * as THREE from 'three';
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const UNIT_CYL = new THREE.CylinderGeometry(1, 1, 1, 12);
+// 공용 단위 지오메트리 — 편집 리빌드 시 dispose 하면 안 됨(다른 그룹이 계속 사용)
+UNIT_BOX.userData.shared = true;
+UNIT_CYL.userData.shared = true;
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _dir = new THREE.Vector3();
+
+// ── 편집 리빌드용 해제 — 그룹이 소유한 지오메트리만 dispose (공용 단위 지오·공유 재질은 유지) ──
+// · InstancedMesh.dispose() 로 인스턴스 버퍼 해제 · 매번 새로 만든 ribbon BufferGeometry 만 dispose
+export function disposeBridgeGroup(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (typeof o.dispose === 'function' && o.isInstancedMesh) o.dispose();
+    const g = o.geometry;
+    if (g && !(g.userData && g.userData.shared)) g.dispose();
+  });
+  if (typeof root.clear === 'function') root.clear();
+}
 
 export function yawForDir(dir) {
   return Math.atan2(-dir[1], dir[0]);

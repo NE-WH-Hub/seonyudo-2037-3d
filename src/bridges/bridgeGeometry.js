@@ -14,6 +14,8 @@ import {
 
 const DEG = Math.PI / 180;
 const EPS = 1e-6;
+// 편집 오버라이드 값 정규화 (숫자가 아니면 기본값)
+const numOr = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 // ── 2D vector helpers ────────────────────────────────────────────────────────
 export const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -147,7 +149,7 @@ export function bezierAtArc(b, u) {
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. 선유교 — 원호 아치 R127.5 · L120 · f15 + 평면 교차각 7° + 남측 접근·램프·북측 목재 접속교
 // ═════════════════════════════════════════════════════════════════════════════
-export function buildSeonyugyoLayout() {
+export function buildSeonyugyoLayout(ov = null) {
   const SG = ANCHORS.seonyugyo;
   const OB = ANCHORS.observatory;
   const south = SG.south.slice();
@@ -182,7 +184,19 @@ export function buildSeonyugyoLayout() {
   const archDeckHalf = Math.sqrt(R * R - Math.pow(R - (crestEL - approachEL), 2));
 
   const springSouth = vAdd(C, vScale(ur, -halfSpan));
-  const springNorth = vAdd(C, vScale(ur, halfSpan));
+  const springNorthBase = vAdd(C, vScale(ur, halfSpan));
+  // ── 편집 오버라이드: 아치 북 스프링 (미지정·0 이면 기존 계산과 100% 동일) ──
+  //    dx·dz: 북 스프링(기초·아치 북단) 평면 이동, dy: 높이(EL) 오프셋, yawDeg: 북단 회전
+  const NSOV = ov && ov.northSpring ? ov.northSpring : null;
+  const nsDx = NSOV ? numOr(NSOV.dx, 0) : 0;
+  const nsDz = NSOV ? numOr(NSOV.dz, 0) : 0;
+  const nsDy = NSOV ? numOr(NSOV.dy, 0) : 0;
+  const nsYawDeg = NSOV ? numOr(NSOV.yawDeg, 0) : 0;
+  const nsActive = Math.abs(nsDx) > 1e-9 || Math.abs(nsDz) > 1e-9 || Math.abs(nsDy) > 1e-9 || Math.abs(nsYawDeg) > 1e-9;
+  const springBaseELNorth = nsActive ? springBaseEL + nsDy : springBaseEL;
+  const springBaseYNorth = nsActive ? yFromEL(springBaseELNorth) : springBaseY;
+  const springNorth = nsActive ? [springNorthBase[0] + nsDx, springNorthBase[1] + nsDz] : springNorthBase;
+  const urNorth = nsActive && nsYawDeg !== 0 ? vRotate(ur, nsYawDeg * DEG) : ur;
   const archEndSouth = vAdd(C, vScale(ur, -archDeckHalf));
   const archEndNorth = vAdd(C, vScale(ur, archDeckHalf));
 
@@ -234,18 +248,18 @@ export function buildSeonyugyoLayout() {
   // ── 스프링라인 콘크리트 기초 2기 (남: 지반 B 내부 / 북: 지반 A 내부)
   const foundationSize = { along: 4.4, across: 3.8, topCap: 0.45 };
   const foundations = [
-    { id: 'springSouth', label: '선유교 남측 스프링 기초', center: springSouth, dir: ur },
-    { id: 'springNorth', label: '선유교 북측 스프링 기초', center: springNorth, dir: ur },
+    { id: 'springSouth', label: '선유교 남측 스프링 기초', center: springSouth, dir: ur, topYBase: springBaseY },
+    { id: 'springNorth', label: '선유교 북측 스프링 기초', center: springNorth, dir: urNorth, topYBase: springBaseYNorth },
   ].map((f) => {
     const s = sampleSupport(f.center[0], f.center[1]);
     const corners = boxCorners(f.center, f.dir, foundationSize.along / 2, foundationSize.across / 2);
     const cornerZones = corners.map((c) => getZoneAt(c[0], c[1]));
     const groundY = s.groundY;
     const baseY = groundY - 1.5;                 // 지반 내부 매립 (≥ 0.5 m 이상)
-    const capTopY = springBaseY + foundationSize.topCap;
+    const capTopY = f.topYBase + foundationSize.topCap;
     return {
       id: f.id, label: f.label, center: f.center, dir: f.dir,
-      topY: springBaseY, capTopY, baseY, groundY,
+      topY: f.topYBase, capTopY, baseY, groundY,
       zone: s.zone, inRiver: s.inRiver,
       inPark: s.zone === 'B_yanghwa_park',
       inIsland: s.zone === 'A_seonyudo',
@@ -317,18 +331,41 @@ export function buildSeonyugyoLayout() {
     addPier('northTimberBridge', p[0], p[1], y - 0.5, i);
   });
 
+  // 북 스프링 오버라이드 워프: s > archDeckHalf 구간만 북 스프링(이동·높이·회전)으로 부드럽게 휘어
+  // 남측·보행 구간 |s| ≤ archDeckHalf 은 고정 → 북측 접속 목재교 연결점 archEndNorth 도 고정.
+  // 미오버라이드(nsActive=false)면 기존 식 그대로 반환한다.
+  const archPoint = (s) => {
+    const bx = C[0] + s * ur[0], bz = C[1] + s * ur[1];
+    if (!nsActive || s <= archDeckHalf) {
+      return { x: bx, z: bz, EL: archEL(s), y: archY(s) };
+    }
+    let w = (s - archDeckHalf) / (halfSpan - archDeckHalf);
+    w = Math.max(0, Math.min(1, w));
+    w = w * w * (3 - 2 * w);
+    const q = [bx - springNorthBase[0], bz - springNorthBase[1]];
+    const qr = nsYawDeg !== 0 ? vRotate(q, nsYawDeg * DEG * w) : q;
+    const EL = archEL(s) + nsDy * w;
+    return {
+      x: springNorthBase[0] + qr[0] + nsDx * w,
+      z: springNorthBase[1] + qr[1] + nsDz * w,
+      EL, y: yFromEL(EL),
+    };
+  };
+
   // 아치 거더 샘플 (s ∈ [−60, +60])
   const archSamples = [];
-  const NS = 60;
-  for (let i = 0; i <= NS; i++) {
-    const s = -halfSpan + (2 * halfSpan * i) / NS;
-    archSamples.push({ s, x: C[0] + s * ur[0], z: C[1] + s * ur[1], EL: archEL(s), y: archY(s) });
+  const ARCH_N = 60;
+  for (let i = 0; i <= ARCH_N; i++) {
+    const s = -halfSpan + (2 * halfSpan * i) / ARCH_N;
+    const a = archPoint(s);
+    archSamples.push({ s, x: a.x, z: a.z, EL: a.EL, y: a.y });
   }
   const archWalkSamples = [];
   const NW = 40;
   for (let i = 0; i <= NW; i++) {
     const s = -archDeckHalf + (2 * archDeckHalf * i) / NW;
-    archWalkSamples.push({ s, x: C[0] + s * ur[0], z: C[1] + s * ur[1], EL: archEL(s), y: archY(s) });
+    const a = archPoint(s);
+    archWalkSamples.push({ s, x: a.x, z: a.z, EL: a.EL, y: a.y });
   }
 
   return {
@@ -345,8 +382,10 @@ export function buildSeonyugyoLayout() {
       archDeckHalfSpan: archDeckHalf,
       archWalkLength: 2 * archDeckHalf,
       deckWidth: SG.deckWidth, deckHeight: SG.deckHeight, walkWidth: SG.walkWidth,
-      springSouth, springNorth, archEndSouth, archEndNorth,
+      springSouth, springNorth, springNorthBase, springBaseELNorth, springBaseYNorth,
+      archEndSouth, archEndNorth,
     },
+    overrides: ov || null,
     arcStartEL, archDeckHalf,
     archEL, archY, // 검증 스크립트가 직접 호출
     cityRamp, existingBridge, southApproach, northBridge,
@@ -357,7 +396,7 @@ export function buildSeonyugyoLayout() {
 // ═════════════════════════════════════════════════════════════════════════════
 // 2. 선유도 전망대 (111.30 × 14.0 m) + 하강로 2개 (무장애 경사로 · 목재 계단)
 // ═════════════════════════════════════════════════════════════════════════════
-export function buildObservatoryLayout() {
+export function buildObservatoryLayout(ov = null) {
   const OB = ANCHORS.observatory;
   const YB = ANCHORS.yanghwaBridge;
   const C = OB.center.slice();
@@ -396,22 +435,37 @@ export function buildObservatoryLayout() {
     }
   }
 
+  // ── 편집 오버라이드 (미지정·기본값이면 아래 계산은 기존과 100% 동일) ──
+  const OVS = ov && ov.stair ? ov.stair : null;
+  const OVR = ov && ov.ramp ? ov.ramp : null;
+
   // ── 하강로 1: 무장애 경사로 (동측 정중앙 → 남동 방향 S-곡선 → 공원 상부)
-  const p0 = uv(OB.rampStartUV[0], OB.rampStartUV[1]);
+  const rampU = OVR ? numOr(OVR.u, OB.rampStartUV[0]) : OB.rampStartUV[0];
+  const p0 = uv(rampU, OB.rampStartUV[1]);
   const outN = crossDir;                                 // 동측 가장자리 바깥 법선
-  const p1 = vAdd(p0, vScale(outN, 9.0));
-  const p3 = [-171.0, -80.0];
+  const p1Base = vAdd(p0, vScale(outN, 9.0));
+  const p3Base = [-171.0, -80.0];
   const dSE = vNorm([1, 1]);
-  const p2 = vSub(p3, vScale(dSE, 10.0));
+  const rampEndDx = OVR ? numOr(OVR.endDx, 0) : 0;
+  const rampEndDz = OVR ? numOr(OVR.endDz, 0) : 0;
+  const rampMidDx = OVR ? numOr(OVR.midDx, 0) : 0;
+  const rampMidDz = OVR ? numOr(OVR.midDz, 0) : 0;
+  const p3 = (rampEndDx !== 0 || rampEndDz !== 0) ? [p3Base[0] + rampEndDx, p3Base[1] + rampEndDz] : p3Base;
+  const p2Base = vSub(p3, vScale(dSE, 10.0));
+  // 중간 곡선 제어점: p1·p2 두 핸들을 같은 (midDx, midDz) 만큼 이동 → 곡선 중앙부가 그 방향으로 휜다
+  const p1 = (rampMidDx !== 0 || rampMidDz !== 0) ? [p1Base[0] + rampMidDx, p1Base[1] + rampMidDz] : p1Base;
+  const p2 = (rampMidDx !== 0 || rampMidDz !== 0) ? [p2Base[0] + rampMidDx, p2Base[1] + rampMidDz] : p2Base;
   const rampBez = cubicBezier(p0, p1, p2, p3, 64);
   const rampLen = rampBez.length;
   const rampDrop = deckY - plateauY;
   const rampGrade = rampDrop / rampLen;
-  const rampWidth = 3.0;
+  const rampWidth = OVR ? numOr(OVR.width, 3.0) : 3.0;
+  const rampDy = OVR ? numOr(OVR.dy, 0) : 0;
+  const rampStartY = rampDy !== 0 ? deckY + rampDy : deckY;
   const rampPts = rampBez.pts.map((p, i) => {
     const u = i / (rampBez.pts.length - 1);
     const sArc = rampBez.cum[i] / rampLen;
-    return { u, x: p[0], z: p[1], y: deckY - rampDrop * sArc, s: rampBez.cum[i] };
+    return { u, x: p[0], z: p[1], y: rampStartY - rampDrop * sArc, s: rampBez.cum[i] };
   });
   const rampEnd = rampPts[rampPts.length - 1];
   const rampEndGroundY = getGroundHeight(rampEnd.x, rampEnd.z);
@@ -422,15 +476,15 @@ export function buildObservatoryLayout() {
     const s = sampleSupport(q.p[0], q.p[1]);
     rampColumns.push({
       id: `rampCol_${i}`, owner: 'ramp', x: q.p[0], z: q.p[1],
-      topY: deckY - rampDrop * u - 0.35, baseY: s.baseY, groundY: s.groundY,
+      topY: rampStartY - rampDrop * u - 0.35, baseY: s.baseY, groundY: s.groundY,
       zone: s.zone, inRiver: s.inRiver, embedded: s.embedded,
-      height: deckY - rampDrop * u - 0.35 - s.baseY,
+      height: rampStartY - rampDrop * u - 0.35 - s.baseY,
     });
   });
   const ramp = {
     id: 'descentRamp', kind: 'accessible-ramp',
     bezier: { p0, p1, p2, p3 }, pts: rampPts, width: rampWidth,
-    start: p0, end: [rampEnd.x, rampEnd.z], startY: deckY, endY: rampEnd.y,
+    start: p0, end: [rampEnd.x, rampEnd.z], startY: rampStartY, endY: rampEnd.y,
     endGroundY: rampEndGroundY, length: rampLen, drop: rampDrop,
     averageGrade: rampGrade, maxGrade: rampGrade, // 호장 선형 배분 → 최대 = 평균
     columns: rampColumns,
@@ -438,30 +492,37 @@ export function buildObservatoryLayout() {
   };
 
   // ── 하강로 2: 넓은 목재 계단 (경사로 바로 옆 동측 가장자리에서 직선 하강)
-  const stairUV = OB.stairTopUV || [-8.0, W / 2];
+  const stairUVBase = OB.stairTopUV || [-8.0, W / 2];
+  const stairU = OVS ? numOr(OVS.u, stairUVBase[0]) : stairUVBase[0];
+  const stairUV = [stairU, stairUVBase[1]];
   const stairTop = uv(stairUV[0], stairUV[1]);
-  const stairDir = dSE;
-  const stairW = OB.stairWidth || 5.2;
-  const stairN = OB.stairSteps || 20;
-  const totalDrop = deckY - plateauY;                // 3.20
-  const riser = totalDrop / stairN;                  // 0.16
-  const tread = 0.32;
+  const stairYawDeg = OVS ? numOr(OVS.yawDeg, 0) : 0;
+  const stairDir = stairYawDeg !== 0 ? vRotate(dSE, stairYawDeg * DEG) : dSE;
+  const stairW = OVS ? numOr(OVS.width, OB.stairWidth || 5.2) : (OB.stairWidth || 5.2);
+  const stairN = OVS ? Math.max(1, Math.round(numOr(OVS.steps, OB.stairSteps || 20))) : (OB.stairSteps || 20);
+  const stairDy = OVS ? numOr(OVS.dy, 0) : 0;
+  const stairTopY = stairDy !== 0 ? deckY + stairDy : deckY;
+  const stairBottomY = stairDy !== 0 ? plateauY + stairDy : plateauY;
+  const totalDrop = stairTopY - stairBottomY;        // 기본 3.20
+  const riser = totalDrop / stairN;                  // 기본 0.16
+  const stairRunOverride = OVS ? numOr(OVS.run, stairN * 0.32) : stairN * 0.32;
+  const stairRun = stairRunOverride;                 // 기본 6.40
+  const tread = stairRun / stairN;                   // 기본 0.32
   const topLanding = 1.5;
   const bottomLanding = 1.6;
-  const stairRun = stairN * tread;                   // 6.40
-  const stairTotal = topLanding + stairRun + bottomLanding; // 9.50
-  const stepTopY = (k) => deckY - riser * (k + 1);
+  const stairTotal = topLanding + stairRun + bottomLanding; // 기본 9.50
+  const stepTopY = (k) => stairTopY - riser * (k + 1);
   const stairFoot = vAdd(stairTop, vScale(stairDir, stairTotal));
   const stairFootGroundY = getGroundHeight(stairFoot[0], stairFoot[1]);
   const stair = {
     id: 'descentStair', kind: 'timber-stair',
     top: stairTop, foot: stairFoot, dir: stairDir, width: stairW,
-    topY: deckY, bottomY: plateauY, bottomGroundY: stairFootGroundY,
+    topY: stairTopY, bottomY: stairBottomY, bottomGroundY: stairFootGroundY,
     steps: stairN, riser, tread, topLanding, bottomLanding, run: stairRun, totalRun: stairTotal,
     stepTopY, // 함수 (검증용)
     // 계단 지지대: 상단·중간·하단 (양쪽)
     columns: [1.2, topLanding + stairRun * 0.5, stairTotal - 1.0].flatMap((dAlong, i) => {
-      const yTop = deckY - Math.min(totalDrop, Math.max(0, (dAlong - topLanding) / stairRun) * totalDrop) - 0.35;
+      const yTop = stairTopY - Math.min(totalDrop, Math.max(0, (dAlong - topLanding) / stairRun) * totalDrop) - 0.35;
       return [-1, 1].map((side) => {
         const c = vAdd(vAdd(stairTop, vScale(stairDir, dAlong)), vScale(vRight(stairDir), side * (stairW / 2 - 0.35)));
         const s = sampleSupport(c[0], c[1]);
@@ -493,8 +554,8 @@ export function buildObservatoryLayout() {
   // 라일링 개구부(데크 가장자리에서 열리는 구간): 동측 경사로 시작 · 동측 계단 상단 · 남서 접합면
   const gaps = {
     east: [
-      { u0: OB.rampStartUV[0] - rampWidth / 2 - 0.05, u1: OB.rampStartUV[0] + rampWidth / 2 + 0.05, kind: 'ramp' },
-      { u0: stairUV[0] - stairW / 2, u1: stairUV[0] + stairW / 2, kind: 'stair' },
+      { u0: rampU - rampWidth / 2 - 0.05, u1: rampU + rampWidth / 2 + 0.05, kind: 'ramp' },
+      { u0: stairU - stairW / 2, u1: stairU + stairW / 2, kind: 'stair' },
     ],
     south: [{ v0: connection.uv[1] - 2.3, v1: connection.uv[1] + 2.3, kind: 'timberBridge' }],
   };
@@ -506,6 +567,7 @@ export function buildObservatoryLayout() {
       slopeDir, crossDir,
       corners, edgeMidE, edgeMidW, connection,
     },
+    overrides: ov || null,
     uv, corners, edgeMidE, edgeMidW,
     ramp, stair, columns, gaps, connection,
     allColumns,

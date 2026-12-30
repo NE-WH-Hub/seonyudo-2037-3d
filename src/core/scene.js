@@ -18,9 +18,11 @@ import { buildNorthBank } from '../terrain/northBank.js';
 import { buildRiver } from '../terrain/river.js';
 import { createContours, createMarkers, updateLabelScale } from './guides.js';
 import { createHud } from '../ui/hud.js';
+import { createEditorPanel } from '../ui/editorPanel.js';
 import { buildSeonyugyo } from '../bridges/seonyugyo.js';
 import { buildSeonyuDeck } from '../bridges/seonyuDeck.js';
 import { buildYanghwaBridge } from '../bridges/yanghwaBridge.js';
+import { disposeBridgeGroup } from '../bridges/bridgeKit.js';
 import { buildBridgeSummary } from '../bridges/bridgeGeometry.js';
 import { loadStage3Assets } from '../assets/assetLoader.js';
 import { createStage3Materials } from '../materials/pbrLibrary.js';
@@ -141,6 +143,9 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   const bridges = new THREE.Group();
   bridges.name = 'bridges-stage2';
   scene.add(bridges);
+  // 편집 모드(🛠️ 편집)로 재빌드할 대상 그룹 참조 — initStage3 / rebuildBridge 가 갱신한다
+  const bridgeRefs = { seonyugyo: null, observatory: null };
+  let editor = null;
 
   // ── 3단계 상태 ────────────────────────────────────────────────────────────
   const stage3 = {
@@ -164,9 +169,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       for (const m of groundMeshes) { m.material = terrainMat; }
       applyColorMode();
 
-      // 2단계 교량·전망대 → CC0 PBR 재질 업그레이드 마운트
-      bridges.add(buildSeonyugyo(matLib), buildSeonyuDeck(matLib), buildYanghwaBridge(matLib));
+      // 2단계 교량·전망대 → CC0 PBR 재질 업그레이드 마운트 (편집 오버라이드가 있으면 그 파라미터로 첫 빌드)
+      const ov0 = editor ? editor.getOverrides() : null;
+      bridgeRefs.seonyugyo = buildSeonyugyo(matLib, ov0);
+      bridgeRefs.observatory = buildSeonyuDeck(matLib, ov0);
+      bridges.add(bridgeRefs.seonyugyo, bridgeRefs.observatory, buildYanghwaBridge(matLib));
       window.__SY_BRIDGES = buildBridgeSummary();
+      if (editor) editor.refresh();
 
       // 3단계 건물·정원 + 조경·식생
       const L = buildBuildingsLayout();
@@ -278,6 +287,44 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     hud && hud.setToggleState(state);
   }
 
+  // ── 편집(🛠️ 편집) 카메라 이동·재빌드 훅 ────────────────────────────────────
+  function flyToView(view) {
+    if (!view || !view.position || !view.target) return false;
+    const toPos = new THREE.Vector3().fromArray(view.position);
+    const toTarget = new THREE.Vector3().fromArray(view.target);
+    const toFov = Number.isFinite(view.fov) ? view.fov : 40;
+    activePreset = null;
+    if (hud) hud.setActivePreset(null);
+    camTween = {
+      t0: performance.now(), dur: view.dur || 650,
+      fromPos: camera.position.clone(), toPos,
+      fromTarget: controls.target.clone(), toTarget,
+      fromFov: camera.fov, toFov,
+    };
+    controls.enabled = false;
+    return true;
+  }
+  function rebuildBridge(kind) {
+    if (!stage3.matLib) return null;
+    const ov = editor ? editor.getOverrides() : null;
+    let next = null;
+    if (kind === 'seonyugyo') {
+      next = buildSeonyugyo(stage3.matLib, ov);
+      const old = bridgeRefs.seonyugyo;
+      if (old) { bridges.remove(old); disposeBridgeGroup(old); }
+      bridgeRefs.seonyugyo = next;
+      bridges.add(next);
+    } else if (kind === 'observatory') {
+      next = buildSeonyuDeck(stage3.matLib, ov);
+      const old = bridgeRefs.observatory;
+      if (old) { bridges.remove(old); disposeBridgeGroup(old); }
+      bridgeRefs.observatory = next;
+      bridges.add(next);
+    }
+    window.__SY_BRIDGES = buildBridgeSummary();
+    return next ? next.userData.layout : null;
+  }
+
   const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
   function describePoint(x, z) {
     const zone = getZoneAt(x, z);
@@ -310,10 +357,25 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     onPreset: (id) => setPreset(id, false),
     onToggle: (id) => toggle(id),
     onHoverChange: (v) => { pointerOverHud = v; },
+    onOpenChange: (isOpen) => { if (isOpen && editor) editor.setOpen(false); },
   });
   hud.setToggleState(state);
   applyVisibility();
   applyColorMode();
+
+  // ── 🛠️ 편집 패널 (좌상단 ☰ 메뉴 옆 캡슐 토글, 기본 접힘) ─────────────────────
+  editor = createEditorPanel({
+    toggleRoot: hudRoot.querySelector('.hud-toprow'),
+    cardRoot: document.body,
+    scene,
+    getLayout: (kind) => {
+      const g = bridgeRefs[kind];
+      return g && g.userData ? g.userData.layout : null;
+    },
+    rebuild: (kind) => rebuildBridge(kind),
+    flyTo: (view) => flyToView(view),
+    onOpenChange: (isOpen) => { if (isOpen && hud) hud.setOpen(false); },
+  });
 
   // ── Pointer readout (raycast) ───────────────────────────────────────────
   const raycaster = new THREE.Raycaster();
@@ -547,6 +609,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     }
 
     controls.update();
+    if (editor) editor.update(camera);
     if (markers.visible) updateLabelScale(markers.userData.labels, camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight);
     renderer.render(scene, camera);
     frames++;

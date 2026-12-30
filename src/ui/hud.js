@@ -2,9 +2,11 @@
 // 카메라 프리셋 · 가이드 토글 4개 · 현재 좌표/EL/지반 표시
 // 좌상단 ☰ 메뉴 캡슐로 접기/펼치기 — 모바일(≤768px)은 기본 접힘
 
-export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange }) {
+export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange, onOpenChange }) {
   root.innerHTML = `
-    <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
+    <div class="hud-toprow">
+      <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
+    </div>
     <section class="hud-card" id="hud-card" aria-label="선유도 v2 3단계 검수 HUD">
       <header class="hud-head">
         <div class="hud-headrow">
@@ -69,6 +71,7 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     root.classList.toggle('is-collapsed', !open);
     toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (!open && hovering) { hovering = false; onHoverChange && onHoverChange(false); }
+    if (onOpenChange) onOpenChange(open);
   }
   toggleBtn.addEventListener('click', () => setOpen(!open));
   closeBtn.addEventListener('click', () => setOpen(false));

@@ -25,8 +25,8 @@ function offsetPolyline(pts, lat) {
   return out;
 }
 
-export function buildSeonyugyo(matLib) {
-  const L = buildSeonyugyoLayout();
+export function buildSeonyugyo(matLib, overrides = null) {
+  const L = buildSeonyugyoLayout(overrides);
   const M = createMaterials(matLib);
   const group = new THREE.Group();
   group.name = 'bridges-seonyugyo';
@@ -176,6 +176,7 @@ export function buildSeonyugyo(matLib) {
   group.userData = {
     kind: 'bridge',
     layout: L,
+    overrides: overrides || null,
     piers: L.piers.length,
     foundations: L.foundations.map((f) => ({ id: f.id, zone: f.zone, inPark: f.inPark, inIsland: f.inIsland, embedded: f.embedded })),
   };

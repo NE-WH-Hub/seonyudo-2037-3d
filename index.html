@@ -49,6 +49,43 @@
     .hud-readout b { color:var(--muted); font-weight:600; margin-right:2px; }
     .hud-zone { color:#33505f; font-weight:600; font-size:11px; }
     .hud-foot { margin-top:5px; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }
+    /* ── 좌상단 캡슐 행 (☰ 메뉴 + 🛠️ 편집) ── */
+    .hud-toprow { display:flex; align-items:center; gap:8px; pointer-events:none; }
+    .hud-toprow > * { pointer-events:auto; }
+    /* ── 🛠️ 편집 패널 ── */
+    .editor-card { pointer-events:auto; position:fixed; left:14px; top:60px; z-index:11; width:300px;
+      max-height:calc(100dvh - 80px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+      padding:11px 12px 10px; background:var(--card); backdrop-filter:blur(8px);
+      border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 24px rgba(30,45,55,.12);
+      font-size:12px; font-variant-numeric:tabular-nums; }
+    .editor-card[hidden] { display:none !important; }
+    .editor-tabs { display:flex; gap:4px; margin-top:8px; }
+    .editor-tab { flex:1; font:inherit; font-size:10.5px; font-weight:600; padding:6px 2px; color:var(--ink);
+      background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:8px; cursor:pointer; white-space:nowrap;
+      touch-action:manipulation; }
+    .editor-tab.active { background:#2f4653; color:#fff; border-color:#2f4653; }
+    .editor-rows { margin-top:8px; display:flex; flex-direction:column; gap:7px; }
+    .ed-row { border-top:1px solid var(--line); padding-top:6px; }
+    .ed-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+    .ed-label { font-size:11px; font-weight:600; color:#33505f; }
+    .ed-val { font-size:11.5px; font-weight:700; color:var(--ink); }
+    .ed-ctrl { display:flex; align-items:center; gap:5px; margin-top:3px; }
+    .ed-step { flex:none; width:28px; height:28px; border-radius:7px; border:1px solid var(--line);
+      background:rgba(255,255,255,.85); color:var(--ink); font:inherit; font-size:15px; font-weight:700; line-height:1; cursor:pointer;
+      touch-action:manipulation; }
+    .ed-step:active { background:#2f4653; color:#fff; }
+    .ed-range { flex:1; min-width:0; height:24px; touch-action:none; accent-color:#2f4653; }
+    .editor-readout { margin-top:8px; padding-top:7px; border-top:1px solid var(--line); font-size:10.5px; color:#33505f; line-height:1.45; }
+    .editor-actions { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+    .editor-actions button { font:inherit; font-size:11px; font-weight:600; padding:7px 9px; border-radius:8px;
+      border:1px solid var(--line); background:rgba(255,255,255,.78); color:var(--ink); cursor:pointer; touch-action:manipulation; }
+    .editor-actions button.primary { flex:1 1 100%; background:#2f4653; color:#fff; border-color:#2f4653; }
+    .editor-actions button:active { filter:brightness(.9); }
+    .editor-json { width:100%; min-height:96px; margin-top:6px; padding:6px 7px; font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;
+      color:var(--ink); background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:8px; resize:vertical; }
+    .editor-json[hidden] { display:none !important; }
+    .editor-toast { margin-top:6px; padding:5px 8px; border-radius:7px; background:#2f4653; color:#fff; font-size:10.5px; }
+    .editor-toast[hidden] { display:none !important; }
     #hint { position:fixed; right:14px; bottom:12px; z-index:10; padding:5px 10px; border-radius:999px;
       background:rgba(255,255,255,.72); border:1px solid var(--line); color:var(--muted);
       font-size:10.5px; backdrop-filter:blur(6px); }
@@ -57,6 +94,12 @@
       #hud { left:10px; top:10px; }
       .hud-card { width:min(286px, calc(100vw - 20px)); max-height:calc(100dvh - 80px); overflow-y:auto;
         overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+      /* 모바일: 편집 패널은 하단 시트(스크롤) — 상단 3D 화면을 가리지 않는다 */
+      .editor-card { left:10px; right:10px; top:auto; bottom:10px; width:auto;
+        max-height:min(46dvh, calc(100dvh - 80px)); }
+      body.editor-open #hint { display:none; }
+      .ed-step { width:34px; height:34px; font-size:17px; }
+      .ed-range { height:30px; }
       #hint { right:10px; bottom:10px; max-width:calc(100vw - 20px); }
       .hint-wide { display:none; }
       .hint-touch { display:inline; }

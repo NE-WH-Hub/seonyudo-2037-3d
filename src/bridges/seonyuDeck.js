@@ -11,8 +11,8 @@ import {
   addRailing, addTimberRailing, yawForDir,
 } from './bridgeKit.js';
 
-export function buildSeonyuDeck(matLib) {
-  const L = buildObservatoryLayout();
+export function buildSeonyuDeck(matLib, overrides = null) {
+  const L = buildObservatoryLayout(overrides);
   const M = createMaterials(matLib);
   const group = new THREE.Group();
   group.name = 'bridges-seonyu-deck';
@@ -174,6 +174,7 @@ export function buildSeonyuDeck(matLib) {
   group.userData = {
     kind: 'observatory',
     layout: L,
+    overrides: overrides || null,
     deckEL: OB.deckEL, deckY, plateauY: OB.plateauY,
     ramp: { length: R.length, avgGrade: R.averageGrade, maxGrade: R.maxGrade, allPlateau: R.allPlateau },
     stair: { steps: S.steps, topY: S.topY, bottomY: S.bottomY, allPlateau: S.allPlateau },
