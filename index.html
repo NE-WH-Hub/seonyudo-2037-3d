@@ -12,10 +12,23 @@
     html,body { margin:0; height:100%; overflow:hidden; background:#e9eef2; color:var(--ink);
       font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
     #scene { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; touch-action:none; }
-    #hud { position:fixed; left:14px; top:14px; z-index:10; pointer-events:none; }
+    #hud { position:fixed; left:14px; top:14px; z-index:10; pointer-events:none;
+      display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+    .hud-toggle { pointer-events:auto; display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px;
+      font:inherit; font-size:12.5px; font-weight:700; color:var(--ink); cursor:pointer;
+      background:rgba(255,255,255,.80); border:1px solid var(--line); border-radius:999px;
+      backdrop-filter:blur(8px); box-shadow:0 4px 16px rgba(30,45,55,.12);
+      transition:background .15s,border-color .15s,color .15s; }
+    .hud-toggle:hover { background:#fff; }
+    .hud-toggle[aria-expanded="true"] { background:rgba(47,70,83,.92); color:#fff; border-color:#2f4653; }
     .hud-card { pointer-events:auto; width:266px; padding:12px 12px 10px; background:var(--card);
       backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:12px;
       box-shadow:0 6px 24px rgba(30,45,55,.10); font-size:12px; }
+    .hud-card[hidden] { display:none !important; }
+    .hud-headrow { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
+    .hud-close { flex:none; width:22px; height:22px; margin:-3px -3px 0 0; padding:0; border:0; border-radius:6px;
+      font:inherit; font-size:12px; line-height:1; color:var(--muted); background:transparent; cursor:pointer; }
+    .hud-close:hover { background:rgba(42,60,72,.10); color:var(--ink); }
     .hud-title { font-size:14px; font-weight:700; letter-spacing:-.01em; }
     .hud-title span { font-weight:500; color:var(--muted); font-size:11px; margin-left:4px; }
     .hud-sub { color:var(--muted); font-size:10.5px; margin-top:2px; font-variant-numeric:tabular-nums; }
@@ -39,6 +52,15 @@
     #hint { position:fixed; right:14px; bottom:12px; z-index:10; padding:5px 10px; border-radius:999px;
       background:rgba(255,255,255,.72); border:1px solid var(--line); color:var(--muted);
       font-size:10.5px; backdrop-filter:blur(6px); }
+    .hint-touch { display:none; }
+    @media (max-width: 768px) {
+      #hud { left:10px; top:10px; }
+      .hud-card { width:min(286px, calc(100vw - 20px)); max-height:calc(100dvh - 80px); overflow-y:auto;
+        overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+      #hint { right:10px; bottom:10px; max-width:calc(100vw - 20px); }
+      .hint-wide { display:none; }
+      .hint-touch { display:inline; }
+    }
   </style>
   <script type="importmap">
     {
@@ -52,7 +74,7 @@
 <body>
   <canvas id="scene" aria-label="선유도 3D 지형 뷰"></canvas>
   <div id="hud"></div>
-  <div id="hint">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</div>
+  <div id="hint"><span class="hint-wide">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</span><span class="hint-touch">드래그 회전 · 핀치 확대</span></div>
 
   <script>
     window.__SY_ERRORS = [];

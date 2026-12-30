@@ -1,11 +1,16 @@
 // 선유도 v2 — 1단계 뼈대 검수 HUD (작고 깔끔하게)
-// 카메라 프리셋 5개 · 가이드 토글 4개 · 현재 좌표/EL/지반 표시
+// 카메라 프리셋 · 가이드 토글 4개 · 현재 좌표/EL/지반 표시
+// 좌상단 ☰ 메뉴 캡슐로 접기/펼치기 — 모바일(≤768px)은 기본 접힘
 
 export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange }) {
   root.innerHTML = `
-    <section class="hud-card" aria-label="선유도 v2 3단계 검수 HUD">
+    <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
+    <section class="hud-card" id="hud-card" aria-label="선유도 v2 3단계 검수 HUD">
       <header class="hud-head">
-        <div class="hud-title">선유도 v2 <span>3단계 · CC0 PBR 건물·조경</span></div>
+        <div class="hud-headrow">
+          <div class="hud-title">선유도 v2 <span>3단계 · CC0 PBR 건물·조경</span></div>
+          <button type="button" class="hud-close" data-role="close" aria-label="메뉴 접기">✕</button>
+        </div>
         <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
       </header>
       <div class="hud-sec">카메라</div>
@@ -46,17 +51,49 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     toggleWrap.appendChild(b);
     toggleBtns.set(t.id, b);
   }
+  // ── 접기/펼치기 (팝업) ──────────────────────────────────────────────
+  const card = root.querySelector('.hud-card');
+  const toggleBtn = root.querySelector('[data-role="toggle"]');
+  const closeBtn = root.querySelector('[data-role="close"]');
+  const mobileQuery = window.matchMedia('(max-width: 768px)');
+  let open = true;
+  let hovering = false;
   if (onHoverChange) {
-    const card = root.querySelector('.hud-card');
-    let hovering = false;
     card.addEventListener('pointerenter', () => { hovering = true; onHoverChange(true); });
     card.addEventListener('pointerleave', () => { hovering = false; onHoverChange(false); });
   }
+  function setOpen(v) {
+    open = !!v;
+    card.hidden = !open;
+    root.classList.toggle('is-open', open);
+    root.classList.toggle('is-collapsed', !open);
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open && hovering) { hovering = false; onHoverChange && onHoverChange(false); }
+  }
+  toggleBtn.addEventListener('click', () => setOpen(!open));
+  closeBtn.addEventListener('click', () => setOpen(false));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(false); });
+  // 모바일: 캔버스 탭(드래그 아님)으로도 닫기
+  const canvas = document.getElementById('scene');
+  let downPt = null;
+  if (canvas) {
+    canvas.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!downPt || downPt.id !== e.pointerId) return;
+      const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
+      downPt = null;
+      if (open && mobileQuery.matches && moved < 10) setOpen(false);
+    });
+    canvas.addEventListener('pointercancel', () => { downPt = null; });
+  }
+  setOpen(!mobileQuery.matches); // 모바일은 기본 접힘, 데스크톱은 기본 펼침
 
   const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
   const fmt2 = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
 
   return {
+    setOpen,
+    isOpen: () => open,
     setActivePreset(id) {
       for (const [pid, btn] of presetBtns) btn.classList.toggle('active', pid === id);
     },
