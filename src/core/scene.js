@@ -206,6 +206,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
           { kind: 'main', label: '중앙 주 산책로', widthM: 4.2, range: '4.0–4.5', surface: '화강암 판석', curb: '화강암 연석 0.10 m' },
           { kind: 'river', label: '외곽 수변 산책로', widthM: 3.1, range: '2.8–3.2', surface: '황토·마사토', curb: '화강암 연석 0.10 m' },
           { kind: 'spur', label: '시설 연결 지선', widthM: 2.9, range: '2.4–3.2', surface: '마사토(시설 앞 판석)', curb: '없음(흙 어깨)' },
+          { kind: 'stair', label: '강변 하강 계단', widthM: 4.8, range: '4.0–5.0', surface: '화강암 계단(디딤판·챌면)', curb: '화강암 측벽 0.42 m + 난간' },
         ],
         trails: land.trails.trails.map((t) => ({
           id: t.id, kind: t.kind, length: t.length, width: t.width, closed: t.closed, surface: t.surface,
@@ -228,7 +229,23 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
           seonyujeongStairFoot: 'spurSeonyujeong', cafeteriaEntrance: 'spurCafeteria', greenhouse1: 'spurGreenhouse',
           restroom: 'spurRestroom', obsRampLanding: 'spurObsRamp', obsStairFoot: 'spurObsStair',
           gateWalkStairFoot: 'spurCheckpoint', birdHide: 'spurCheckpoint → gateWalk → cpLink → eastLoop(2단계) → 조류관찰대 데크',
+          seonyudoPier: 'northRamp → 호안 수변 산책로(y 0.70) → 접속 도교 2줄 → 선유도선착장 부잔교',
         },
+        // v3.9.2: 북측 강변 하강 계단(노란색 '내려가는 길') + 선유도선착장(빨간색 스케치)
+        northRamp: {
+          id: 'northRamp', kind: 'stair', widthM: 4.8, lengthM: land.trails.trails.find((t) => t.kind === 'stair') ? land.trails.trails.find((t) => t.kind === 'stair').length : 0,
+          start: land.trails.trails.find((t) => t.kind === 'stair') ? land.trails.trails.find((t) => t.kind === 'stair').start : null,
+          end: land.trails.trails.find((t) => t.kind === 'stair') ? land.trails.trails.find((t) => t.kind === 'stair').end : null,
+          note: '외곽 수변 산책로(riverLoop) → 사면 → 호안 수변 산책로(y 0.70) · 화강암 계단 + 측벽·난간·에이프런',
+        },
+        pier: land.trails.pier ? {
+          id: land.trails.pier.id, name: land.trails.pier.name,
+          dock: { center: land.trails.pier.dock.center, rot: land.trails.pier.dock.rot, lengthM: land.trails.pier.dock.length, widthM: land.trails.pier.dock.width, deckY: land.trails.pier.dock.deckY },
+          bridges: land.trails.pier.bridges.map((b) => ({ id: b.id, label: b.label, start: b.start, end: b.end, lengthM: b.length, widthM: b.width, deckYShore: b.deckYShore, deckYDock: b.deckYDock })),
+          openings: land.trails.pier.openings.length,
+          counts: land.trails.pier.counts,
+          signs: [land.trails.pier.dockSign.title, land.trails.pier.shoreSign.title],
+        } : null,
         draw: { meshes: trailCounts.objects, instanced: trailCounts.instanced, triangles: trailBuild.summary.triangles },
       };
 

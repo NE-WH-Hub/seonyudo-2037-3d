@@ -7,7 +7,7 @@ import { ANCHORS } from '../config/anchors.js';
 import { yFromEL, OBSERVATORY_DECK_EL, WATER_Y } from '../config/datum.js';
 import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER, getBridgeFillInfo } from '../terrain/heightQuery.js';
 import { buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
-import { buildTrailsLayout, applyTrailClearance, buildTrailsSummary } from './trailsLayout.js';
+import { buildTrailsLayout, applyTrailClearance, buildTrailsSummary, NORTH_PIER, buildNorthPierLayout } from './trailsLayout.js';
 
 // ── 시드 PRNG (mulberry32) ───────────────────────────────────────────────────
 function lsMulberry32(seed) {
@@ -520,6 +520,59 @@ function layoutProps(rand) {
   return { benches, picnicSets, planterBoxes, lamps, signs, obsPlanters, pergolas, deckY };
 }
 
+// ── v3.9.2: 선유도선착장 접속 도교·호안 착지부 — 수양버들 1그루를 호안 산책로를 따라 비킨다 ───────
+// 공유 PRNG(rand)를 소비하지 않는다 — 버드나무 배치는 그대로 두고 사후 결정론적 이동만 한다.
+function lsSegDist(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const l2 = dx * dx + dz * dz;
+  let t = l2 > 0 ? ((x - a[0]) * dx + (z - a[1]) * dz) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz));
+}
+
+function lsClearOfNorthPier(willows, trees) {
+  const pier = buildNorthPierLayout();
+  const bridges = pier.bridges;
+  const halfB = NORTH_PIER.bridgeWidth / 2;
+  const clearOf = (x, z, margin) => {
+    let best = Infinity;
+    for (const b of bridges) {
+      const d = lsSegDist(x, z, b.start, b.end) - halfB;
+      if (d < best) best = d;
+    }
+    return best - margin;
+  };
+  const moved = [];
+  for (const w of willows) {
+    // 도교 중심선까지 여유 < 수관 반지름 + 1.0 m → 도교를 가로막는 버들
+    if (clearOf(w.x, w.z, 1.0) >= (w.crownR || 3)) continue;
+    let best = null;
+    for (let r = 0.8; r <= 18.0 + 1e-9 && !best; r += 0.4) {
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * Math.PI * 2;
+        const x = w.x + Math.cos(ang) * r, z = w.z + Math.sin(ang) * r;
+        const zone = getZoneAt(x, z);
+        if (zone !== 'A_seonyudo') continue;
+        const field = getFieldAt(x, z, zone);
+        if (field < 1.0 || field > 4.2) continue;                       // 호안 수변 산책로 밴드(y 0.70)
+        if (Math.abs(getGroundHeight(x, z) - 0.70) > 1e-6) continue;
+        if (clearOf(x, z, 1.0) < (w.crownR || 3) + 1.0) continue;        // 도교·본체와 이격
+        if (willows.some((o) => o !== w && Math.hypot(o.x - x, o.z - z) < 5.0)) continue;
+        if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 3.5)) continue;
+        if (Math.abs(x - w.x) + Math.abs(z - w.z) < 1e-9) continue;
+        best = { x, z, r };
+        break;
+      }
+    }
+    if (!best) continue;
+    moved.push({ id: w.id, from: [+w.x.toFixed(3), +w.z.toFixed(3)], to: [+best.x.toFixed(3), +best.z.toFixed(3)], by: +best.r.toFixed(2) });
+    w.x = best.x; w.z = best.z;
+    w.groundY = getGroundHeight(best.x, best.z);
+    if (w.baseY !== undefined) w.baseY = w.groundY - 0.35;
+  }
+  return moved;
+}
+
 // ── 통합 조경 레이아웃 ───────────────────────────────────────────────────────
 export function buildLandscapeLayout(Lbuildings) {
   const rand = lsMulberry32(20371230);
@@ -546,6 +599,8 @@ export function buildLandscapeLayout(Lbuildings) {
     buildingsLayout: Lbuildings,
   });
   const trailMoves = trailClear.moves;
+  // v3.9.2: 선유도선착장 접속 도교를 가로막는 수양버들 1그루를 호안 산책로를 따라 비킨다
+  const pierWillowMoves = lsClearOfNorthPier(willows, trees);
   const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
@@ -557,7 +612,7 @@ export function buildLandscapeLayout(Lbuildings) {
     shrubs, shrubCount: shrubs.length,
     rocks, rockCount: rocks.length,
     props,
-    trails, trailMoves, trailUnresolved: trailClear.unresolved,
+    trails, trailMoves, trailUnresolved: trailClear.unresolved, pierWillowMoves,
     trailCount: trails.trails.length, trailLength: trails.totals.length,
     benchCount: props.benches.length,
     lampCount: props.lamps.length,
@@ -580,11 +635,13 @@ export function buildLandscapeSummary(Lbuildings) {
     trailDetail: TS.trails.map((t) => ({ id: t.id, kind: t.kind, width: t.width, length: t.length, start: t.start, end: t.end, minField: t.minField, maxFill: t.maxFill, gaps: t.gaps.length, target: t.target })),
     trailJunctions: TS.junctions,
     trailUnresolved: L.trailUnresolved,
+    pierWillowMoves: L.pierWillowMoves,
     trailMoves: {
       trees: L.trailMoves.trees, shrubs: L.trailMoves.shrubs, reeds: L.trailMoves.reeds,
       rocks: L.trailMoves.rocks, benches: L.trailMoves.benches, lamps: L.trailMoves.lamps,
       signs: L.trailMoves.signs, planterBoxes: L.trailMoves.planterBoxes,
       picnicSets: L.trailMoves.picnicSets, pergolas: L.trailMoves.pergolas,
+      willows: L.pierWillowMoves || [],
     },
     treeCount: L.treeCount, treesValid: L.treesValid,
     relocatedTrees: L.relocatedTrees,

@@ -13,6 +13,10 @@ T5  연결성 — 정문 도보 끝 ↔ 전망대 경사로 착지부·목재 �
 T6  조경 정리 — 산책로 회랑에 걸린 교목·관목·가로등을 결정론적으로 이동, 잔여 위반 0 · PRNG 개수 불변(81·10·297·61·10·21·16·7·3·3·6)
 T7  개구부 — 기존 포장(정문 도보·관리사무소 앞마당) 통과 구간은 리본을 끊음 · 접합 패드 · 차도 관통 0
 T8  구문·배선 — esprima ES 모듈 · scene.js 배선(buildTrails·__SY_TRAILS) · 외부 CDN 핫링크 0
+T9  (v3.9.2) 북측 강변 하강 계단 northRamp — 노란 회랑 중심선 · 폭 4.8 m · 평탄면 끝(field ≥ 34.6) → 호안 수변 산책로(field ≤ 4.6 · y 0.70) · 단조 하강 · riverLoop 접합
+T10 (v3.9.2) 선유도선착장 seonyudoPier — 부잔교 42.0×10.5 m(deckY 0.86 · 부체 수면 아래) 전부 수역 · 접속 도교 2줄(호안 y 0.70 단차 0 접합 → 부잔교 +v 변)
+    · 난간 기둥·개구부 2 · 계선주 4 · 부유식 안내판 2(선유도선착장)
+T11 (v3.9.2) 조경 정리 — 노란 회랑 안 교목 0(tree_32 비킴) · 접속 도교를 가로막는 수양버들 0(willow_1 비킴)
 L1  (기본) 라이브 https://ne-wh-hub.github.io/seonyudo-2037-3d/ — 3.5단계 소스 HTTP 200 + sha1 일치
 
 실행: python3 scripts/verify_stage3_5_trails.py            (종료코드 0 = 전부 통과)
@@ -203,6 +207,8 @@ JSON.stringify({
   hierarchy: TS.hierarchy,
   trails: TS.trails,
   junctions: TS.junctions,
+  pier: TS.pier,
+  northRamp: TS.northRamp,
   landscape: {
     counts: { trees: LS.treeCount, willows: LS.willowCount, reeds: LS.reedCount, shrubs: LS.shrubCount, rocks: LS.rockCount,
               benches: LS.benchCount, lamps: LS.lampCount, signs: LS.signCount, pergolas: LS.pergolaCount,
@@ -210,6 +216,14 @@ JSON.stringify({
     moves: Object.fromEntries(Object.entries(LS.trailMoves).map(([k, v]) => [k, v.length])),
     moveDetail: LS.trailMoves,
     unresolved: LS.trailUnresolved,
+    trees: LS.trees.map((t) => ({ id: t.id, x: t.x, z: t.z, groundY: t.groundY, crownR: t.crownR })),
+    willows: LS.willows.map((w) => ({ id: w.id, x: w.x, z: w.z, groundY: w.groundY, crownR: w.crownR })),
+  },
+  pierZones: {
+    dockCorners: TS.pier.dock.corners.map((c) => getZoneAt(c[0], c[1])),
+    bridgeShore: TS.pier.bridges.map((b) => ({ zone: getZoneAt(b.start[0], b.start[1]), g: +getGroundHeight(b.start[0], b.start[1]).toFixed(3), f: +getFieldAt(b.start[0], b.start[1], getZoneAt(b.start[0], b.start[1])).toFixed(2) })),
+    bridgeEnd: TS.pier.bridges.map((b) => getZoneAt(b.end[0], b.end[1])),
+    shoreSign: TS.pier.shoreSign.zone,
   },
   hug,
   obs: { ramp: { pts: OB.ramp.pts.map(p => [+p.x.toFixed(2), +p.z.toFixed(2)]), width: OB.ramp.width, end: OB.ramp.end }, stair: { top: OB.stair.top, foot: OB.stair.foot, width: OB.stair.width } },
@@ -233,13 +247,16 @@ JSON.stringify({
     main = [t for t in trails if t['kind'] == 'main']
     river = [t for t in trails if t['kind'] == 'river']
     spurs = [t for t in trails if t['kind'] == 'spur']
+    stairs = [t for t in trails if t['kind'] == 'stair']
     w_ok = all(4.0 - 1e-6 <= t['width'] <= 4.5 + 1e-6 for t in main) \
         and all(2.8 - 1e-6 <= t['width'] <= 3.2 + 1e-6 for t in river) \
-        and all(2.4 - 1e-6 <= t['width'] <= 3.2 + 1e-6 for t in spurs)
-    chk('T1', '산책로 3계층 — 중앙 주 산책로 4.0~4.5 m · 외곽 수변 2.8~3.2 m · 시설 지선 2.4~3.2 m (전 본 폭 범위 내)',
-        len(main) == 1 and len(river) == 2 and len(spurs) == 11 and w_ok,
+        and all(2.4 - 1e-6 <= t['width'] <= 3.2 + 1e-6 for t in spurs) \
+        and all(4.0 - 1e-6 <= t['width'] <= 5.0 + 1e-6 for t in stairs)
+    chk('T1', '산책로 4계층 — 중앙 주 산책로 4.0~4.5 m · 외곽 수변 2.8~3.2 m · 시설 지선 2.4~3.2 m · 하강 계단 4.0~5.0 m (전 본 폭 범위 내)',
+        len(main) == 1 and len(river) == 2 and len(spurs) == 11 and len(stairs) == 1 and w_ok,
         f"주 {main[0]['width']} m({main[0]['length']} m) · 수변 " + ' · '.join(f"{t['id']} {t['width']} m" for t in river)
-        + f" · 지선 {len(spurs)}본 " + ' '.join(f"{t['width']}" for t in spurs))
+        + f" · 지선 {len(spurs)}본 " + ' '.join(f"{t['width']}" for t in spurs)
+        + f" · 하강 계단 {stairs[0]['id']} {stairs[0]['width']} m({stairs[0]['length']} m)")
 
     # ───────────────────────────── T2 지형 밀착 ─────────────────────────────
     chk('T2', f"지형 밀착 — 전 표본 {hug['n']:,}개: 상면 ≥ 횡단 최고 지반 + lift(관통 0) · 각 변 하부는 그 변 지반 −0.35(부유 0)",
@@ -319,13 +336,15 @@ JSON.stringify({
         f"위반 {len(viol)}" + (f" {viol[:4]}" if viol else ' · 허용 접합부 1(이야기관 입구 포장)'))
 
     # ───────────────────────────── T4 부지 적합 ─────────────────────────────
-    bad_zone = [(t['id'], s['i'], s['zone']) for t in trails for s in t['stations'] if s['zone'] != 'A_seonyudo']
-    low_field = [(t['id'], s['i'], s['field']) for t in trails for s in t['stations'] if s['field'] < 34.6]
-    low_ground = [(t['id'], s['i'], s['groundY']) for t in trails for s in t['stations'] if s['groundY'] < 13.70]
+    #  v3.9.2: 하강 계단(northRamp)은 평탄면이 아닌 사면을 내려가므로 예외 — 대신 전 표본 섬 지반 A · 성토 회피 · 지반 0.70~13.80 · 단조 비증가
+    land_trails = [t for t in trails if t['kind'] != 'stair']
+    bad_zone = [(t['id'], s['i'], s['zone']) for t in land_trails for s in t['stations'] if s['zone'] != 'A_seonyudo']
+    low_field = [(t['id'], s['i'], s['field']) for t in land_trails for s in t['stations'] if s['field'] < 34.6]
+    low_ground = [(t['id'], s['i'], s['groundY']) for t in land_trails for s in t['stations'] if s['groundY'] < 13.70]
     fills = [(t['id'], s['i'], s['fill']) for t in trails for s in t['stations'] if s['fill'] > 0.03]
-    chk('T4', '부지 적합 — 전 표본이 섬 지반 A · 평탄면(field ≥ 34.6) · 지반 ≥ 13.70 · 성토부(fill) 회피(최대 0.03)',
+    chk('T4', '부지 적합 — 평탄면 산책로 14본: 전 표본 섬 지반 A · 평탄면(field ≥ 34.6) · 지반 ≥ 13.70 · 전 산책로 성토부(fill) 회피(최대 0.03)',
         not bad_zone and not low_field and not low_ground and not fills,
-        f"최저 field {min(s['field'] for t in trails for s in t['stations']):.1f} · 최저 지반 {min(s['groundY'] for t in trails for s in t['stations']):.2f}"
+        f"최저 field {min(s['field'] for t in land_trails for s in t['stations']):.1f} · 최저 지반 {min(s['groundY'] for t in land_trails for s in t['stations']):.2f}"
         + (f" · 위반 zone {bad_zone[:2]} field {low_field[:2]} ground {low_ground[:2]} fill {fills[:2]}" if (bad_zone or low_field or low_ground or fills) else ''))
 
     # ───────────────────────────── T5 연결성 ─────────────────────────────
@@ -414,6 +433,80 @@ JSON.stringify({
     chk('T7', '개구부 — 기존 포장(정문 도보·관리사무소 앞마당) 통과 구간은 리본을 끊어 개구부로 둠 · 접합 패드 · 차도 관통 0',
         gap_count >= 4 and len(deck_j) >= 10 and any(g['kind'] == 'walkway' for g in gate_gap) and any(g['kind'] == 'plaza' for g in gate_gap),
         f"개구부 {gap_count} · 접합 패드 {len(deck_j)} · riverLoop 개구부 {[(g['kind'], g['b'] - g['a'] + 1) for g in gate_gap]} · junction {len(D['junctions'])}")
+
+    # ──────────────────── T9 (v3.9.2) 북측 강변 하강 계단 ────────────────────
+    nr = D['northRamp']
+    nrt = stairs[0]
+    nrst = nrt['stations']
+    corr = nr['corridor']
+    mono = all(nrst[i + 1]['groundMax'] <= nrst[i]['groundMax'] + 1e-6 for i in range(len(nrst) - 1))
+    in_corr = all(point_in_poly(s['x'], s['z'], corr) for s in nrst)
+    lift_ok = all(abs((s['topY'] - s['groundMax']) - nrt['lift']) <= 0.012 for s in nrst)
+    j_rl = [j for j in D['junctions'] if 'northRamp' in j['trailIds'] and 'riverLoop' in j['trailIds'] and j['kind'] == 'trail']
+    start_ok = nrst[0]['field'] >= 34.6 and nrst[0]['groundY'] >= 13.79 and nrst[0]['zone'] == 'A_seonyudo'
+    end_ok = nrst[-1]['field'] <= 4.6 and nrst[-1]['groundY'] <= 0.701 and nrst[-1]['zone'] == 'A_seonyudo'
+    zone_ok = all(s['zone'] == 'A_seonyudo' and s['fill'] <= 0.03 for s in nrst)
+    chk('T9', '북측 강변 하강 계단 northRamp — 노란 회랑 중심선 · 폭 4.8 m · 표본 0.5 m · 평탄면 끝(field ≥ 34.6) → 호안 수변 산책로(field ≤ 4.6 · y 0.70) · 단조 하강 · riverLoop 접합 · 회랑 내부',
+        nrt['kind'] == 'stair' and 4.0 - 1e-6 <= nrt['width'] <= 5.0 + 1e-6 and nr['width'] == 4.8 and len(nrst) >= 60
+        and start_ok and end_ok and mono and zone_ok and lift_ok and in_corr and len(j_rl) == 1,
+        f"{nrt['id']} 폭 {nrt['width']} m · {nrt['length']} m · {len(nrst)}표본 · 시작 ({nrst[0]['x']},{nrst[0]['z']}) field {nrst[0]['field']:.1f} y {nrst[0]['groundY']:.2f}"
+        f" → 끝 ({nrst[-1]['x']},{nrst[-1]['z']}) field {nrst[-1]['field']:.1f} y {nrst[-1]['groundY']:.2f} · topY {nrst[0]['topY']:.2f}→{nrst[-1]['topY']:.2f}"
+        f" · 접합 {j_rl[0]['label'] if j_rl else '없음'}" + ('' if (mono and in_corr and lift_ok and zone_ok and start_ok and end_ok) else f" · mono={mono} corr={in_corr} lift={lift_ok} zone={zone_ok} start={start_ok} end={end_ok}"))
+
+    # ──────────────────── T10 (v3.9.2) 선유도선착장 ────────────────────
+    P = D['pier']
+    pz = D['pierZones']
+    dk = P['dock']
+    hc = math.cos(dk['rot']); hs = math.sin(dk['rot'])
+
+    def dock_uv(u, v):
+        return (dk['center'][0] + u * hc + v * hs, dk['center'][1] - u * hs + v * hc)
+
+    dock_ok = (abs(dk['length'] - 42.0) < 1e-6 and abs(dk['width'] - 10.5) < 1e-6 and 0.65 <= dk['deckY'] <= 1.0
+               and dk['hullBottomY'] < 0.0 < dk['hullTopY'] < dk['deckY']
+               and all(z == 'river' for z in pz['dockCorners']) and len(dk['corners']) == 4)
+    br_ok = True
+    br_det = []
+    for b, z, zs in zip(P['bridges'], pz['bridgeShore'], pz['bridgeEnd']):
+        ex, ez = dock_uv(b['dockU'], dk['halfW'])
+        end_err = math.hypot(b['end'][0] - ex, b['end'][1] - ez)
+        ok = (b['length'] >= 8.0 and 2.4 <= b['width'] <= 3.6 and z['zone'] == 'A_seonyudo' and zs == 'river'
+              and abs(z['g'] - 0.70) < 1e-6 and z['f'] <= 4.6
+              and abs(b['deckYShore'] - z['g']) <= 0.03 and abs(b['deckYDock'] - dk['deckY']) < 1e-9 and end_err < 0.05)
+        br_ok = br_ok and ok
+        br_det.append(f"{b['id']} {b['length']} m · 호안({b['start'][0]},{b['start'][1]}) y {z['g']:.2f} 단차 {b['deckYShore'] - z['g']:+.2f} → 부잔교 ({b['end'][0]},{b['end'][1]}) 정합 {end_err:.2f} m")
+    cnt = P['counts']
+    rail_ok = (len(P['openings']) == 2 and len(P['railSegs']) >= 5 and cnt['dockPosts'] >= 30 and cnt['bridgeRailPosts'] >= 20
+               and cnt['bollards'] == 4 and cnt['fenders'] == 6 and cnt['signs'] == 2
+               and P['dockSign']['title'] == '선유도선착장' and P['shoreSign']['title'] == '선유도선착장'
+               and pz['shoreSign'] == 'A_seonyudo' and P['shoreSign']['field'] <= 4.6)
+    chk('T10', '선유도선착장 seonyudoPier — 부잔교 42.0×10.5 m(deckY 0.86 · 부체 수면 아래 y −0.34~0.74) 전부 수역 · 접속 도교 2줄(호안 y 0.70 단차 0 → 부잔교 +v 변) · 난간·개구부 2·계선주 4·안내판 2',
+        dock_ok and br_ok and rail_ok,
+        f"부잔교 중심 ({dk['center'][0]},{dk['center'][1]}) rot {dk['rot']} · {dk['length']}×{dk['width']} m · deckY {dk['deckY']} · 수역 {pz['dockCorners']}"
+        + ' · ' + ' | '.join(br_det)
+        + f" · 난간 기둥 도크 {cnt['dockPosts']} + 도교 {cnt['bridgeRailPosts']} · 개구부 {len(P['openings'])} · 계선주 {cnt['bollards']} · 펜더파일 {cnt['fenders']} · 안내판 {cnt['signs']}")
+
+    # ──────────────────── T11 (v3.9.2) 회랑·도교 조경 정리 ────────────────────
+    trees_after = D['landscape']['trees']
+    willows_after = D['landscape']['willows']
+    in_corr_trees = [t['id'] for t in trees_after if point_in_poly(t['x'], t['z'], corr)]
+    t32 = [t for t in trees_after if t['id'] == 'tree_32'][0]
+    t32_move = [m for m in D['landscape']['moveDetail']['trees'] if m['id'] == 'tree_32']
+    w1 = [w for w in willows_after if w['id'] == 'willow_1'][0]
+
+    def seg_d(x, z, a, b):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dz * dz
+        t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2 if l2 > 0 else 0
+        t = max(0.0, min(1.0, t))
+        return math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz))
+    w1_clear = min(seg_d(w1['x'], w1['z'], b['start'], b['end']) for b in P['bridges']) - P['bridges'][0]['halfWidth']
+    wmove = [m for m in D['landscape']['moveDetail']['willows'] if m['id'] == 'willow_1']
+    chk('T11', '조경 정리(v3.9.2) — 노란 회랑 안 교목 0(tree_32 를 회랑 밖으로) · 접속 도교를 가로막는 수양버들 0(willow_1 호안 산책로 따라 비킴) · 버들 y 0.70 유지',
+        len(in_corr_trees) == 0 and len(t32_move) == 1 and len(wmove) == 1 and w1_clear >= w1['crownR']
+        and abs(w1['groundY'] - 0.70) < 1e-6 and abs(t32['groundY'] - 0.70) > 0.5,
+        f"회랑 내 교목 {in_corr_trees or '0'} · tree_32 {t32_move[0]['by'] if t32_move else '-'} m → ({t32['x']},{t32['z']}) y {t32['groundY']:.2f}"
+        f" · willow_1 {wmove[0]['by'] if wmove else '-'} m → ({w1['x']},{w1['z']}) · 도교 이격 {w1_clear:.2f} m ≥ 수관 {w1['crownR']} m")
 
     # ───────────────────────────── T8 구문·배선 ─────────────────────────────
     syn = []

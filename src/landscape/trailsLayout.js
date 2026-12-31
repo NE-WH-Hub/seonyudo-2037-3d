@@ -29,13 +29,19 @@ export const TRAIL_HIERARCHY = Object.freeze({
     widthRange: [2.4, 3.2], surface: '마사토 다짐(시설 앞 화강암)', curb: '없음(흙 어깨)',
     lift: 0.09, curbH: 0, curbW: 0, shoulder: 0.45, minClear: 0.8,
   },
+  // v3.9.2: 북측 강변 하강 계단(노란색 '내려가는 길') — 평탄면이 아닌 사면을 따라 내려가는 계단이라 폭·포장 규칙이 다르다
+  stair: {
+    id: 'stair', label: '강변 하강 계단', short: '하강 계단',
+    widthRange: [4.0, 5.0], surface: '화강암 계단(디딤판·챌면)', curb: '화강암 측벽 0.42 m + 난간',
+    lift: 0.16, curbH: 0.42, curbW: 0.38, shoulder: 0.90, minClear: 1.2,
+  },
 });
 
-const TRAIL_LIFT = { main: 0.16, river: 0.10, spur: 0.09 };
-const CURB_H = { main: 0.10, river: 0.10, spur: 0 };
-const CURB_W = { main: 0.15, river: 0.13, spur: 0 };
-const SHOULDER = { main: 0.60, river: 0.50, spur: 0.45 };
-const SURFACE = { main: 'granite', river: 'clay', spur: 'marl' };
+const TRAIL_LIFT = { main: 0.16, river: 0.10, spur: 0.09, stair: 0.16 };
+const CURB_H = { main: 0.10, river: 0.10, spur: 0, stair: 0.42 };
+const CURB_W = { main: 0.15, river: 0.13, spur: 0, stair: 0.38 };
+const SHOULDER = { main: 0.60, river: 0.50, spur: 0.45, stair: 0.90 };
+const SURFACE = { main: 'granite', river: 'clay', spur: 'marl', stair: 'granite' };
 
 // ── 제어점: 계획도(위상) 기준 수동 설계 — 1 m Catmull-Rom 표본으로 전개 ────────
 //  주 산책로: 정문 도보 끝(145.0, 84.7) → 이야기관·녹색기둥 정원 남측 → 시간의 정원 → 원형공간 3기 → 수조 3기 → 전망대 착지부
@@ -124,6 +130,43 @@ const CP_LINK_EAST = [
   [145.0, 84.7], [148.5, 79.0], [152.5, 72.5], [156.5, 66.0], [160.5, 59.0], [163.8, 52.0],
   [166.0, 45.0], [167.0, 38.0], [167.6, 31.5], [169.5, 24.4],
 ];
+
+// ── v3.9.2: 북측 강변 하강 계단 (노란색 '내려가는 길') + 선유도선착장 (빨간색 스케치) ──────
+// 사용자 첨부 19752 사진(선유도 상공에서 북동쪽 능선을 내려다본 부감)을 카메라 역투영해 얻은 실측 좌표.
+//  · 노란 두 줄: 왼줄 (119.17,3.93)→(136.27,−22.57) · 오른줄 (135.03,11.50)→(152.12,−13.37) — 회랑 폭 ≈ 20 m.
+//    회랑 중심선을 따라 폭 4.8 m(hw 2.4) 계단이 외곽 수변 산책로(riverLoop)에서 호안 수변 산책로(y 0.70)까지 사면을 내려간다.
+//  · 빨간 스케치: 부잔교 외곽 (84.9,−88.9)·(92.2,−94.4)·(127.5,−76.7)·(122.5,−65.2) → 길이 42.0 m · 폭 10.5 m · 중심 (106.8,−81.3) · rot −0.51 rad.
+//    접속 도교 2줄은 스케치 두 다리(서 (97.2,−74.3)→(103.0,−83.9) · 동 (112.9,−68.7)→(117.8,−76.0))의 방향을 따라 호안 수변 산책로(y 0.70)에서 부잔교 +v 변으로 잇는다.
+export const NORTH_RAMP = Object.freeze({
+  id: 'northRamp', label: '북측 강변 하강 계단',
+  a: [127.10, 7.70],     // 평탄면 끝(외곽 수변 산책로 바로 북측 · field 35.75)
+  b: [145.95, -20.59],   // 호안 수변 산책로 착지(field 1.81 · 지반 y 0.70)
+  hw: 2.4,               // 폭 4.8 m
+  step: 0.5,             // 표본 간격 0.5 m
+  riser: 0.165,          // 챌면 높이(≈80단)
+});
+// 사용자가 노란 펜으로 표시한 회랑(왼줄 → 오른줄) — 계단은 이 안에 놓이고, 회랑 안 교목은 결정론적으로 옆으로 비킨다.
+export const NORTH_RAMP_CORRIDOR = Object.freeze([
+  [119.17, 3.93], [123.34, -3.24], [127.41, -9.33], [130.68, -14.39], [133.02, -19.15], [136.27, -22.57],
+  // 호안 수변 산책로 밴드와 계단 착지부 끝너머(호안 끝)까지 — 계단 축 ±2.5 m · 끝단 +1.0 m
+  [144.42, -22.81], [148.58, -20.04],
+  [152.12, -13.37], [150.07, -10.10], [147.08, -4.86], [143.29, -0.12], [138.45, 5.51], [135.03, 11.50],
+]);
+export const NORTH_PIER = Object.freeze({
+  id: 'seonyudoPier', name: '선유도선착장',
+  dock: { center: [106.8, -81.3], rot: -0.51, length: 42.0, width: 10.5, deckY: 0.86, deckThick: 0.12, hullTopY: 0.74, hullBottomY: -0.34 },
+  bridgeWidth: 2.8,
+  bridges: [
+    { id: 'pierBridgeW', label: '서측 접속 도교', shore: [93.84, -68.77], dockU: -4.78, deckYShore: 0.72 },
+    { id: 'pierBridgeE', label: '동측 접속 도교', shore: [108.19, -61.58], dockU: 11.72, deckYShore: 0.72 },
+  ],
+  bollardU: [-15.0, -5.0, 5.0, 15.0],
+  fenderU: [-17.5, -10.5, -3.5, 3.5, 10.5, 17.5],
+  shelter: { u: -13.5, v: 0.4, w: 6.2, d: 3.4, h: 2.8 },
+  dockSign: { u: -8.6, v: 3.5 },
+  shoreSign: { bridge: 'pierBridgeW', along: -0.6, lateral: -2.5 },
+  railInset: 0.16, railH: 1.05, railSpacing: 2.0, bridgeRailSpacing: 1.8,
+});
 
 //  지선: [id, 이름, 제어점, 반폭, 연결 대상 시설]
 const SPUR_DEFS = [
@@ -265,7 +308,7 @@ function buildTrail(def, pav) {
   const hw = def.hw;
   const lift = TRAIL_LIFT[kind];
   const closed = !!def.closed;
-  const raw = catmullRom(def.cps, 1.0, closed);
+  const raw = catmullRom(def.cps, def.step || 1.0, closed);
   if (closed) raw.pop();                    // 닫힌 순환: 마지막 표본 = 첫 표본 중복 제거 (접선은 wrap 계산)
   const pts = raw;
   const n = pts.length;
@@ -352,6 +395,7 @@ function buildTrail(def, pav) {
   const length = stations[m - 1].s;
   return {
     id: def.id, label: def.label, kind, hw, width: +(hw * 2).toFixed(2), closed,
+    riser: def.riser || null,
     surface: def.surface || SURFACE[kind], lift, curbH: CURB_H[kind], curbW: CURB_W[kind], shoulder: SHOULDER[kind],
     stations, length: +length.toFixed(2), gaps, segments, target: def.target || null,
     minField: Math.min.apply(null, stations.map((s) => s.field)),
@@ -400,6 +444,98 @@ function findJunctions(trails, pav) {
   return out;
 }
 
+// ── v3.9.2: 선유도선착장 레이아웃 (순수 JS) ─────────────────────────────────────
+// 부잔교 본체(부유식 폰툰 데크) + 접속 도교 2줄 + 난간·계선주·안내판 위치를 계산한다.
+// builders(trails.js)와 검증 스크립트가 같은 값을 공유한다.
+function segPosts(a, b, spacing) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n = Math.max(1, Math.round(L / spacing));
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    out.push([+(a[0] + (b[0] - a[0]) * t).toFixed(3), +(a[1] + (b[1] - a[1]) * t).toFixed(3)]);
+  }
+  return out;
+}
+
+export function buildNorthPierLayout() {
+  const D = NORTH_PIER.dock;
+  const c = Math.cos(D.rot), s = Math.sin(D.rot);
+  const uv = (u, v) => [D.center[0] + u * c + v * s, D.center[1] - u * s + v * c];
+  const r2 = (v) => +v.toFixed(2);
+  const halfL = D.length / 2, halfW = D.width / 2;
+  const corners = [uv(-halfL, -halfW), uv(halfL, -halfW), uv(halfL, halfW), uv(-halfL, halfW)].map((p) => [r2(p[0]), r2(p[1])]);
+  const bridges = NORTH_PIER.bridges.map((b) => {
+    const end = uv(b.dockU, halfW);
+    const dx = end[0] - b.shore[0], dz = end[1] - b.shore[1];
+    const len = Math.hypot(dx, dz);
+    const dir = [dx / len, dz / len];
+    const nrm = [-dir[1], dir[0]];
+    return {
+      id: b.id, label: b.label, start: [r2(b.shore[0]), r2(b.shore[1])], end: [r2(end[0]), r2(end[1])],
+      dockU: b.dockU, width: NORTH_PIER.bridgeWidth, halfWidth: NORTH_PIER.bridgeWidth / 2,
+      length: +len.toFixed(2), dir: [+dir[0].toFixed(4), +dir[1].toFixed(4)], normal: [+nrm[0].toFixed(4), +nrm[1].toFixed(4)],
+      deckYShore: b.deckYShore, deckYDock: D.deckY,
+      shoreGroundY: +getGroundHeight(b.shore[0], b.shore[1]).toFixed(3),
+      shoreField: +getFieldAt(b.shore[0], b.shore[1], getZoneAt(b.shore[0], b.shore[1])).toFixed(2),
+      shoreZone: getZoneAt(b.shore[0], b.shore[1]),
+    };
+  });
+  // 부잔교 +v 변의 접속 도교 개구부(난간이 끊기는 곳)
+  const openHalf = NORTH_PIER.bridgeWidth / 2 + 0.3;
+  const openings = bridges.map((b) => ({ id: b.id, dockU: b.dockU, u0: +(b.dockU - openHalf).toFixed(2), u1: +(b.dockU + openHalf).toFixed(2) })).sort((a, b) => a.u0 - b.u0);
+  // 난간 구간(로컬 u,v) — -v 변(강쪽)·±u 변은 연속, +v 변(호안쪽)은 개구부 2곳에서 끊는다
+  const ins = NORTH_PIER.railInset;
+  const uMin = -halfL + ins, uMax = halfL - ins, vMin = -halfW + ins, vMax = halfW - ins;
+  const railSegs = [
+    { a: [uMin, vMin], b: [uMax, vMin] },
+    { a: [uMax, vMin], b: [uMax, vMax] },
+    { a: [uMin, vMax], b: [uMin, vMin] },
+  ];
+  let cur = uMin;
+  for (const o of openings) {
+    if (o.u0 - cur > 0.6) railSegs.push({ a: [cur, vMax], b: [o.u0, vMax] });
+    cur = o.u1;
+  }
+  if (uMax - cur > 0.6) railSegs.push({ a: [cur, vMax], b: [uMax, vMax] });
+  let dockPosts = [];
+  for (const sg of railSegs) {
+    for (const p of segPosts(sg.a, sg.b, NORTH_PIER.railSpacing)) {
+      if (!dockPosts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.25)) dockPosts.push(p);
+    }
+  }
+  // 접속 도교 난간 기둥(양측) — 도교 로컬 u(0=호안 착지, L=부잔교 변) 기준
+  const bridgeRails = bridges.map((b) => {
+    const n = Math.max(2, Math.round(b.length / NORTH_PIER.bridgeRailSpacing));
+    const us = [];
+    for (let i = 0; i <= n; i++) us.push(+(0.25 + (b.length - 0.25) * (i / n)).toFixed(3));
+    return { id: b.id, postsU: us, sides: [-1, 1] };
+  });
+  const bollards = NORTH_PIER.bollardU.map((u, i) => ({ id: `pierBollard_${i}`, u, v: -(halfW - 0.62), world: uv(u, -(halfW - 0.62)).map(r2) }));
+  const fenders = NORTH_PIER.fenderU.map((u, i) => ({ id: `pierFender_${i}`, u, v: -(halfW + 0.34), world: uv(u, -(halfW + 0.34)).map(r2) }));
+  const shelter = { u: NORTH_PIER.shelter.u, v: NORTH_PIER.shelter.v, w: NORTH_PIER.shelter.w, d: NORTH_PIER.shelter.d, h: NORTH_PIER.shelter.h, world: uv(NORTH_PIER.shelter.u, NORTH_PIER.shelter.v).map(r2) };
+  const dockSign = { u: NORTH_PIER.dockSign.u, v: NORTH_PIER.dockSign.v, title: '선유도선착장', sub: 'Seonyudo Pier · 한강나들목', world: uv(NORTH_PIER.dockSign.u, NORTH_PIER.dockSign.v).map(r2) };
+  // 호안 안내판 — 서측 접속 도교 착지 옆 호안 산책로
+  const bw = bridges.find((b) => b.id === NORTH_PIER.shoreSign.bridge) || bridges[0];
+  const ssx = bw.start[0] + bw.dir[0] * NORTH_PIER.shoreSign.along + bw.normal[0] * NORTH_PIER.shoreSign.lateral;
+  const ssz = bw.start[1] + bw.dir[1] * NORTH_PIER.shoreSign.along + bw.normal[1] * NORTH_PIER.shoreSign.lateral;
+  const shoreZone = getZoneAt(ssx, ssz);
+  const shoreSign = {
+    x: r2(ssx), z: r2(ssz), y: r2(getGroundHeight(ssx, ssz)), zone: shoreZone,
+    field: shoreZone === 'river' ? -1 : +getFieldAt(ssx, ssz, shoreZone).toFixed(2),
+    rotY: Math.atan2(-bw.dir[0], -bw.dir[1]),   // 호안 쪽에서 도교를 바라보도록
+    title: '선유도선착장', sub: 'Seonyudo Pier',
+  };
+  return {
+    id: NORTH_PIER.id, name: NORTH_PIER.name,
+    dock: { center: D.center.slice(), rot: D.rot, length: D.length, width: D.width, deckY: D.deckY, deckThick: D.deckThick,
+      hullTopY: D.hullTopY, hullBottomY: D.hullBottomY, corners, halfL, halfW },
+    bridges, openings, railSegs: railSegs.map((sg) => ({ a: sg.a, b: sg.b })), dockPosts, bridgeRails,
+    bollards, fenders, shelter, dockSign, shoreSign,
+    counts: { bridges: bridges.length, dockPosts: dockPosts.length, bridgeRailPosts: bridgeRails.reduce((a, b) => a + b.postsU.length * 2, 0), bollards: bollards.length, fenders: fenders.length, signs: 2 },
+  };
+}
+
 // ── 통합 레이아웃 ───────────────────────────────────────────────────────────
 export function buildTrailsLayout(buildingsLayout) {
   const LB = buildingsLayout || buildBuildingsLayout();
@@ -408,6 +544,8 @@ export function buildTrailsLayout(buildingsLayout) {
     { id: 'mainSpine', label: '중앙 주 산책로', kind: 'main', hw: 2.1, cps: CP_MAIN },
     { id: 'riverLoop', label: '외곽 수변 산책로', kind: 'river', hw: 1.55, cps: CP_RIVER, closed: true },
     { id: 'linkEast', label: '동측 연결 산책로', kind: 'river', hw: 1.5, cps: CP_LINK_EAST },
+    // v3.9.2: 북측 강변 하강 계단 — 외곽 수변 산책로 ↔ 호안 수변 산책로(노란색 '내려가는 길')
+    { id: NORTH_RAMP.id, label: '북측 강변 하강 계단(내려가는 길)', kind: 'stair', hw: NORTH_RAMP.hw, cps: [NORTH_RAMP.a.slice(), NORTH_RAMP.b.slice()], step: NORTH_RAMP.step, riser: NORTH_RAMP.riser },
   ];
   for (const s of SPUR_DEFS) defs.push({ id: s.id, label: s.label, kind: 'spur', hw: s.hw, cps: s.cps, target: s.target, surface: s.surface });
   const targetFrames = {
@@ -420,20 +558,22 @@ export function buildTrailsLayout(buildingsLayout) {
   for (const d of defs) if (d.target && targetFrames[d.target]) d.targetFrame = targetFrames[d.target];
   const trails = defs.map((d) => buildTrail(d, pav));
   const junctions = findJunctions(trails, pav);
-  const byKind = { main: 0, river: 0, spur: 0 };
+  const pier = buildNorthPierLayout();
+  const byKind = { main: 0, river: 0, spur: 0, stair: 0 };
   for (const t of trails) byKind[t.kind] += t.length;
   const total = trails.reduce((a, t) => a + t.length, 0);
   return {
     seed: 20371230,
-    trails, junctions,
+    trails, junctions, pier,
     pavement: { gateWalkHalf: +pav.walkHalf.toFixed(2), plazaRect: pav.plazaRect, poly: pav },
     totals: {
       count: trails.length,
       length: +total.toFixed(2),
-      byKind: { main: +byKind.main.toFixed(2), river: +byKind.river.toFixed(2), spur: +byKind.spur.toFixed(2) },
+      byKind: { main: +byKind.main.toFixed(2), river: +byKind.river.toFixed(2), spur: +byKind.spur.toFixed(2), stair: +byKind.stair.toFixed(2) },
       junctionCount: junctions.length,
       openingCount: trails.reduce((a, t) => a + t.gaps.length, 0),
       stationCount: trails.reduce((a, t) => a + t.stations.length, 0),
+      pier: { bridges: pier.bridges.length, dockLengthM: pier.dock.length, dockWidthM: pier.dock.width, deckY: pier.dock.deckY },
     },
   };
 }
@@ -503,6 +643,8 @@ function validSpot(trails, LB, x, z, minField, obsGeom, pav, reach) {
   if (zone === ZONE_RIVER) return null;
   const field = getFieldAt(x, z, zone);
   if (field < minField) return null;
+  // v3.9.2: 노란 회랑(북측 하강 계단 표시 구역) 안에는 어떤 소품도 두지 않는다 — 회랑 경계에서 1.2 m 밖
+  if (distToPoly(x, z, NORTH_RAMP_CORRIDOR) < 1.2) return null;
   if (getBridgeFillInfo(x, z).frac > 0.02) return null;
   if (obsGeom && obsClearAt(obsGeom, x, z) < (reach || 0) + 0.55) return null;
   if (pav) {
@@ -556,14 +698,17 @@ export function applyTrailClearance(layout, items) {
     for (const it of list) {
       const pad = padFn(it);
       const c = trailCorridorDist(trails, it.x, it.z);
-      if (c.d - pad >= 0) continue;
-      // 8방위 × 반경 0.6~6.0 m 결정론적 탐색 — 가장 가까운 유효 위치
+      // v3.9.2: 교목이 사용자가 표시한 노란 회랑 안이면 산책로에서 멀어도 옆으로 비킨다
+      const inCorridor = key === 'trees' && distToPoly(it.x, it.z, NORTH_RAMP_CORRIDOR) < pad + 0.4;
+      if (c.d - pad >= 0 && !inCorridor) continue;
+      // 회랑 밖으로 비키는 교목은 사면(경사지)에 내려놓을 수 있다 — 일반 충돌 교목은 기존처럼 평탄면(field ≥ 34.6)만
+      const useMinField = inCorridor && c.d - pad >= 0 ? 4.5 : minField;
       let best = null;
       for (let r = 0.6; r <= maxR + 1e-9; r += 0.4) {
         for (let a = 0; a < 16; a++) {
           const ang = (a / 16) * Math.PI * 2 + (it.id ? (it.id.length % 7) * 0.11 : 0);
           const x = it.x + Math.cos(ang) * r, z = it.z + Math.sin(ang) * r;
-          const v = validSpot(trails, LB, x, z, minField, obsGeom, pav, key === 'trees' ? (it.crownR || 2) * (it.type === 'pine' ? 1.1 : 1.45) : 0);
+          const v = validSpot(trails, LB, x, z, useMinField, obsGeom, pav, key === 'trees' ? (it.crownR || 2) * (it.type === 'pine' ? 1.1 : 1.45) : 0);
           if (!v) continue;
           if (!outsideFootprints(LB, x, z)) continue;
           const cc = trailCorridorDist(trails, x, z);
@@ -591,6 +736,7 @@ export function applyTrailClearance(layout, items) {
 }
 
 // ── 검증용 요약 ─────────────────────────────────────────────────────────────
+/** 검증용 요약 */
 export function buildTrailsSummary(buildingsLayout) {
   const L = buildTrailsLayout(buildingsLayout);
   const r2 = (v) => +v.toFixed(2);
@@ -598,6 +744,8 @@ export function buildTrailsSummary(buildingsLayout) {
   return {
     seed: L.seed,
     totals: L.totals,
+    pier: L.pier,
+    northRamp: { id: NORTH_RAMP.id, a: NORTH_RAMP.a.slice(), b: NORTH_RAMP.b.slice(), hw: NORTH_RAMP.hw, width: +(NORTH_RAMP.hw * 2).toFixed(2), riser: NORTH_RAMP.riser, corridor: NORTH_RAMP_CORRIDOR.map((p) => p.slice()) },
     hierarchy: Object.keys(TRAIL_HIERARCHY).map((k) => ({ id: k, ...TRAIL_HIERARCHY[k] })),
     junctions: L.junctions.map((j) => ({ id: j.id, x: j.x, z: j.z, r: j.r, kind: j.kind, label: j.label, trailIds: j.trailIds })),
     trails: L.trails.map((t) => ({
