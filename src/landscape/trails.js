@@ -339,9 +339,13 @@ export function buildTrails(trailsLayout, M) {
   const clayDark = M.soil.clone();
   clayDark.color = new THREE.Color('#987b60'); // 지선·격자 마사토
   clayDark.name = 'trail-marl';
-  // v3.6: 하부 강변 일주 산책로 — 노출 콘크리트 판 (밝은 회백 + 약간 따뜻한 톤)
+  // v3.6: 하부 강변 일주 산책로 · 북측 강변 경사로 — 노출 콘크리트 (맑은 회백색 · 텍스처 원색이 갈색이라 색지도는 빼고
+  //  콘크리트 노멀맵의 거푸집 결만 남긴다 → 흙길과 확실히 구분되는 매끈한 콘크리트 도로면)
   const concrete = M.concrete.clone();
-  concrete.color = new THREE.Color('#f3f0e9');   // 콘크리트 텍스처 원색에 가깝게 밝혀 노출 콘크리트 회백색이 또렷하게
+  concrete.map = null;
+  concrete.color = new THREE.Color('#d9d7d2');
+  concrete.roughness = 0.86;
+  concrete.metalness = 0.0;
   concrete.name = 'trail-concrete';
   const mats = { granite: M.granite, clay, marl: clayDark, concrete };
   const buckets = { granite: new THREE.Group(), clay: new THREE.Group(), marl: new THREE.Group(), concrete: new THREE.Group(), curb: new THREE.Group(), shoulder: new THREE.Group(), pad: new THREE.Group() };

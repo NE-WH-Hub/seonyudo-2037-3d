@@ -77,7 +77,7 @@ v1~v24의 4,552줄 단일 `index.html` 누적 패치를 폐기하고, **단일 �
 - **격벽 교행 덱 6본 · 계단 44단** — 시간의 정원 십자 격벽 위 4본(u ±6.2 · v ±6.4) · 수질정화원 분할 격벽 위 2본(u 0 · v 0) — 상면 14.39(= 격벽 상단 + 0.04) · 두께 0.34 → 하면 14.05.
 - **남측 장애인주차장** — (156.3, 138.9) rot −1.06 · 10.8×5.0 m · 상면 13.86 · 구획선 5줄(4칸 2.5×4.7) · 볼라드 4 · 안내판 `장애인주차장` · apron 1.02 m 로 gateRoad 연석 접합 · `parkingLink` → riverLoop.
 - **북측 강변 콘크리트 경사로** — `northRamp` kind `stair` → `ramp` · `surface:'concrete'` · 79단 계단(디딤판·챌면·측벽) 폐기 → 지반 +0.16 따라 13.96 → 0.86 **연속 강하**(0.5 m 표본 강하 0.000–0.408 m) · 연석 0.16 m·어깨 0.90 m·양측 난간(기둥 3 m·목재 상단 1.00 m·강관 중단 0.52 m).
-- **색상·소품** — `trail-clay` `#c08a63` → **`#b18d69`**(muted ochre · 채도 0.484→0.407) · `trail-marl` `#987b60` · `trail-concrete` `#ddd6c8`. 피크닉 탁자 `picnic_2` (176,101) → (180.30,115.79) 15.4 m 이동(gateWalk·riverLoop 사이 5.6 m 골목에 양쪽 여유가 안 들어가 가장 가까운 잔디로).
+- **색상·소품** — `trail-clay` `#c08a63` → **`#b18d69`**(muted ochre · 채도 0.484→0.407) · `trail-marl` `#987b60` · `trail-concrete` `#d9d7d2`. 피크닉 탁자 `picnic_2` (176,101) → (180.30,115.79) 15.4 m 이동(gateWalk·riverLoop 사이 5.6 m 골목에 양쪽 여유가 안 들어가 가장 가까운 잔디로).
 
 ### 3단계 검증 (`python3 scripts/verify_stage3_buildings.py`, `--offline`으로 라이브 검사 생략)
 - **A1** 에셋 로컬 파싱 7/7 — 텍스처 24장 WebP(1024 px) · GLB 7종 구조·내장 WebP·유한 min/max · MASK 3종 · credits CC0 · 5~25 MB
