@@ -291,6 +291,9 @@ export function createEditorPanel(opts) {
     const next = Math.round((cur + dir * f.step) / f.step) * f.step;
     setField(id, f.key, next);
   }
+  function clearJsonBox() {
+    if (!jsonEl.hidden) { jsonEl.hidden = true; jsonEl.value = ''; }
+  }
   function resetBuilding(id) {
     if (!targetOf(id)) return;
     state.offsets[id] = zeroOffsets();
@@ -299,6 +302,7 @@ export function createEditorPanel(opts) {
     syncChipUi();
     updateReadout();
     refreshHighlight();
+    clearJsonBox();
     save();
   }
   function resetAll() {
@@ -308,6 +312,7 @@ export function createEditorPanel(opts) {
     syncChipUi();
     updateReadout();
     refreshHighlight();
+    clearJsonBox();
     save();
   }
 
