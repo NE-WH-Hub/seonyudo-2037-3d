@@ -30,7 +30,8 @@ export function buildLandscape(buildingsLayout, models, M) {
   add(buildPergolas(L, M));
   // 소품 그룹 정적 메시 병합 (인스턴싱 메시는 그대로)
   for (const child of group.children.slice()) mergeStatic(child);
-  return { group, layout: L, summary: buildLandscapeSummary(buildingsLayout) };
+  // 3.5단계: 산책로 레이아웃(정리 이동 반영)을 그대로 빌더에 넘긴다 — 재계산 없음
+  return { group, layout: L, trails: L.trails, summary: buildLandscapeSummary(buildingsLayout) };
 }
 
 export { buildLandscapeSummary };
