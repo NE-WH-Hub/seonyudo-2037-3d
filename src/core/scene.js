@@ -22,7 +22,6 @@ import { createEditorPanel } from '../ui/editorPanel.js';
 import { buildSeonyugyo } from '../bridges/seonyugyo.js';
 import { buildSeonyuDeck } from '../bridges/seonyuDeck.js';
 import { buildYanghwaBridge } from '../bridges/yanghwaBridge.js';
-import { disposeBridgeGroup } from '../bridges/bridgeKit.js';
 import { buildBridgeSummary } from '../bridges/bridgeGeometry.js';
 import { loadStage3Assets } from '../assets/assetLoader.js';
 import { createStage3Materials } from '../materials/pbrLibrary.js';
@@ -143,7 +142,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   const bridges = new THREE.Group();
   bridges.name = 'bridges-stage2';
   scene.add(bridges);
-  // 편집 모드(🛠️ 편집)로 재빌드할 대상 그룹 참조 — initStage3 / rebuildBridge 가 갱신한다
+  // 교량·전망대 그룹 참조 (다리 편집 탭은 제거됨 — 항상 anchors 기본값 그대로)
   const bridgeRefs = { seonyugyo: null, observatory: null };
   let editor = null;
 
@@ -169,13 +168,11 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       for (const m of groundMeshes) { m.material = terrainMat; }
       applyColorMode();
 
-      // 2단계 교량·전망대 → CC0 PBR 재질 업그레이드 마운트 (편집 오버라이드가 있으면 그 파라미터로 첫 빌드)
-      const ov0 = editor ? editor.getOverrides() : null;
-      bridgeRefs.seonyugyo = buildSeonyugyo(matLib, ov0);
-      bridgeRefs.observatory = buildSeonyuDeck(matLib, ov0);
+      // 2단계 교량·전망대 → CC0 PBR 재질 업그레이드 마운트 (편집 오버라이드 없음 — 기본값 그대로)
+      bridgeRefs.seonyugyo = buildSeonyugyo(matLib);
+      bridgeRefs.observatory = buildSeonyuDeck(matLib);
       bridges.add(bridgeRefs.seonyugyo, bridgeRefs.observatory, buildYanghwaBridge(matLib));
       window.__SY_BRIDGES = buildBridgeSummary();
-      if (editor) editor.refresh();
 
       // 3단계 건물·정원 + 조경·식생
       const L = buildBuildingsLayout();
@@ -184,6 +181,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       stage3.buildings = b;
       stage3.buildingsSummary = b.summary;
       scene.add(b.group);
+      // 저장된 건물 편집 오프셋(Δx·Δz·Δy·yaw) 적용 — 오프셋 0 이면 기존 좌표·회전 그대로
+      if (editor) editor.refresh();
 
       const land = buildLandscape(L, assets.models, M);
       stage3.landscape = land;
@@ -304,26 +303,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     controls.enabled = false;
     return true;
   }
-  function rebuildBridge(kind) {
-    if (!stage3.matLib) return null;
-    const ov = editor ? editor.getOverrides() : null;
-    let next = null;
-    if (kind === 'seonyugyo') {
-      next = buildSeonyugyo(stage3.matLib, ov);
-      const old = bridgeRefs.seonyugyo;
-      if (old) { bridges.remove(old); disposeBridgeGroup(old); }
-      bridgeRefs.seonyugyo = next;
-      bridges.add(next);
-    } else if (kind === 'observatory') {
-      next = buildSeonyuDeck(stage3.matLib, ov);
-      const old = bridgeRefs.observatory;
-      if (old) { bridges.remove(old); disposeBridgeGroup(old); }
-      bridgeRefs.observatory = next;
-      bridges.add(next);
-    }
-    window.__SY_BRIDGES = buildBridgeSummary();
-    return next ? next.userData.layout : null;
-  }
+  // (v3.8.1: 다리 편집 탭 제거 — 교량은 항상 anchors 기본값으로만 빌드하므로 rebuildBridge 는 없다)
 
   const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
   function describePoint(x, z) {
@@ -364,16 +344,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   applyVisibility();
   applyColorMode();
 
-  // ── 🛠️ 편집 패널 (좌상단 ☰ 메뉴 옆 캡슐 토글, 기본 접힘) ─────────────────────
+  // ── 🛠️ 건물 편집 패널 (좌상단 ☰ 메뉴 옆 캡슐 토글, 기본 접힘) ─────────────────
   editor = createEditorPanel({
     toggleRoot: hudRoot.querySelector('.hud-toprow'),
     cardRoot: document.body,
     scene,
-    getLayout: (kind) => {
-      const g = bridgeRefs[kind];
-      return g && g.userData ? g.userData.layout : null;
-    },
-    rebuild: (kind) => rebuildBridge(kind),
+    getBuildingsRoot: () => (stage3.buildings ? stage3.buildings.group : null),
+    groundAt: (x, z) => getGroundHeight(x, z),
     flyTo: (view) => flyToView(view),
     onOpenChange: (isOpen) => { if (isOpen && hud) hud.setOpen(false); },
   });

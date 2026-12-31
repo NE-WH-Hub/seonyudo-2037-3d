@@ -59,11 +59,16 @@
       border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 24px rgba(30,45,55,.12);
       font-size:12px; font-variant-numeric:tabular-nums; }
     .editor-card[hidden] { display:none !important; }
-    .editor-tabs { display:flex; gap:4px; margin-top:8px; }
-    .editor-tab { flex:1; font:inherit; font-size:10.5px; font-weight:600; padding:6px 2px; color:var(--ink);
-      background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:8px; cursor:pointer; white-space:nowrap;
+    .editor-bpick { margin-top:8px; display:flex; flex-direction:column; gap:5px; }
+    .editor-bsel { width:100%; height:32px; padding:0 8px; font:inherit; font-size:12px; font-weight:700; color:var(--ink);
+      background:rgba(255,255,255,.86); border:1px solid var(--line); border-radius:8px; cursor:pointer; touch-action:manipulation; }
+    .editor-chips { display:flex; flex-wrap:wrap; gap:4px; }
+    .editor-chip { font:inherit; font-size:10px; font-weight:600; padding:4px 7px; color:var(--ink);
+      background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:999px; cursor:pointer; white-space:nowrap;
       touch-action:manipulation; }
-    .editor-tab.active { background:#2f4653; color:#fff; border-color:#2f4653; }
+    .editor-chip:hover { background:#fff; border-color:rgba(42,60,72,.35); }
+    .editor-chip.active { background:#2f4653; color:#fff; border-color:#2f4653; }
+    .editor-chip.modified:not(.active) { background:#e6f7fb; border-color:#22a5c4; color:#0e5a6e; }
     .editor-rows { margin-top:8px; display:flex; flex-direction:column; gap:7px; }
     .ed-row { border-top:1px solid var(--line); padding-top:6px; }
     .ed-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }

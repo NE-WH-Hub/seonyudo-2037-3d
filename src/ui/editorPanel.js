@@ -1,120 +1,86 @@
-// 선유도 v2 — 🛠️ 편집 패널 (실시간 형상 편집)
-// · 대상 3개: ① 아치 북 스프링(seonyugyo) ② 전망대 계단(seonyuDeck) ③ 전망대 길/경사로(seonyuDeck)
-// · 모든 값이 기본값이면 getOverrides() → null → geometry 는 기존 anchors 계산 그대로(100% 동일)
-// · 값 변경 → 해당 교량 그룹만 재빌드(이전 메시 dispose 는 scene.js rebuild 콜백이 담당)
-// · localStorage 자동 저장/복원 (?resetEdit=1 이면 저장값 삭제 후 기본값으로 시작 — 기본 로드는 영향 없음)
-// · 저장 키 v2: 구버전 v1 저장값은 새 기본값에 이미 반영돼 있어 이중 적용을 막기 위해 로드 시 제거한다.
-// · ☰ 메뉴 HUD 와 상호 배타(onOpenChange) · 탭 선택 시 카메라 부드럽게 포커스 · 반투명 강조 링 표시
+// 선유도 v2 — 🛠️ 건물 편집 패널 (건물 위치·회전 실시간 조정)
+// · 대상: 선유도 주요 건물 12곳 — 이야기관 · 녹색기둥의 정원 · 선유정 · 관리사무소 · 시간의 정원 · 수질정화원
+//   · 유리 온실 1·2 · 수도양화검문소 · 조류관찰대 · 카페테리아 나루 · 화장실
+// · 다리 편집 탭(아치 북 스프링 · 전망대 계단 · 전망대 길/경사로)은 제거했다 — 그 기본값은 anchors.js 에 구워져
+//   있고, 편집 오버라이드 없이 항상 그 값 그대로 빌드된다 (verify_stage2 단언 불변).
+// · 각 건물 루트 그룹(makeRoot: position=(center x, 0, center z), rotation.y=rot)의 기준값을 userData 에서 읽어
+//   Δx·Δz·Δy·yaw 오프셋만 더한다. 모든 오프셋이 0 이면 기존 좌표·회전과 100% 동일(부동소수점까지 같은 값).
+// · localStorage 자동 저장/복원 키: seonyudo2037.buildings.overrides.v1 (?resetEdit=1 이면 초기화)
+//   구버전 다리 편집 키(seonyudo2037.editor.overrides.v2 / v1)는 로드 시 삭제·무시한다.
+// · ☰ 메뉴 HUD 와 상호 배타(onOpenChange) · 건물 선택 시 카메라 650ms 포커스 · 청록 반투명 강조 링 표시
 
 import * as THREE from 'three';
-import { ANCHORS } from '../config/anchors.js';
 
-export const EDITOR_STORAGE_KEY = 'seonyudo2037.editor.overrides.v2';
-export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.editor.overrides.v1'];
+export const EDITOR_STORAGE_KEY = 'seonyudo2037.buildings.overrides.v1';
+export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.editor.overrides.v2', 'seonyudo2037.editor.overrides.v1'];
 
-const TABS = ['northSpring', 'stair', 'ramp'];
-const KINDS = ['seonyugyo', 'observatory'];
+export const BUILDING_FIELDS = [
+  { key: 'dx', label: 'Δx (동+)', min: -40, max: 40, step: 0.5, def: 0, unit: 'm', digits: 1 },
+  { key: 'dz', label: 'Δz (남+)', min: -40, max: 40, step: 0.5, def: 0, unit: 'm', digits: 1 },
+  { key: 'dy', label: 'Δy (높이)', min: -5, max: 5, step: 0.1, def: 0, unit: 'm', digits: 1 },
+  { key: 'yawDeg', label: '회전 yaw°', min: -180, max: 180, step: 1, def: 0, unit: '°', digits: 0 },
+];
 
-const OB = ANCHORS.observatory;
-const STAIR_U0 = OB.stairTopUV ? OB.stairTopUV[0] : -8.0;
-const STAIR_YAW0 = OB.stairYawDeg != null ? OB.stairYawDeg : 0;
-const STAIR_STEPS0 = OB.stairSteps || 20;
-const STAIR_RUN0 = OB.stairRun != null ? OB.stairRun : +(STAIR_STEPS0 * 0.32).toFixed(2);   // 기본 수평 길이 (anchors.stairRun)
-const STAIR_W0 = OB.stairWidth || 5.2;
-const STAIR_DY0 = OB.stairDy != null ? OB.stairDy : 0;
-const RAMP_U0 = OB.rampStartUV ? OB.rampStartUV[0] : 0.0;
-const RAMP_MID_DX0 = OB.rampMidDx != null ? OB.rampMidDx : 0;
-const RAMP_MID_DZ0 = OB.rampMidDz != null ? OB.rampMidDz : 0;
-const RAMP_END_DX0 = OB.rampEndDx != null ? OB.rampEndDx : 0;
-const RAMP_END_DZ0 = OB.rampEndDz != null ? OB.rampEndDz : 0;
-const RAMP_W0 = OB.rampWidth != null ? OB.rampWidth : 3.0;
-const RAMP_DY0 = OB.rampDy != null ? OB.rampDy : 0;
+// root = buildBuildings(…) 가 만든 루트 그룹 name (makeRoot 이름 규약)
+export const BUILDING_TARGETS = [
+  { id: 'storyHall', label: '이야기관', root: 'building-storyHall' },
+  { id: 'greenPillarGarden', label: '녹색기둥의 정원', root: 'building-greenPillarGarden' },
+  { id: 'seonyujeong', label: '선유정', root: 'building-seonyujeong' },
+  { id: 'managementOffice', label: '관리사무소', root: 'building-managementOffice' },
+  { id: 'timeGarden', label: '시간의 정원', root: 'building-timeGarden' },
+  { id: 'waterPurification', label: '수질정화원', root: 'building-waterPurification' },
+  { id: 'greenhouse_0', label: '유리 온실 1', root: 'building-greenhouse-0' },
+  { id: 'greenhouse_1', label: '유리 온실 2', root: 'building-greenhouse-1' },
+  { id: 'checkpoint', label: '수도양화검문소', root: 'building-checkpoint' },
+  { id: 'birdHide', label: '조류관찰대', root: 'building-birdHide' },
+  { id: 'cafeteria', label: '카페테리아 나루', root: 'building-cafeteria' },
+  { id: 'restroom', label: '화장실', root: 'building-restroom' },
+];
 
-export const EDITOR_SPECS = {
-  northSpring: {
-    label: '아치 북 스프링', kind: 'seonyugyo',
-    fields: [
-      { key: 'dx', label: 'Δx (동+)', min: -25, max: 25, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'dz', label: 'Δz (남+)', min: -25, max: 25, step: 0.5, def: 0, unit: 'm', digits: 1 },
-      { key: 'dy', label: 'Δy (높이)', min: -5, max: 5, step: 0.25, def: 0, unit: 'm', digits: 2 },
-      { key: 'yawDeg', label: '회전 yaw°', min: -30, max: 30, step: 1, def: 0, unit: '°', digits: 0 },
-    ],
-  },
-  stair: {
-    label: '전망대 계단', kind: 'observatory',
-    fields: [
-      { key: 'u', label: '데크 위치 u', min: -45, max: 45, step: 0.5, def: STAIR_U0, unit: 'm', digits: 1 },
-      { key: 'yawDeg', label: '방향 yaw°', min: -60, max: 60, step: 1, def: STAIR_YAW0, unit: '°', digits: 0 },
-      { key: 'run', label: '수평 길이 run', min: 4, max: 25, step: 0.1, def: STAIR_RUN0, unit: 'm', digits: 1 },
-      { key: 'width', label: '폭 width', min: 2, max: 10, step: 0.2, def: STAIR_W0, unit: 'm', digits: 1 },
-      { key: 'steps', label: '단수 steps', min: 10, max: 40, step: 1, def: STAIR_STEPS0, unit: '단', digits: 0 },
-      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: STAIR_DY0, unit: 'm', digits: 1 },
-    ],
-  },
-  ramp: {
-    label: '전망대 길(경사로)', kind: 'observatory',
-    fields: [
-      { key: 'u', label: '시작 위치 u', min: -45, max: 45, step: 0.5, def: RAMP_U0, unit: 'm', digits: 1 },
-      { key: 'midDx', label: '중간 Δx', min: -25, max: 25, step: 0.5, def: RAMP_MID_DX0, unit: 'm', digits: 1 },
-      { key: 'midDz', label: '중간 Δz', min: -25, max: 25, step: 0.5, def: RAMP_MID_DZ0, unit: 'm', digits: 1 },
-      { key: 'endDx', label: '착지 Δx', min: -30, max: 30, step: 0.5, def: RAMP_END_DX0, unit: 'm', digits: 1 },
-      { key: 'endDz', label: '착지 Δz', min: -30, max: 30, step: 0.5, def: RAMP_END_DZ0, unit: 'm', digits: 1 },
-      { key: 'width', label: '폭 width', min: 1.5, max: 6, step: 0.1, def: RAMP_W0, unit: 'm', digits: 1 },
-      { key: 'dy', label: '높이 오프셋 Δy', min: -3, max: 3, step: 0.1, def: RAMP_DY0, unit: 'm', digits: 1 },
-    ],
-  },
-};
-
-function fieldSpec(tab, key) {
-  const spec = EDITOR_SPECS[tab];
-  if (!spec) return null;
-  for (let i = 0; i < spec.fields.length; i++) if (spec.fields[i].key === key) return spec.fields[i];
+function targetOf(id) {
+  for (const t of BUILDING_TARGETS) if (t.id === id) return t;
   return null;
 }
 
-function defaultTabState(tab) {
+function fieldOf(key) {
+  for (const f of BUILDING_FIELDS) if (f.key === key) return f;
+  return null;
+}
+
+function zeroOffsets() {
   const out = {};
-  for (const f of EDITOR_SPECS[tab].fields) out[f.key] = f.def;
+  for (const f of BUILDING_FIELDS) out[f.key] = f.def;
   return out;
 }
 
 function fmtField(f, v) {
   const d = f.digits != null ? f.digits : 1;
   let s;
-  if (v === 0) s = (0).toFixed(d);
+  if (Math.abs(v) < 1e-9) s = (0).toFixed(d);
   else if (v < 0) s = '−' + Math.abs(v).toFixed(d);
   else s = '+' + v.toFixed(d);
   if (!f.unit) return s;
-  return f.unit === '단' ? s + '단' : s + ' ' + f.unit;
+  return f.unit === '°' ? s + '°' : s + ' ' + f.unit;
 }
 
-function cloneState(src) {
-  const out = {};
-  for (const t of TABS) {
-    out[t] = {};
-    for (const f of EDITOR_SPECS[t].fields) out[t][f.key] = src[t][f.key];
-  }
-  return out;
-}
+const DEG = Math.PI / 180;
 
 export function createEditorPanel(opts) {
   const toggleRoot = opts.toggleRoot;
   const cardRoot = opts.cardRoot;
   const scene = opts.scene || null;
-  const getLayout = opts.getLayout || null;
-  const rebuild = opts.rebuild || null;
+  const getBuildingsRoot = opts.getBuildingsRoot || (() => null);
+  const groundAt = opts.groundAt || null;
   const flyTo = opts.flyTo || null;
   const onOpenChange = opts.onOpenChange || null;
 
   const state = {
-    tab: 'northSpring',
-    northSpring: defaultTabState('northSpring'),
-    stair: defaultTabState('stair'),
-    ramp: defaultTabState('ramp'),
+    building: BUILDING_TARGETS[0].id,
+    offsets: {},
   };
-  const dirty = { seonyugyo: false, observatory: false };
+  for (const t of BUILDING_TARGETS) state.offsets[t.id] = zeroOffsets();
 
-  // ── 구버전(v1) 저장값 제거 — 새 기본값(anchors)과 이중 적용 방지 ─────────────
+  // ── 구버전(다리 편집) 저장값 제거 — 새 건물 편집 키와 충돌하지 않도록 삭제·무시 ──
   try {
     for (const k of LEGACY_EDITOR_STORAGE_KEYS) window.localStorage.removeItem(k);
   } catch (e) { /* 무시 */ }
@@ -133,17 +99,17 @@ export function createEditorPanel(opts) {
     if (!raw) return false;
     let d = null;
     try { d = JSON.parse(raw); } catch (e) { return false; }
-    if (!d || typeof d !== 'object') return false;
+    if (!d || typeof d !== 'object' || !d.buildings || typeof d.buildings !== 'object') return false;
     let any = false;
-    for (const t of TABS) {
-      const src = d[t];
+    for (const t of BUILDING_TARGETS) {
+      const src = d.buildings[t.id];
       if (!src || typeof src !== 'object') continue;
-      for (const f of EDITOR_SPECS[t].fields) {
+      for (const f of BUILDING_FIELDS) {
         const v = src[f.key];
         if (typeof v === 'number' && Number.isFinite(v)) {
           const clamped = Math.max(f.min, Math.min(f.max, v));
-          state[t][f.key] = clamped;
-          if (Math.abs(clamped - f.def) > 1e-9) any = true;
+          state.offsets[t.id][f.key] = clamped;
+          if (Math.abs(clamped) > 1e-9) any = true;
         }
       }
     }
@@ -168,27 +134,29 @@ export function createEditorPanel(opts) {
   card.className = 'editor-card';
   card.id = 'editor-card';
   card.hidden = true;
-  card.setAttribute('aria-label', '선유도 v2 편집 패널');
+  card.setAttribute('aria-label', '선유도 v2 건물 편집 패널');
+  const optHtml = BUILDING_TARGETS.map((t) => '<option value="' + t.id + '">' + t.label + '</option>').join('');
+  const chipHtml = BUILDING_TARGETS.map((t) => '<button type="button" class="editor-chip" data-bid="' + t.id + '">' + t.label + '</button>').join('');
   card.innerHTML =
     '<header class="editor-head">' +
       '<div class="hud-headrow">' +
-        '<div class="hud-title">🛠️ 편집 <span>실시간 형상 조정</span></div>' +
+        '<div class="hud-title">🛠️ 건물 편집 <span>위치 · 회전 실시간 조정</span></div>' +
         '<button type="button" class="hud-close" data-role="editor-close" aria-label="편집 닫기">✕</button>' +
       '</div>' +
     '</header>' +
-    '<div class="editor-tabs" role="tablist">' +
-      '<button type="button" class="editor-tab" data-tab="northSpring" role="tab">아치 북 스프링</button>' +
-      '<button type="button" class="editor-tab" data-tab="stair" role="tab">전망대 계단</button>' +
-      '<button type="button" class="editor-tab" data-tab="ramp" role="tab">전망대 길</button>' +
+    '<div class="editor-bpick">' +
+      '<label class="ed-label" for="editor-building-select">건물 선택</label>' +
+      '<select class="editor-bsel" id="editor-building-select" data-role="building-select" aria-label="편집할 건물 선택">' + optHtml + '</select>' +
+      '<div class="editor-chips" data-role="building-chips" role="group" aria-label="건물 목록">' + chipHtml + '</div>' +
     '</div>' +
     '<div class="editor-rows" data-role="rows"></div>' +
     '<div class="editor-readout" data-role="readout"></div>' +
     '<div class="editor-actions">' +
-      '<button type="button" data-role="reset-tab">↺ 원래대로</button>' +
+      '<button type="button" data-role="reset-building">↺ 이 건물 원래대로</button>' +
       '<button type="button" data-role="reset-all">전체 초기화</button>' +
       '<button type="button" class="primary" data-role="copy-json">📋 설정 복사(JSON)</button>' +
     '</div>' +
-    '<textarea class="editor-json" data-role="json" readonly hidden aria-label="편집 설정 JSON"></textarea>' +
+    '<textarea class="editor-json" data-role="json" readonly hidden aria-label="건물 편집 설정 JSON"></textarea>' +
     '<div class="editor-toast" data-role="toast" hidden></div>';
   if (cardRoot) cardRoot.appendChild(card);
 
@@ -196,81 +164,106 @@ export function createEditorPanel(opts) {
   const readoutEl = card.querySelector('[data-role="readout"]');
   const jsonEl = card.querySelector('[data-role="json"]');
   const toastEl = card.querySelector('[data-role="toast"]');
-  const tabBtns = Array.prototype.slice.call(card.querySelectorAll('.editor-tab'));
+  const selEl = card.querySelector('[data-role="building-select"]');
+  const chipEls = Array.prototype.slice.call(card.querySelectorAll('.editor-chip'));
   const closeBtn = card.querySelector('[data-role="editor-close"]');
-  const resetTabBtn = card.querySelector('[data-role="reset-tab"]');
+  const resetBuildingBtn = card.querySelector('[data-role="reset-building"]');
   const resetAllBtn = card.querySelector('[data-role="reset-all"]');
   const copyBtn = card.querySelector('[data-role="copy-json"]');
 
-  for (const b of tabBtns) {
-    b.addEventListener('click', () => selectTab(b.dataset.tab));
-  }
+  selEl.addEventListener('change', () => selectBuilding(selEl.value));
+  for (const c of chipEls) c.addEventListener('click', () => selectBuilding(c.dataset.bid));
   closeBtn.addEventListener('click', () => setOpen(false));
-  resetTabBtn.addEventListener('click', () => resetTab(state.tab));
+  resetBuildingBtn.addEventListener('click', () => resetBuilding(state.building));
   resetAllBtn.addEventListener('click', () => resetAll());
   copyBtn.addEventListener('click', copyJson);
 
-  // ── 반투명 강조 링 (편집 패널 열렸을 때만, 선택 대상만) ─────────────────────
+  // ── 반투명 강조 링 (편집 패널 열렸을 때만, 선택 건물만) ─────────────────────
   const hlRoot = new THREE.Group();
   hlRoot.name = 'editor-highlight';
   hlRoot.visible = false;
   if (scene) scene.add(hlRoot);
-  const HL_GEOM = new THREE.TorusGeometry(1, 0.03, 8, 64);
-  const hl = {};
-  function makeHighlight(name) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0x22d3ee, transparent: true, opacity: 0.55,
-      depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-    });
-    const ringH = new THREE.Mesh(HL_GEOM, mat);
-    ringH.rotation.x = -Math.PI / 2;
-    ringH.renderOrder = 999;
-    ringH.frustumCulled = false;
-    const ringV = new THREE.Mesh(HL_GEOM, mat);
-    ringV.renderOrder = 999;
-    ringV.frustumCulled = false;
-    const g = new THREE.Group();
-    g.name = 'editor-hl-' + name;
-    g.visible = false;
-    g.add(ringH);
-    g.add(ringV);
-    hlRoot.add(g);
-    return { group: g, ringH, ringV, mat };
+  const HL_GEOM = new THREE.TorusGeometry(1, 0.022, 8, 72);
+  const hlMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee, transparent: true, opacity: 0.55,
+    depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const ringH = new THREE.Mesh(HL_GEOM, hlMat);
+  ringH.rotation.x = -Math.PI / 2;
+  ringH.renderOrder = 998;
+  ringH.frustumCulled = false;
+  const ringV = new THREE.Mesh(HL_GEOM, hlMat);
+  ringV.renderOrder = 999;
+  ringV.frustumCulled = false;
+  hlRoot.add(ringH, ringV);
+
+  // ── 건물 루트 그룹 조회·적용 ─────────────────────────────────────────────────
+  function findRoot(id) {
+    const t = targetOf(id);
+    const grp = getBuildingsRoot ? getBuildingsRoot() : null;
+    if (!t || !grp) return null;
+    return grp.getObjectByName(t.root) || null;
   }
-  for (const t of TABS) hl[t] = makeHighlight(t);
+  function baseOf(obj) {
+    const u = obj.userData || {};
+    if (u.center && Array.isArray(u.center)) return { cx: u.center[0], cz: u.center[1], rot: u.rot || 0 };
+    // userData.center 가 없는 경우 — 현재 트랜스폼을 기준값으로 고정
+    u.center = [obj.position.x, obj.position.z];
+    u.rot = obj.rotation.y || 0;
+    return { cx: u.center[0], cz: u.center[1], rot: u.rot };
+  }
+  // 오프셋 적용 — 모두 0 이면 makeRoot 원래 값 그대로 (부동소수점 동일)
+  function applyBuilding(id) {
+    const obj = findRoot(id);
+    if (!obj) return false;
+    const base = baseOf(obj);
+    const o = state.offsets[id];
+    const zero = Math.abs(o.dx) < 1e-9 && Math.abs(o.dz) < 1e-9 && Math.abs(o.dy) < 1e-9 && Math.abs(o.yawDeg) < 1e-9;
+    if (zero) {
+      obj.position.set(base.cx, 0, base.cz);
+      obj.rotation.y = base.rot;
+    } else {
+      obj.position.set(base.cx + o.dx, o.dy, base.cz + o.dz);
+      obj.rotation.y = base.rot + o.yawDeg * DEG;
+    }
+    return true;
+  }
+  function applyAll() {
+    for (const t of BUILDING_TARGETS) applyBuilding(t.id);
+  }
 
   // ── 상태 helpers ─────────────────────────────────────────────────────────
   let open = false;
 
-  function hasAnyOverride() {
-    for (const t of TABS) {
-      for (const f of EDITOR_SPECS[t].fields) {
-        if (Math.abs(state[t][f.key] - f.def) > 1e-9) return true;
-      }
-    }
+  function isModified(id) {
+    const o = state.offsets[id];
+    for (const f of BUILDING_FIELDS) if (Math.abs(o[f.key] - f.def) > 1e-9) return true;
     return false;
   }
-
+  function hasAnyOverride() {
+    for (const t of BUILDING_TARGETS) if (isModified(t.id)) return true;
+    return false;
+  }
+  function changedBuildings() {
+    const out = {};
+    for (const t of BUILDING_TARGETS) {
+      if (!isModified(t.id)) continue;
+      const o = state.offsets[t.id];
+      out[t.id] = { label: t.label, dx: o.dx, dz: o.dz, dy: o.dy, yawDeg: o.yawDeg };
+    }
+    return out;
+  }
   function getOverrides() {
     if (!hasAnyOverride()) return null;
-    const st = state;
-    return {
-      northSpring: { dx: st.northSpring.dx, dz: st.northSpring.dz, dy: st.northSpring.dy, yawDeg: st.northSpring.yawDeg },
-      stair: { u: st.stair.u, yawDeg: st.stair.yawDeg, run: st.stair.run, width: st.stair.width, steps: st.stair.steps, dy: st.stair.dy },
-      ramp: { u: st.ramp.u, midDx: st.ramp.midDx, midDz: st.ramp.midDz, endDx: st.ramp.endDx, endDz: st.ramp.endDz, width: st.ramp.width, dy: st.ramp.dy },
-    };
+    return changedBuildings();
   }
-
   function buildExport() {
     return {
       version: 1,
-      tool: 'seonyudo-2037-3d editor',
-      northSpring: { dx: state.northSpring.dx, dz: state.northSpring.dz, dy: state.northSpring.dy, yawDeg: state.northSpring.yawDeg },
-      stair: { u: state.stair.u, yawDeg: state.stair.yawDeg, run: state.stair.run, width: state.stair.width, steps: state.stair.steps, dy: state.stair.dy },
-      ramp: { u: state.ramp.u, midDx: state.ramp.midDx, midDz: state.ramp.midDz, endDx: state.ramp.endDx, endDz: state.ramp.endDz, width: state.ramp.width, dy: state.ramp.dy },
+      tool: 'seonyudo-2037-3d building editor',
+      buildings: changedBuildings(),
     };
   }
-
   function save() {
     try {
       if (hasAnyOverride()) window.localStorage.setItem(EDITOR_STORAGE_KEY, JSON.stringify(buildExport()));
@@ -278,72 +271,54 @@ export function createEditorPanel(opts) {
     } catch (e) { /* 저장소 차단 시 무시 */ }
   }
 
-  // ── 리빌드 스케줄 (rAF 로 합치기) ──────────────────────────────────────────
-  let rafId = 0;
-  function scheduleRebuild() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => { rafId = 0; flush(); });
-  }
-  function flush() {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-    let did = false;
-    for (const kind of KINDS) {
-      if (!dirty[kind]) continue;
-      dirty[kind] = false;
-      if (rebuild) rebuild(kind);
-      did = true;
-    }
-    save();
-    updateReadout();
-    refreshHighlight();
-    return did;
-  }
-
   // ── 값 변경 ─────────────────────────────────────────────────────────────────
-  function setField(tab, key, raw) {
-    const f = fieldSpec(tab, key);
-    if (!f) return null;
+  function setField(id, key, raw) {
+    const f = fieldOf(key);
+    if (!f || !targetOf(id)) return null;
     let v = Number(raw);
     if (!Number.isFinite(v)) return null;
     v = Math.max(f.min, Math.min(f.max, v));
     if (f.digits === 0) v = Math.round(v);
     else v = Math.round(v * 10000) / 10000;
-    state[tab][key] = v;
-    dirty[EDITOR_SPECS[tab].kind] = true;
-    syncFieldsUi(tab);
+    state.offsets[id][key] = v;
+    applyBuilding(id);
+    syncFieldsUi(id);
+    syncChipUi();
     updateReadout();
-    scheduleRebuild();
+    refreshHighlight();
+    save();
     return v;
   }
-  function nudgeField(tab, f, dir) {
-    const cur = state[tab][f.key];
+  function nudgeField(id, f, dir) {
+    const cur = state.offsets[id][f.key];
     const next = Math.round((cur + dir * f.step) / f.step) * f.step;
-    setField(tab, f.key, next);
+    setField(id, f.key, next);
   }
-  function resetTabState(tab) {
-    for (const f of EDITOR_SPECS[tab].fields) state[tab][f.key] = f.def;
-  }
-  function resetTab(tab) {
-    if (!tab || TABS.indexOf(tab) < 0) tab = state.tab;
-    resetTabState(tab);
-    dirty[EDITOR_SPECS[tab].kind] = true;
+  function resetBuilding(id) {
+    if (!targetOf(id)) return;
+    state.offsets[id] = zeroOffsets();
+    applyBuilding(id);
     renderRows();
-    flush();
+    syncChipUi();
+    updateReadout();
+    refreshHighlight();
+    save();
   }
   function resetAll() {
-    for (const t of TABS) resetTabState(t);
-    dirty.seonyugyo = true;
-    dirty.observatory = true;
+    for (const t of BUILDING_TARGETS) state.offsets[t.id] = zeroOffsets();
+    applyAll();
     renderRows();
-    flush();
+    syncChipUi();
+    updateReadout();
+    refreshHighlight();
+    save();
   }
 
   // ── 렌더 ─────────────────────────────────────────────────────────────────
   function renderRows() {
-    const tab = state.tab;
-    const spec = EDITOR_SPECS[tab];
+    const id = state.building;
     rowsEl.innerHTML = '';
-    for (const f of spec.fields) {
+    for (const f of BUILDING_FIELDS) {
       const row = document.createElement('div');
       row.className = 'ed-row';
       row.dataset.field = f.key;
@@ -355,7 +330,7 @@ export function createEditorPanel(opts) {
       lab.textContent = f.label;
       const val = document.createElement('span');
       val.className = 'ed-val';
-      val.textContent = fmtField(f, state[tab][f.key]);
+      val.textContent = fmtField(f, state.offsets[id][f.key]);
       head.appendChild(lab);
       head.appendChild(val);
 
@@ -374,7 +349,7 @@ export function createEditorPanel(opts) {
       range.min = String(f.min);
       range.max = String(f.max);
       range.step = String(f.step);
-      range.value = String(state[tab][f.key]);
+      range.value = String(state.offsets[id][f.key]);
       range.setAttribute('aria-label', f.label);
       const plus = document.createElement('button');
       plus.type = 'button';
@@ -383,9 +358,9 @@ export function createEditorPanel(opts) {
       plus.textContent = '+';
       plus.setAttribute('aria-label', f.label + ' 늘리기');
 
-      range.addEventListener('input', () => setField(tab, f.key, parseFloat(range.value)));
-      minus.addEventListener('click', () => nudgeField(tab, f, -1));
-      plus.addEventListener('click', () => nudgeField(tab, f, 1));
+      range.addEventListener('input', () => setField(id, f.key, parseFloat(range.value)));
+      minus.addEventListener('click', () => nudgeField(id, f, -1));
+      plus.addEventListener('click', () => nudgeField(id, f, 1));
 
       ctrl.appendChild(minus);
       ctrl.appendChild(range);
@@ -394,138 +369,102 @@ export function createEditorPanel(opts) {
       row.appendChild(ctrl);
       rowsEl.appendChild(row);
     }
-    for (const b of tabBtns) b.classList.toggle('active', b.dataset.tab === tab);
   }
 
-  function syncFieldsUi(tab) {
-    if (tab !== state.tab) return;
+  function syncFieldsUi(id) {
+    if (id !== state.building) return;
     const rows = rowsEl.querySelectorAll('.ed-row');
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const key = row.dataset.field;
-      const f = fieldSpec(tab, key);
+      const f = fieldOf(key);
       if (!f) continue;
       const val = row.querySelector('.ed-val');
       const range = row.querySelector('.ed-range');
-      const v = state[tab][key];
+      const v = state.offsets[id][key];
       if (val) val.textContent = fmtField(f, v);
       if (range && document.activeElement !== range) range.value = String(v);
     }
   }
 
-  function updateReadout() {
-    const tab = state.tab;
-    const kind = EDITOR_SPECS[tab].kind;
-    const layout = getLayout ? getLayout(kind) : null;
-    let text = '';
-    if (!layout) {
-      text = '형상 불러오는 중…';
-    } else if (tab === 'northSpring') {
-      const m = layout.meta;
-      const sn = m.springNorth;
-      const yawTotal = (m.archRotationDeg || 0) + state.northSpring.yawDeg;
-      text = '스프링 중심 X ' + sn[0].toFixed(1) + ' · Z ' + sn[1].toFixed(1) +
-        ' · 기초 EL ' + m.springBaseELNorth.toFixed(2) +
-        ' · 아치축 ' + yawTotal.toFixed(1) + '°';
-    } else if (tab === 'stair') {
-      const S = layout.stair;
-      text = '수평 ' + S.totalRun.toFixed(2) + ' m · 단높이 ' + S.riser.toFixed(3) + ' m · 디딤 ' + S.tread.toFixed(3) + ' m' +
-        ' · 하강 ' + (S.topY - S.bottomY).toFixed(2) + ' m';
-      if (!S.allPlateau) text += ' · ⚠ 착지면이 평탄면 밖';
-    } else {
-      const R = layout.ramp;
-      text = '길이 ' + R.length.toFixed(2) + ' m · 경사도 ' + (R.averageGrade * 100).toFixed(2) + '%' +
-        ' · 높이차 ' + R.drop.toFixed(2) + ' m';
-      if (!R.allPlateau) text += ' · ⚠ 착지면이 평탄면 밖';
+  function syncChipUi() {
+    selEl.value = state.building;
+    for (const c of chipEls) {
+      const on = c.dataset.bid === state.building;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.classList.toggle('modified', isModified(c.dataset.bid));
     }
+  }
+
+  function updateReadout() {
+    const t = targetOf(state.building);
+    const o = state.offsets[state.building];
+    const obj = findRoot(state.building);
+    let text = t.label;
+    if (obj) {
+      const base = baseOf(obj);
+      text = t.label + ' · 기본 (' + base.cx.toFixed(1) + ', ' + base.cz.toFixed(1) + ') · ' + (base.rot / DEG).toFixed(1) + '°' +
+        ' → 현재 (' + (base.cx + o.dx).toFixed(1) + ', ' + (base.cz + o.dz).toFixed(1) + ') · ' + ((base.rot + o.yawDeg * DEG) / DEG).toFixed(1) + '°' +
+        ' · Δy ' + fmtField(fieldOf('dy'), o.dy);
+    } else {
+      text += ' · 건물 로딩 중…';
+    }
+    if (isModified(state.building)) text += ' · ● 수정됨';
     readoutEl.textContent = text;
   }
 
-  function refreshHighlight() {
-    let anyVisible = false;
-    for (const t of TABS) hl[t].group.visible = false;
-    if (open) {
-      const tab = state.tab;
-      const kind = EDITOR_SPECS[tab].kind;
-      const layout = getLayout ? getLayout(kind) : null;
-      if (layout) {
-        const obj = hl[tab];
-        let cx = 0, cy = 0, cz = 0, r = 5;
-        if (tab === 'northSpring') {
-          const m = layout.meta;
-          cx = m.springNorth[0];
-          cz = m.springNorth[1];
-          cy = layout.foundations[1].capTopY + 0.6;
-          r = 5.2;
-        } else if (tab === 'stair') {
-          const S = layout.stair;
-          const half = S.totalRun * 0.5;
-          cx = S.top[0] + S.dir[0] * half;
-          cz = S.top[1] + S.dir[1] * half;
-          cy = (S.topY + S.bottomY) * 0.5 + 0.3;
-          r = Math.max(4.2, S.width * 0.5 + 1.6);
-        } else {
-          const R = layout.ramp;
-          const mid = R.pts[Math.floor(R.pts.length / 2)];
-          cx = mid.x;
-          cz = mid.z;
-          cy = mid.y + 0.5;
-          r = Math.max(4.4, R.width * 0.5 + 2.6);
-        }
-        obj.ringH.position.set(cx, cy, cz);
-        obj.ringV.position.set(cx, cy, cz);
-        obj.ringH.scale.set(r, r, r);
-        obj.ringV.scale.set(r, r, r);
-        obj.group.visible = true;
-        anyVisible = true;
-      }
-    }
-    hlRoot.visible = anyVisible;
+  // ── 강조 링 ─────────────────────────────────────────────────────────────────
+  const _box = new THREE.Box3();
+  const _c = new THREE.Vector3();
+  const _s = new THREE.Vector3();
+  function measure(obj) {
+    _box.setFromObject(obj);
+    _box.getCenter(_c);
+    _box.getSize(_s);
+    const gy = groundAt ? groundAt(_c.x, _c.z) : _box.min.y;
+    return { cx: _c.x, cy: _c.y, cz: _c.z, minY: _box.min.y, maxY: _box.max.y, sx: _s.x, sy: _s.y, sz: _s.z, gy };
   }
-
+  function refreshHighlight() {
+    if (!open) { hlRoot.visible = false; return; }
+    const obj = findRoot(state.building);
+    if (!obj) { hlRoot.visible = false; return; }
+    const m = measure(obj);
+    const r = Math.max(4.5, Math.max(m.sx, m.sz) * 0.5 + 1.6);
+    ringH.position.set(m.cx, m.gy + 0.35, m.cz);
+    ringV.position.set(m.cx, (m.minY + m.maxY) * 0.5, m.cz);
+    ringH.scale.set(r, r, r);
+    ringV.scale.set(r, r, r);
+    hlRoot.visible = true;
+  }
   function update(camera) {
     if (!open || !hlRoot.visible || !camera) return;
-    for (const t of TABS) {
-      const o = hl[t];
-      if (o.group.visible) o.ringV.lookAt(camera.position);
-    }
+    ringV.lookAt(camera.position);
   }
 
-  // ── 카메라 포커스 (탭 선택 시) ─────────────────────────────────────────────
-  function focusView(tab) {
+  // ── 카메라 포커스 (건물 선택 시 — 650ms 부드럽게) ───────────────────────────
+  function focusView(id) {
     if (!flyTo) return;
-    const t = tab || state.tab;
-    const kind = EDITOR_SPECS[t].kind;
-    const layout = getLayout ? getLayout(kind) : null;
-    if (!layout) return;
-    if (t === 'northSpring') {
-      const m = layout.meta;
-      const sn = m.springNorth;
-      const ty = m.springBaseYNorth + 2.2;
-      const target = [sn[0] - 4, ty, sn[1] + 2];
-      flyTo({ position: [target[0] - 52, target[1] + 26, target[2] + 58], target, fov: 40 });
-    } else if (t === 'stair') {
-      const S = layout.stair;
-      const half = S.totalRun * 0.5;
-      const cx = S.top[0] + S.dir[0] * half;
-      const cz = S.top[1] + S.dir[1] * half;
-      const cy = (S.topY + S.bottomY) * 0.5 + 0.5;
-      flyTo({ position: [cx + 46, cy + 22, cz + 46], target: [cx, cy, cz], fov: 42 });
-    } else {
-      const R = layout.ramp;
-      const mid = R.pts[Math.floor(R.pts.length / 2)];
-      const target = [mid.x, mid.y + 0.3, mid.z];
-      flyTo({ position: [target[0] + 50, target[1] + 24, target[2] + 50], target, fov: 42 });
-    }
+    const obj = findRoot(id || state.building);
+    if (!obj) return;
+    const m = measure(obj);
+    const r = Math.max(4.5, Math.max(m.sx, m.sz) * 0.5 + 1.6);
+    const dist = Math.max(26, r * 2.4 + 8);
+    const target = [m.cx, m.gy + Math.max(2.0, m.sy * 0.28), m.cz];
+    flyTo({
+      position: [m.cx + dist * 0.72, target[1] + dist * 0.60, m.cz + dist * 0.72],
+      target, fov: 40, dur: 650,
+    });
   }
 
-  function selectTab(tab) {
-    if (TABS.indexOf(tab) < 0) return;
-    state.tab = tab;
+  function selectBuilding(id, doFocus) {
+    if (!targetOf(id)) return;
+    state.building = id;
     renderRows();
+    syncChipUi();
     updateReadout();
     refreshHighlight();
-    focusView(tab);
+    if (doFocus !== false) focusView(id);
   }
 
   // ── 열기/닫기 ─────────────────────────────────────────────────────────────
@@ -538,9 +477,12 @@ export function createEditorPanel(opts) {
     document.body.classList.toggle('editor-open', open);
     if (open) {
       if (onOpenChange) onOpenChange(true);
+      applyAll();
+      renderRows();
+      syncChipUi();
       updateReadout();
       refreshHighlight();
-      focusView(state.tab);
+      focusView(state.building);
     } else {
       refreshHighlight();
       if (onOpenChange) onOpenChange(false);
@@ -557,11 +499,7 @@ export function createEditorPanel(opts) {
   }
   function legacyCopy() {
     let ok = false;
-    try {
-      jsonEl.focus();
-      jsonEl.select();
-      ok = document.execCommand('copy');
-    } catch (e) { ok = false; }
+    try { jsonEl.focus(); jsonEl.select(); ok = document.execCommand('copy'); } catch (e) { ok = false; }
     return ok;
   }
   function copyJson() {
@@ -572,9 +510,7 @@ export function createEditorPanel(opts) {
     const fail = () => showToast('클립보드 차단됨 — 아래 JSON을 길게 눌러 복사해 주세요');
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, () => {
-          if (legacyCopy()) done(); else fail();
-        });
+        navigator.clipboard.writeText(text).then(done, () => { if (legacyCopy()) done(); else fail(); });
         return;
       }
     } catch (e) { /* fallthrough */ }
@@ -585,28 +521,38 @@ export function createEditorPanel(opts) {
     if (e.key === 'Escape' && open) setOpen(false);
   });
 
+  // ── 초기화 ────────────────────────────────────────────────────────────────
   renderRows();
+  syncChipUi();
   updateReadout();
+
+  function refresh() {
+    applyAll();
+    renderRows();
+    syncChipUi();
+    updateReadout();
+    refreshHighlight();
+  }
 
   const api = {
     setOpen,
     isOpen: () => open,
-    selectTab,
-    getState: () => {
-      const s = cloneState(state);
-      s.tab = state.tab;
-      return s;
-    },
+    selectBuilding,
+    listTargets: () => BUILDING_TARGETS.map((t) => ({ id: t.id, label: t.label, root: t.root })),
+    getState: () => ({ building: state.building, offsets: JSON.parse(JSON.stringify(state.offsets)) }),
+    getBuildingOffsets: getOverrides,
     getOverrides,
-    setField: (tab, key, v) => { const r = setField(tab, key, v); flush(); return r; },
-    flush,
-    refresh: () => { updateReadout(); refreshHighlight(); },
-    resetTab,
+    setField: (id, key, v) => setField(id, key, v),
+    nudgeField: (id, key, dir) => { const f = fieldOf(key); if (f) nudgeField(id, f, dir); },
+    resetBuilding,
     resetAll,
+    applyAll,
     exportJSON: buildExport,
-    focus: (t) => focusView(t || state.tab),
+    focus: (id) => focusView(id || state.building),
     update,
+    refresh,
     storageKey: EDITOR_STORAGE_KEY,
+    fields: BUILDING_FIELDS,
   };
   window.__SY_EDITOR = api;
   return api;
