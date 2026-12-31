@@ -163,131 +163,38 @@ function padMesh(trails, j, y, M) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// v3.9.2 — 북측 강변 하강 계단(노란색 '내려가는 길') + 선유도선착장(빨간색 스케치)
+// v3.9.2 → v3.6: 북측 강변 콘크리트 경사로(노란색 '내려가는 길') + 선유도선착장(빨간색 스케치)
+//  사용자 지시 "계단이 아니고 콘크리트로 덮힌 도로다" — 79단 계단(디딤판·챌면) 폐기,
+//  연속 노출 콘크리트 경사면(단차 0)은 일반 리본 빌더(solidStrip + 연석 + 어깨)가 그대로 전개하고,
+//  여기서는 경사로 양측 난간(강관 기둥 + 목재 상단 레일 + 강관 중단 레일)만 단면을 따라 얹는다.
 // ═════════════════════════════════════════════════════════════════════════════
 
-// 계단 양옆 에이프런(지반에 녹아드는 흙 어깨)
-function stairApronStrip(st, side, latIn, width) {
-  const n = st.length;
-  const pos = [], uv = [], idx = [];
-  for (let k = 0; k < n; k++) {
-    const s = st[k];
-    const ix = s.x + side * s.nx * latIn, iz = s.z + side * s.nz * latIn;
-    const ox = s.x + side * s.nx * (latIn + width), oz = s.z + side * s.nz * (latIn + width);
-    const gi = getGroundHeight(ix, iz), go = getGroundHeight(ox, oz);
-    const iy = gi + 0.06, oy = go - 0.02;
-    pos.push(ix, iy, iz, ox, oy, oz, ix, iy - 0.28, iz, ox, oy - 0.28, oz);
-    const u = s.s / UV_TILE;
-    uv.push(u, 0, u, width / UV_TILE, u, 0, u, width / UV_TILE);
-  }
-  const V = (k, c) => k * 4 + c;
-  for (let k = 0; k < n - 1; k++) {
-    idx.push(V(k, 0), V(k, 1), V(k + 1, 1), V(k, 0), V(k + 1, 1), V(k + 1, 0));
-    idx.push(V(k, 1), V(k, 3), V(k + 1, 3), V(k, 1), V(k + 1, 3), V(k + 1, 1));
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  return fixWinding(geo);
-}
-
-function buildNorthStair(t, M, apronMat) {
+function buildNorthRampRail(t, M) {
   const st = t.stations;
   const n = st.length;
   if (n < 3) return null;
-  const hw = t.hw;
-  const Ltot = st[n - 1].s;
   const root = new THREE.Group();
-  root.name = 'trail-north-stair';
-  root.position.set(st[0].x, 0, st[0].z);
-  root.rotation.y = Math.atan2(-st[0].tz, st[0].tx);   // 로컬 +u = 계단 진행 방향 · +v = 왼쪽 법선(표본 n)
-  const pAt = (s) => {
-    if (s <= st[0].s) return st[0].topY;
-    if (s >= Ltot) return st[n - 1].topY;
-    for (let i = 1; i < n; i++) {
-      if (st[i].s >= s) {
-        const a = st[i - 1], b = st[i];
-        const f = (s - a.s) / ((b.s - a.s) || 1);
-        return a.topY + (b.topY - a.topY) * f;
-      }
-    }
-    return st[n - 1].topY;
-  };
-  // 1) 계단 시작(평탄면 하강 시작) · 끝(지반 0.70 도달)
-  let iTop = 0;
-  while (iTop < n - 2 && st[iTop + 1].groundMax >= 13.799) iTop++;
-  let iBot = n - 1;
-  while (iBot > 1 && st[iBot - 1].groundMax <= 0.7005) iBot--;
-  const sTop = st[iTop].s, sBot = st[iBot].s;
-  const yTop = st[iTop].topY, yBot = st[iBot].topY;
-  const drop = yTop - yBot;
-  const N = Math.max(1, Math.round(drop / (t.riser || 0.165)));
-  const riser = drop / N;
-  const sAtP = (y) => {
-    if (y >= pAt(st[0].s)) return st[0].s;
-    for (let i = 1; i < n; i++) {
-      if (st[i].topY <= y + 1e-9) {
-        const a = st[i - 1], b = st[i];
-        const dy = a.topY - b.topY;
-        const f = dy > 1e-9 ? (a.topY - y) / dy : 0;
-        return a.s + (b.s - a.s) * Math.min(1, Math.max(0, f));
-      }
-    }
-    return st[n - 1].s;
-  };
-  const ys = [], ss = [];
-  for (let k = 0; k <= N; k++) { ys.push(yTop - k * riser); ss.push(sAtP(yTop - k * riser)); }
-  ss[0] = sTop; ss[N] = sBot;
-  // 2) 디딤판·챌면(화강암)·양측 측벽
-  for (let k = 0; k < N; k++) {
-    const sA = ss[k], sB = ss[k + 1];
-    const len = Math.max(0.06, sB - sA);
-    const Yk = ys[k];
-    const yBotK = Yk - riser - 0.46;            // 앞단 지반 아래로 0.3+ 매입 → 부유 0
-    const h = Yk - yBotK;
-    const midS = (sA + sB) / 2;
-    addBox(root, M.granite, len, h, hw * 2, midS, (Yk + yBotK) / 2, 0, { tile: 1.4, name: 'stair-tread' });
-    for (const sd of [-1, 1]) {
-      const wallTop = Yk + 0.42;
-      addBox(root, M.graniteDark, len, wallTop - yBotK, 0.38, midS, (wallTop + yBotK) / 2, sd * (hw + 0.19), { tile: 1.6, name: 'stair-cheek' });
-    }
-  }
-  // 3) 하단 착지 랜딩 — 호안 수변 산책로(지반 y 0.70) 위 3 cm, 계단 마지막 단(.86)에서 한 단 내려선다
-  const landTop = 0.73;
-  const landLen = Math.max(0.3, Ltot - sBot + 0.05);
-  const landMid = sBot + landLen / 2 - 0.025;
-  addBox(root, M.granite, landLen, 0.5, hw * 2 + 0.76, landMid, landTop - 0.25, 0, { tile: 1.9, name: 'stair-landing' });
+  root.name = 'northRamp-rail';                                  // 월드 좌표 그룹
+  const off = t.hw + t.curbW / 2;                                // 연석 위
+  const baseY = (s) => s.topY + t.curbH;
+  const idx = [];
+  for (let i = 0; i < n; i += 6) idx.push(i);
+  if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);
   for (const sd of [-1, 1]) {
-    addBox(root, M.graniteDark, landLen, 0.62, 0.38, landMid, landTop + 0.10 - 0.31, sd * (hw + 0.19), { tile: 1.6, name: 'stair-landing-curb' });
-  }
-  // 4) 난간 — 6단마다 1기둥, 상단·중단 레일
-  const postIdx = [];
-  for (let k = 0; k <= N; k += 6) postIdx.push(k);
-  if (postIdx[postIdx.length - 1] !== N) postIdx.push(N);
-  const postPos = postIdx.map((k) => {
-    if (k < N) return { s: ss[k], base: ys[k] + 0.42 };
-    return { s: landMid, base: landTop + 0.10 };
-  });
-  for (const sd of [-1, 1]) {
-    for (const p of postPos) {
-      addBox(root, M.steelDark, 0.06, 1.02, 0.06, p.s, p.base + 0.51, sd * (hw + 0.19), { tile: 1.0, name: 'stair-rail-post' });
+    for (const i of idx) {
+      const s = st[i];
+      const px = s.x + sd * s.nx * off, pz = s.z + sd * s.nz * off;
+      addBox(root, M.steelDark, 0.06, 1.02, 0.06, px, baseY(s) + 0.51, pz, { tile: 1.0, name: 'northRamp-rail-post' });
     }
-    for (let i = 0; i + 1 < postPos.length; i++) {
-      const a = postPos[i], b = postPos[i + 1];
-      addBeam(root, M.woodWarm, [a.s, a.base + 1.0, sd * (hw + 0.19)], [b.s, b.base + 1.0, sd * (hw + 0.19)], 0.08, 0.06, { tile: 1.0, name: 'stair-rail-top' });
-      addBeam(root, M.steelSilver, [a.s, a.base + 0.52, sd * (hw + 0.19)], [b.s, b.base + 0.52, sd * (hw + 0.19)], 0.04, 0.04, { tile: 1.0, name: 'stair-rail-mid' });
+    for (let k = 0; k + 1 < idx.length; k++) {
+      const a = st[idx[k]], b = st[idx[k + 1]];
+      const ax = a.x + sd * a.nx * off, az = a.z + sd * a.nz * off;
+      const bx = b.x + sd * b.nx * off, bz = b.z + sd * b.nz * off;
+      addBeam(root, M.woodWarm, [ax, baseY(a) + 1.0, az], [bx, baseY(b) + 1.0, bz], 0.08, 0.06, { tile: 1.0, name: 'northRamp-rail-top' });
+      addBeam(root, M.steelSilver, [ax, baseY(a) + 0.52, az], [bx, baseY(b) + 0.52, bz], 0.04, 0.04, { tile: 1.0, name: 'northRamp-rail-mid' });
     }
   }
-  // 5) 에이프런(측벽 바깥 → 지반) — 월드 좌표 스트립
-  const aprons = [];
-  for (const sd of [-1, 1]) {
-    const g = stairApronStrip(st, sd, hw + 0.38, 0.9);
-    const m = new THREE.Mesh(g, apronMat);
-    m.name = `northRamp-apron-${sd > 0 ? 'l' : 'r'}`;
-    aprons.push(m);
-  }
-  return { root, aprons };
+  return root;
 }
 
 // ── 선유도선착장 (부잔교 + 접속 도교 2줄) ────────────────────────────────────
@@ -425,26 +332,32 @@ function buildNorthPier(pier, M) {
 export function buildTrails(trailsLayout, M) {
   const group = new THREE.Group();
   group.name = 'landscape-trails';
+  // v3.6: 외곽 황토색을 쨍한 주황이 아닌 차분한 실제 마사토/황토 톤(muted ochre)으로 조정
   const clay = M.soil.clone();
-  clay.color = new THREE.Color('#c08a63');     // 황토·마사토
+  clay.color = new THREE.Color('#b18d69');     // 외곽 수변 황토·마사토 (muted ochre)
   clay.name = 'trail-clay';
   const clayDark = M.soil.clone();
-  clayDark.color = new THREE.Color('#a9764f');
+  clayDark.color = new THREE.Color('#987b60'); // 지선·격자 마사토
   clayDark.name = 'trail-marl';
-  const mats = { granite: M.granite, clay, marl: clayDark };
-  const buckets = { granite: new THREE.Group(), clay: new THREE.Group(), marl: new THREE.Group(), curb: new THREE.Group(), shoulder: new THREE.Group(), pad: new THREE.Group() };
+  // v3.6: 하부 강변 일주 산책로 — 노출 콘크리트 판 (밝은 회백 + 약간 따뜻한 톤)
+  const concrete = M.concrete.clone();
+  concrete.color = new THREE.Color('#ddd6c8');
+  concrete.name = 'trail-concrete';
+  const mats = { granite: M.granite, clay, marl: clayDark, concrete };
+  const buckets = { granite: new THREE.Group(), clay: new THREE.Group(), marl: new THREE.Group(), concrete: new THREE.Group(), curb: new THREE.Group(), shoulder: new THREE.Group(), pad: new THREE.Group() };
   buckets.granite.name = 'trail-body-granite';
   buckets.clay.name = 'trail-body-clay';
   buckets.marl.name = 'trail-body-marl';
+  buckets.concrete.name = 'trail-body-concrete';
   buckets.curb.name = 'trail-curbs';
   buckets.shoulder.name = 'trail-shoulders';
   buckets.pad.name = 'trail-junction-pads';
 
   const T = trailsLayout.trails;
-  let stairTrail = null;
+  let rampTrail = null;
   for (const t of T) {
-    if (t.kind === 'stair') { stairTrail = t; continue; }   // v3.9.2: 하강 계단은 계단 빌더가 따로 전개
-    const bodyMat = t.surface === 'granite' ? 'granite' : t.surface === 'clay' ? 'clay' : 'marl';
+    if (t.kind === 'ramp') rampTrail = t;                  // v3.6: 경사로는 일반 리본 빌더로 전개 + 아래에서 난간만 얹는다
+    const bodyMat = t.surface === 'granite' ? 'granite' : t.surface === 'clay' ? 'clay' : t.surface === 'concrete' ? 'concrete' : 'marl';
     for (const [i0, i1] of t.segments) {
       if (i1 - i0 < 1) continue;
       const geo = solidStrip(t.stations, i0, i1, t.hw, 0, 0);
@@ -471,7 +384,7 @@ export function buildTrails(trailsLayout, M) {
   }
   // 접합 패드 (정확한 개구부) — 산책로 상면보다 4 mm 위
   for (const j of trailsLayout.junctions) {
-    if (j.kind !== 'trail') continue;
+    if (!(j.kind === 'trail' || j.kind === 'pier' || j.kind === 'deck')) continue;
     let top = -Infinity;
     for (const t of T) {
       if (j.trailIds.indexOf(t.id) < 0) continue;
@@ -489,16 +402,10 @@ export function buildTrails(trailsLayout, M) {
       group.add(c);
     }
   }
-  // ── v3.9.2: 북측 강변 하강 계단 (노란색 '내려가는 길') ──
-  if (stairTrail) {
-    const sb = buildNorthStair(stairTrail, M, mats.marl);
-    if (sb) {
-      group.add(sb.root); mergeStatic(sb.root);
-      const ap = new THREE.Group(); ap.name = 'trail-north-stair-apron';
-      for (const m of sb.aprons) ap.add(m);
-      mergeStatic(ap);
-      group.add(ap);
-    }
+  // ── v3.6: 북측 강변 콘크리트 경사로 난간 (경사면 본체·연석·어깨는 위 리본 빌더가 이미 전개) ──
+  if (rampTrail) {
+    const rr = buildNorthRampRail(rampTrail, M);
+    if (rr) { group.add(rr); mergeStatic(rr); }
   }
   // ── v3.9.2: 선유도선착장 (빨간색 스케치 — 부잔교 + 접속 도교 2줄) ──
   if (trailsLayout.pier) {
@@ -524,12 +431,69 @@ export function buildTrails(trailsLayout, M) {
       mergeStatic(sg2);
     }
   }
+  // ── v3.6: 정원 격벽 위 교행 덱 (시간의 정원 4본 · 수질정화원 2본) + 계단 ──────────────
+  if (trailsLayout.wallDecks && trailsLayout.wallDecks.length) {
+    const wdGroup = new THREE.Group(); wdGroup.name = 'trail-wall-decks';
+    for (const d of trailsLayout.wallDecks) {
+      const t = d.thick, top = d.topY;
+      addBox(wdGroup, M.granite, d.len, t, d.width, d.cx, top - t / 2, d.cz, { tile: 2.2, ry: d.rot, name: 'wall-deck-' + d.id });
+      // 양쪽 가장자리 낮은 연석 (0.12 × 0.07) — 덱 상면 위
+      for (const sd of [-1, 1]) {
+        const off = sd * (d.width / 2 - 0.075);
+        const ox = d.cx + Math.sin(d.rot) * off, oz = d.cz + Math.cos(d.rot) * off;
+        addBox(wdGroup, M.graniteDark, d.len, 0.07, 0.15, ox, top + 0.035, oz, { tile: 1.6, ry: d.rot, name: 'wall-deck-curb-' + d.id });
+      }
+    }
+    mergeStatic(wdGroup);
+    group.add(wdGroup);
+    const wsGroup = new THREE.Group(); wsGroup.name = 'trail-wall-steps';
+    for (const st of trailsLayout.steps) {
+      addBox(wsGroup, M.graniteDark, st.along, st.h, st.across, st.cx, st.y, st.cz, { tile: 1.5, ry: st.rot, name: 'wall-step-' + st.id });
+    }
+    mergeStatic(wsGroup);
+    group.add(wsGroup);
+  }
+  // ── v3.6: 남측 장애인주차장 (아스팔트 패드·구획선·볼라드·안내판) ──────────────────────
+  let parkingGroup = null;
+  if (trailsLayout.parking) {
+    const pk = trailsLayout.parking;
+    parkingGroup = new THREE.Group(); parkingGroup.name = 'parking-disabled';
+    parkingGroup.position.set(pk.center[0], 0, pk.center[1]);
+    parkingGroup.rotation.y = pk.rot;
+    const padMat = M.concreteDark.clone(); padMat.color = new THREE.Color('#c4c2bb'); padMat.name = 'parking-pad-mat';
+    const lineMat = new THREE.MeshStandardMaterial({ color: '#f4f2ea', roughness: 0.82, metalness: 0.0 });
+    lineMat.name = 'parking-line-paint';
+    const bandMat = new THREE.MeshStandardMaterial({ color: '#e8c23f', roughness: 0.7 });
+    bandMat.name = 'parking-bollard-band';
+    addBox(parkingGroup, padMat, pk.length, pk.padThick, pk.depth, 0, pk.topY - pk.padThick / 2, 0, { tile: 2.4, name: 'parking-pad' });
+    const ap = pk.apron; const apLen = ap.v1 - ap.v0, apMid = (ap.v0 + ap.v1) / 2, apW = ap.u1 - ap.u0;
+    addBox(parkingGroup, padMat, apW, 0.46, apLen, 0, ap.topY - 0.23, apMid, { tile: 2.4, name: 'parking-apron' });
+    // 주차 구획선 — 세로 5줄 + 뒤쪽 가로 1줄
+    const B = pk.bays; const vMid = (B.v0 + B.v1) / 2;
+    for (const u of B.lineU) addBox(parkingGroup, lineMat, B.lineW, 0.02, B.bayD, u, pk.topY + 0.012, vMid, { tile: 1.0, name: 'parking-bay-line' });
+    addBox(parkingGroup, lineMat, (B.lineU[B.lineU.length - 1] - B.lineU[0]) + B.lineW, 0.02, B.lineW, 0, pk.topY + 0.012, B.v1, { tile: 1.0, name: 'parking-bay-back' });
+    // 볼라드 4기 (강관 0.075 m · 0.92 m · 황색 반사띠)
+    for (const b of pk.bollards) {
+      addCyl(parkingGroup, M.steelDark, b.r, b.r, b.h, b.u, 13.80 + b.h / 2, b.v, { tile: 1.0, radial: 12, name: 'parking-bollard' });
+      addCyl(parkingGroup, bandMat, b.r + 0.012, b.r + 0.012, 0.10, b.u, 13.80 + b.h - 0.14, b.v, { tile: 1.0, radial: 12, name: 'parking-bollard-band' });
+    }
+    group.add(parkingGroup);
+    mergeStatic(parkingGroup);
+    // 안내판 — 월드 좌표 그룹
+    if (pk.sign) {
+      const sg = new THREE.Group(); sg.name = 'parking-sign';
+      sg.position.set(pk.sign.x, pk.sign.baseY, pk.sign.z); sg.rotation.y = pk.sign.rotY;
+      addPierSign(sg, M, 0, 0, 0, pk.sign.title, pk.sign.sub);
+      group.add(sg);
+      mergeStatic(sg);
+    }
+  }
   // 통계
   let tris = 0;
   group.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.index) tris += o.geometry.index.count / 3; });
   return {
     group,
-    materials: { clay, marl: clayDark },
+    materials: { clay, marl: clayDark, concrete },
     summary: {
       ready: true,
       drawGroups: group.children.length,

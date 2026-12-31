@@ -231,6 +231,7 @@ def main():
         + strip_esm(read('src/terrain/heightQuery.js')) + '\n'
         + strip_esm(read('src/bridges/bridgeGeometry.js')) + '\n'
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
+        + strip_esm(read('src/landscape/trails36Layout.js')) + '\n'
         + strip_esm(read('src/landscape/trailsLayout.js')) + '\n'
         + strip_esm(read('src/landscape/landscapeLayout.js')) + '\n'
         + r"""
@@ -504,11 +505,13 @@ JSON.stringify(out);
         _tmin[0] >= 0.5 and len(_bsn) == 3 and len(_rpts) >= 40
         and any(r['id'] == 'tree_31' for r in _reloc),
         f"최소 여유 {_tmin[0]:.2f} m ({_tmin[1]} {_tmin[2]}) · 재배치 {[(r['id'], r['from'], '→', r['to']) for r in _reloc]}")
-    chk('B5', '강변 수양버들 10그루 — 호안 산책로 가장자리(y 0.70) 착지',
-        LS['willowCount'] == 10 and LS['willowsValid'] and all(abs(w['groundY'] - 0.70) < 1e-6 for w in LS['willows']),
+    # v3.6: 하부 강변 일주 산책로(lowerRiverside)가 호안 밴드(field 0.7~4.0)를 쓰므로 수양버들·갈대는
+    #      호안 밴드 바깥 사면 발치(y 0.70~0.85)로 비켜 배치된다(지반 밀착·매립 유지).
+    chk('B5', '강변 수양버들 10그루 — 호안 밴드 사면 발치(y 0.70~0.76) 착지 (v3.6 하부 일주 산책로 비킴)',
+        LS['willowCount'] == 10 and LS['willowsValid'] and all(0.70 - 1e-6 <= w['groundY'] <= 0.76 for w in LS['willows']),
         f"{LS['willowCount']}그루 · groundY {LS['ranges']['willowGroundY']}")
-    reeds_ok = all((r['inRiver'] and abs(r['groundY']) < 1e-9) or (abs(r['groundY'] - 0.70) < 1e-6) for r in LS['reeds'])
-    chk('B5', '호안 산책로 갈대 클러스터 293개(물가 30% 포함) — 전부 수면/산책로 높이 착지',
+    reeds_ok = all((r['inRiver'] and abs(r['groundY']) < 1e-9) or (0.70 - 1e-6 <= r['groundY'] <= 0.851) for r in LS['reeds'])
+    chk('B5', '호안 산책로 갈대 클러스터 297개(물가 포함) — 전부 수면/호안 밴드·사면 발치(y 0~0.85) 착지',
         LS['reedCount'] >= 80 and reeds_ok,
         f"{LS['reedCount']}클러스터 · groundY {LS['ranges']['reedGroundY']}")
     veg_ok = all(s['groundY'] >= 0.7 and abs(s['y'] - s['groundY']) < 1e-6 for s in LS['shrubs']) and all(r['groundY'] >= 0.7 for r in LS['rocks'])
@@ -579,7 +582,7 @@ JSON.stringify(out);
         'src/buildings/seonyujeong.js', 'src/buildings/managementOffice.js', 'src/buildings/checkpoint.js', 'src/buildings/waterGardens.js',
         'src/buildings/supportFacilities.js', 'src/buildings/index.js',
         'src/landscape/landscapeLayout.js', 'src/landscape/vegetation.js', 'src/landscape/props.js', 'src/landscape/index.js',
-        'src/landscape/trailsLayout.js', 'src/landscape/trails.js',
+        'src/landscape/trailsLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trails.js',
         'src/core/environment.js',
     ]
     missing = [r for r in required if not os.path.exists(os.path.join(ROOT, r))]
@@ -618,7 +621,7 @@ JSON.stringify(out);
             'src/buildings/index.js', 'src/buildings/storyHall.js', 'src/buildings/greenPillarGarden.js', 'src/buildings/seonyujeong.js',
             'src/buildings/managementOffice.js', 'src/buildings/checkpoint.js', 'src/buildings/waterGardens.js', 'src/buildings/supportFacilities.js',
             'src/buildings/buildKit.js', 'src/landscape/landscapeLayout.js', 'src/landscape/vegetation.js', 'src/landscape/props.js', 'src/landscape/index.js',
-            'src/landscape/trailsLayout.js', 'src/landscape/trails.js',
+            'src/landscape/trailsLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trails.js',
             'src/bridges/bridgeKit.js', 'src/config/anchors.js', 'src/terrain/terrainCore.js', 'src/ui/hud.js',
         ]
         live_ok = True

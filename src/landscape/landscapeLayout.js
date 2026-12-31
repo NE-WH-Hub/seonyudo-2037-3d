@@ -573,6 +573,28 @@ function lsClearOfNorthPier(willows, trees) {
   return moved;
 }
 
+// ── v3.6: 직선 도보(gateWalk) 가장자리에 살짝 걸친 피크닉 탁자 1세트를 바깥으로 민다 ──────────
+//  공유 PRNG 미소비 · 결정론적. gateWalk 평탄 포장 구간(end → stair.foot)에서 여유 = 반폭 + 연석 + 1.35 m.
+function lsClearOfGateWalk(picnicSets) {
+  const YB = buildYanghwaLayout();
+  const gw = YB.gateWalk;
+  const a = gw.end, b = (gw.stair && gw.stair.foot) ? gw.stair.foot : gw.end;
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+  const need = gw.halfWidth + (gw.curb || 0.22) + 1.35;
+  const moved = [];
+  for (const p of picnicSets) {
+    const t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / l2));
+    const qx = a[0] + t * dx, qz = a[1] + t * dz;
+    let ex = p.x - qx, ez = p.z - qz; const d = Math.hypot(ex, ez);
+    if (d >= need) continue;
+    if (d < 1e-6) { ex = -dz / Math.sqrt(l2); ez = dx / Math.sqrt(l2); } else { ex /= d; ez /= d; }
+    const nx = qx + ex * need, nz = qz + ez * need;
+    moved.push({ id: p.id || `picnic_${moved.length}`, from: [+p.x.toFixed(3), +p.z.toFixed(3)], to: [+nx.toFixed(3), +nz.toFixed(3)], by: +(need - d).toFixed(2) });
+    p.x = nx; p.z = nz;
+  }
+  return moved;
+}
+
 // ── 통합 조경 레이아웃 ───────────────────────────────────────────────────────
 export function buildLandscapeLayout(Lbuildings) {
   const rand = lsMulberry32(20371230);
@@ -593,7 +615,7 @@ export function buildLandscapeLayout(Lbuildings) {
   // 3.5단계: 산책로 회랑에 걸린 교목·관목·소품만 결정론적으로 밀어낸다 (공유 PRNG 미소비 → 배치 순서·개수 불변)
   const trails = buildTrailsLayout(Lbuildings);
   const trailClear = applyTrailClearance(trails, {
-    trees, shrubs, reeds, rocks,
+    trees, willows, shrubs, reeds, rocks,
     benches: props.benches, lamps: props.lamps, signs: props.signs,
     planterBoxes: props.planterBoxes, picnicSets: props.picnicSets, pergolas: props.pergolas,
     buildingsLayout: Lbuildings,
@@ -601,6 +623,8 @@ export function buildLandscapeLayout(Lbuildings) {
   const trailMoves = trailClear.moves;
   // v3.9.2: 선유도선착장 접속 도교를 가로막는 수양버들 1그루를 호안 산책로를 따라 비킨다
   const pierWillowMoves = lsClearOfNorthPier(willows, trees);
+  // v3.6: 직선 도보 가장자리에 걸친 피크닉 탁자 1세트 바깥으로
+  const picnicGateMoves = lsClearOfGateWalk(props.picnicSets);
   const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
@@ -612,7 +636,7 @@ export function buildLandscapeLayout(Lbuildings) {
     shrubs, shrubCount: shrubs.length,
     rocks, rockCount: rocks.length,
     props,
-    trails, trailMoves, trailUnresolved: trailClear.unresolved, pierWillowMoves,
+    trails, trailMoves, trailUnresolved: trailClear.unresolved, pierWillowMoves, picnicGateMoves,
     trailCount: trails.trails.length, trailLength: trails.totals.length,
     benchCount: props.benches.length,
     lampCount: props.lamps.length,
@@ -636,12 +660,13 @@ export function buildLandscapeSummary(Lbuildings) {
     trailJunctions: TS.junctions,
     trailUnresolved: L.trailUnresolved,
     pierWillowMoves: L.pierWillowMoves,
+    picnicGateMoves: L.picnicGateMoves || [],
     trailMoves: {
-      trees: L.trailMoves.trees, shrubs: L.trailMoves.shrubs, reeds: L.trailMoves.reeds,
+      trees: L.trailMoves.trees, willows: (L.trailMoves.willows || []).concat(L.pierWillowMoves || []),
+      shrubs: L.trailMoves.shrubs, reeds: L.trailMoves.reeds,
       rocks: L.trailMoves.rocks, benches: L.trailMoves.benches, lamps: L.trailMoves.lamps,
       signs: L.trailMoves.signs, planterBoxes: L.trailMoves.planterBoxes,
       picnicSets: L.trailMoves.picnicSets, pergolas: L.trailMoves.pergolas,
-      willows: L.pierWillowMoves || [],
     },
     treeCount: L.treeCount, treesValid: L.treesValid,
     relocatedTrees: L.relocatedTrees,
