@@ -20,7 +20,7 @@ function setInst(inst, i, x, y, z, sx, sy, sz, ry, rx, rz) {
   inst.setMatrixAt(i, _pmtx);
 }
 
-function signTexture(title, sub) {
+export function signTexture(title, sub) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 168;
   const g = c.getContext('2d');

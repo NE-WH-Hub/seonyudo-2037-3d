@@ -3,7 +3,7 @@
 """
 선유도 v2 리빌드 — 3단계 CC0 PBR · GLB 건물·조경 자동 검증
 
-A1  에셋 로컬 파싱 — assets/textures/*.webp 24장(512~1024 px) · assets/models/*.glb 7종(GLB 2.0 구조·텍스처 내장)
+A1  에셋 로컬 파싱 — assets/textures/*.webp 39장(v3.7: 8+5세트 · 512~1024 px) · assets/models/*.glb 29종(v3.7: 7+22종 · GLB 2.0 구조·텍스처 내장)
     · assets/credits.json(CC0 · Poly Haven 출처) · assetManifest.js 경로 일치 · 총 용량 5~25 MB
 B1  건물 앵커·치수·표고 — 이야기관(52×15·rot 1.014·EL 16.20/18.00/19.70·PV 72·코르텐 2면 14 m)
     녹색기둥(32×30·6×6=36·5.25 m·5 m 간격) · 선유정(18×18·기둥 12) · 관리사무소(1F 16.40·지붕 20.20·코어 23.29)
@@ -171,11 +171,13 @@ def main():
     manifest_model_files = re.findall(r"url:\s*'(assets/models/[\w_]+\.glb)'", manifest_src)
     disk_tex = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, 'assets', 'textures', '*.webp')))
     disk_models = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, 'assets', 'models', '*.glb')))
-    chk('A1', 'assetManifest.js 텍스처 세트 8 × 3맵 = 24 파일 · 디스크 파일과 1:1 일치',
-        len(manifest_tex_files) == 24 and sorted(manifest_tex_files) == disk_tex and len(tex_keys) == 8 or (len(set(manifest_tex_files)) == 24 and sorted(set(manifest_tex_files)) == disk_tex),
-        f"manifest {len(set(manifest_tex_files))} · disk {len(disk_tex)}")
-    chk('A1', 'assetManifest.js .glb 모델 7종 · 디스크 파일과 1:1 일치',
-        len(manifest_model_files) == 7 and sorted(set(manifest_model_files)) == disk_models,
+    # v3.7: 3.7단계 추가 CC0 자산(텍스처 5세트 15장 · 모델 22종) 반영 — 8+5=13세트 39장 · 7+22=29종
+    EXP_TEX_SETS, EXP_TEX_FILES, EXP_MODELS, EXP_CREDITS = 13, 39, 29, 42
+    chk('A1', f'assetManifest.js 텍스처 세트 {EXP_TEX_SETS}(8+5) × 3맵 = {EXP_TEX_FILES} 파일 · 디스크 파일과 1:1 일치',
+        len(manifest_tex_files) == EXP_TEX_FILES and sorted(manifest_tex_files) == disk_tex and len(tex_keys) == EXP_TEX_SETS or (len(set(manifest_tex_files)) == EXP_TEX_FILES and sorted(set(manifest_tex_files)) == disk_tex),
+        f"manifest {len(set(manifest_tex_files))} · disk {len(disk_tex)} · sets {len(tex_keys)}")
+    chk('A1', f'assetManifest.js .glb 모델 {EXP_MODELS}종(7+22) · 디스크 파일과 1:1 일치',
+        len(manifest_model_files) == EXP_MODELS and sorted(set(manifest_model_files)) == disk_models,
         ', '.join(os.path.basename(m) for m in disk_models))
 
     tex_info = {}
@@ -187,8 +189,8 @@ def main():
             tex_ok = False
             bad_tex.append(rel)
         tex_info[rel] = info
-    chk('A1', '텍스처 24장 WebP 파싱 성공 · 해상도 512~1024 px',
-        tex_ok and len(tex_info) == 24,
+    chk('A1', f'텍스처 {EXP_TEX_FILES}장 WebP 파싱 성공 · 해상도 512~1024 px',
+        tex_ok and len(tex_info) == EXP_TEX_FILES,
         f"{min(v['w'] for v in tex_info.values() if v)}~{max(v['w'] for v in tex_info.values() if v)} px · {sum(v['bytes'] for v in tex_info.values() if v)/1024:.0f} KB" + (f" · FAIL {bad_tex}" if bad_tex else ''))
 
     glb_info = {}
@@ -200,12 +202,12 @@ def main():
             glb_ok = False
             bad_glb.append(rel)
         glb_info[rel] = info
-    chk('A1', '.glb 7종 GLB 2.0 구조 파싱 성공 — 내장 WebP 텍스처·POSITION/NORMAL/UV·인덱스·유한 min/max',
-        glb_ok and len(glb_info) == 7,
+    chk('A1', f'.glb {EXP_MODELS}종 GLB 2.0 구조 파싱 성공 — 내장 WebP 텍스처·POSITION/NORMAL/UV·인덱스·유한 min/max',
+        glb_ok and len(glb_info) == EXP_MODELS,
         ' · '.join(f"{os.path.basename(k)} {v['bytes']/1024:.0f}KB/{v['triangles']}tri" for k, v in glb_info.items() if v) + (f" · FAIL {bad_glb}" if bad_glb else ''))
     alpha_models = [os.path.basename(k) for k, v in glb_info.items() if v and 'MASK' in v['alpha_modes']]
-    chk('A1', '식생 .glb 알파 컷아웃(MASK) 3종 확인 — shrub_a · shrub_b · fern',
-        sorted(alpha_models) == ['fern.glb', 'shrub_a.glb', 'shrub_b.glb'],
+    chk('A1', '식생 .glb 알파 컷아웃(MASK) — 기존 3종(shrub_a·shrub_b·fern) + v3.7 초본·들꽃·관목 6종 이상(총 9종)',
+        all(n in alpha_models for n in ['fern.glb', 'shrub_a.glb', 'shrub_b.glb', 'shrub_c.glb', 'shrub_d.glb', 'nettle.glb', 'weed.glb', 'dandelion.glb', 'potted_a.glb']) and len(alpha_models) >= 9,
         ', '.join(alpha_models))
 
     credits = json.loads(read('assets/credits.json'))
@@ -213,8 +215,8 @@ def main():
     credits_cc0 = all('CC0' in a.get('license', '') and a.get('source', '').startswith('https://polyhaven.com/a/') for a in credits.get('assets', []))
     credits_files_exist = all(os.path.exists(os.path.join(ROOT, f['path'])) for a in credits.get('assets', []) for f in a.get('files', {}).values())
     total_mb = disk_asset_bytes / (1024 * 1024)
-    chk('A1', 'assets/credits.json — 15개 에셋 전부 CC0 · Poly Haven 원본 URL · 파일 존재 · 용량 일치',
-        len(credits.get('assets', [])) == 15 and credits_cc0 and credits_files_exist and abs(credits.get('total_bytes', 0) - disk_asset_bytes) <= 2 and credits.get('license', '').find('CC0') >= 0,
+    chk('A1', f'assets/credits.json — {EXP_CREDITS}개 에셋(15+27) 전부 CC0 · Poly Haven 원본 URL · 파일 존재 · 용량 일치',
+        len(credits.get('assets', [])) == EXP_CREDITS and credits_cc0 and credits_files_exist and abs(credits.get('total_bytes', 0) - disk_asset_bytes) <= 2 and credits.get('license', '').find('CC0') >= 0,
         f"assets {len(credits.get('assets', []))} · total {total_mb:.2f} MB (credits {credits.get('total_mb')} MB)")
     chk('A1', '총 에셋 용량 5~25 MB 범위 (웹 로딩 최적화)',
         5.0 <= total_mb <= 25.0,
@@ -233,6 +235,7 @@ def main():
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
         + strip_esm(read('src/landscape/trails36Layout.js')) + '\n'
         + strip_esm(read('src/landscape/trailsLayout.js')) + '\n'
+        + strip_esm(read('src/landscape/zones37Layout.js')) + '\n'
         + strip_esm(read('src/landscape/landscapeLayout.js')) + '\n'
         + r"""
 configureGrounds(GROUNDS);

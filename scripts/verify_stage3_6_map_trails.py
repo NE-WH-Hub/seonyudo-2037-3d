@@ -158,6 +158,7 @@ def main():
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
         + strip_esm(read('src/landscape/trails36Layout.js')) + '\n'
         + strip_esm(read('src/landscape/trailsLayout.js')) + '\n'
+        + strip_esm(read('src/landscape/zones37Layout.js')) + '\n'
         + strip_esm(read('src/landscape/landscapeLayout.js')) + '\n'
         + r"""
 configureGrounds(GROUNDS);

@@ -8,6 +8,7 @@ import { yFromEL, OBSERVATORY_DECK_EL, WATER_Y } from '../config/datum.js';
 import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER, getBridgeFillInfo } from '../terrain/heightQuery.js';
 import { buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
 import { buildTrailsLayout, applyTrailClearance, buildTrailsSummary, NORTH_PIER, buildNorthPierLayout } from './trailsLayout.js';
+import { buildZones37Layout, buildZones37Summary, Z37 } from './zones37Layout.js';
 
 // ── 시드 PRNG (mulberry32) ───────────────────────────────────────────────────
 function lsMulberry32(seed) {
@@ -625,6 +626,18 @@ export function buildLandscapeLayout(Lbuildings) {
   const pierWillowMoves = lsClearOfNorthPier(willows, trees);
   // v3.6: 직선 도보 가장자리에 걸친 피크닉 탁자 1세트 바깥으로
   const picnicGateMoves = lsClearOfGateWalk(props.picnicSets);
+  // v3.7: 전 구역(9개 구역) 실사 기반 빈 공간 일괄 채우기 레이어 — 별도 시드, 기존 배치 불변
+  const ring37 = lsIslandRing();
+  let cx37 = 0, cz37 = 0;
+  for (const p of ring37) { cx37 += p[0]; cz37 += p[1]; }
+  if (ring37.length) { cx37 /= ring37.length; cz37 /= ring37.length; }
+  const minX37 = ring37.reduce((a, p) => Math.min(a, p[0]), Infinity), maxX37 = ring37.reduce((a, p) => Math.max(a, p[0]), -Infinity);
+  const minZ37 = ring37.reduce((a, p) => Math.min(a, p[1]), Infinity), maxZ37 = ring37.reduce((a, p) => Math.max(a, p[1]), -Infinity);
+  const zones37 = buildZones37Layout({
+    LB: Lbuildings, trails,
+    layout: { trees, willows, reeds, shrubs, rocks, props },
+    islandRing: ring37, islandCentroid: [cx37, cz37], islandBBox: [minX37, minZ37, maxX37, maxZ37],
+  });
   const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
@@ -638,6 +651,8 @@ export function buildLandscapeLayout(Lbuildings) {
     props,
     trails, trailMoves, trailUnresolved: trailClear.unresolved, pierWillowMoves, picnicGateMoves,
     trailCount: trails.trails.length, trailLength: trails.totals.length,
+    zones37,
+    zone37Count: zones37.counts.trees + zones37.counts.shrubs + zones37.counts.grass + zones37.counts.flowers + zones37.counts.reeds,
     benchCount: props.benches.length,
     lampCount: props.lamps.length,
     signCount: props.signs.length,
@@ -674,6 +689,7 @@ export function buildLandscapeSummary(Lbuildings) {
     reedCount: L.reedCount, shrubCount: L.shrubCount, rockCount: L.rockCount,
     benchCount: L.benchCount, lampCount: L.lampCount, signCount: L.signCount,
     pergolaCount: L.pergolaCount, obsPlanterCount: L.obsPlanterCount,
+    zones37: buildZones37Summary(L.zones37),
     trees: L.trees.map((t) => ({ id: t.id, type: t.type, x: r3(t.x), z: r3(t.z), groundY: r3(t.groundY), baseY: r3(t.baseY), crownR: r3(t.crownR), crownH: r3(t.crownH) })),
     willows: L.willows.map((w) => ({ id: w.id, x: r3(w.x), z: r3(w.z), groundY: r3(w.groundY), baseY: r3(w.baseY), crownR: r3(w.crownR), droop: r3(w.droop) })),
     reeds: L.reeds.map((r) => ({ x: r3(r.x), z: r3(r.z), groundY: r3(r.groundY), baseY: r3(r.baseY), inRiver: r.inRiver, height: r3(r.height) })),

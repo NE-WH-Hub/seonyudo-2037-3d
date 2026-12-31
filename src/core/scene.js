@@ -271,7 +271,11 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         reeds: land.summary.reedCount,
         shrubs: land.summary.shrubCount,
         benches: land.summary.benchCount,
+        zones37: land.summary.zones37 ? land.summary.zones37.counts : null,
+        totalTrees: land.summary.treeCount + (land.summary.zones37 ? land.summary.zones37.counts.trees : 0),
       };
+      // v3.7: 전 구역(9개 구역) 실사 전수 조사 + 빈 공간 일괄 채우기 공개 훅
+      window.__SY_ZONES37 = land.summary.zones37 ? Object.assign({ ready: true, version: 'v3.7' }, land.summary.zones37, { zone37Count: land.summary.zone37Count }) : null;
       stage3.ready = true;
       window.__SY_STAGE3 = {
         ready: true,

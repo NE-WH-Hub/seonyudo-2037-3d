@@ -10,6 +10,7 @@ import {
   buildBenchInstances, buildPicnicInstances, buildPlanterBoxInstances,
   buildLamps, buildSigns, buildObsPlanters, buildPergolas,
 } from './props.js';
+import { buildZones37 } from './zones37.js';
 
 export function buildLandscape(buildingsLayout, models, M) {
   const L = buildLandscapeLayout(buildingsLayout);
@@ -28,6 +29,8 @@ export function buildLandscape(buildingsLayout, models, M) {
   add(buildSigns(L, M));
   add(buildObsPlanters(L, M));
   add(buildPergolas(L, M));
+  // 3.7단계: 전 구역(9개 구역) 실사 기반 빈 공간 채우기 — 별도 레이어(기존 배치 불변)
+  add(buildZones37(L.zones37, models, M, {}));
   // 소품 그룹 정적 메시 병합 (인스턴싱 메시는 그대로)
   for (const child of group.children.slice()) mergeStatic(child);
   // 3.5단계: 산책로 레이아웃(정리 이동 반영)을 그대로 빌더에 넘긴다 — 재계산 없음

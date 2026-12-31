@@ -140,6 +140,30 @@ export function createStage3Materials(textures, envTexture) {
     poolWater: poolWater({ repeat: 2.5 }),
     poolWaterLarge: poolWater({ repeat: 5, color: '#3f717a' }),
     poolWaterShallow: poolWater({ repeat: 3, color: '#568a80', opacity: 0.82 }),
+    // ── v3.7 추가 CC0 PBR 재질 (새 텍스처 5세트 활용) ──
+    pebble: pbr(textures, 'pebble', { color: '#f0ebe0', normalScale: 1.0 }),
+    pebbleDark: pbr(textures, 'pebble', { color: '#a89c8a', normalScale: 1.1 }),
+    mud: pbr(textures, 'mud', { color: '#d8ccb4', normalScale: 1.0 }),
+    leaves: pbr(textures, 'leaves', { color: '#e6dcc4', normalScale: 1.0 }),
+    meadow: pbr(textures, 'meadow', { color: '#dfeecb', normalScale: 0.9 }),
+    rockmoss: pbr(textures, 'rockmoss', { color: '#e8eadc', normalScale: 1.1 }),
+    // 계류·연못 물 (얕은 물결 노멀맵)
+    streamWater: poolWater({ repeat: 2, color: '#4b8078', opacity: 0.88 }),
+    pondWater: poolWater({ repeat: 2.2, color: '#3f7570', opacity: 0.9 }),
+    // 수생식물 · 꽃 · 소품
+    lilyPad: flat('#4c7e42', 0.62, 0.0, { side: THREE.DoubleSide }),
+    lotusLeaf: flat('#56874a', 0.66, 0.0, { side: THREE.DoubleSide }),
+    lotusBloom: flat('#f0a8bd', 0.72, 0.0, { emissive: new THREE.Color('#5a2333'), emissiveIntensity: 0.12 }),
+    lotusBloomWhite: flat('#f7eef0', 0.72, 0.0),
+    irisBloom: flat('#8a6cc8', 0.7, 0.0),
+    duckweed: flat('#7fa85a', 0.7, 0.0, { side: THREE.DoubleSide }),
+    parasolCream: flat('#ece2c8', 0.82, 0.0, { side: THREE.DoubleSide }),
+    parasolRust: flat('#b9583f', 0.82, 0.0, { side: THREE.DoubleSide }),
+    flowerYellow: flat('#f2cf4a', 0.75, 0.0),
+    flowerPink: flat('#e890ab', 0.75, 0.0),
+    flowerWhite: flat('#f4f1e6', 0.75, 0.0),
+    lanternGlow: flat('#ffe7b0', 0.4, 0.0, { emissive: new THREE.Color('#ffdf9e'), emissiveIntensity: 0.5 }),
+    bedSoil: pbr(textures, 'soil', { color: '#8f7a60', normalScale: 1.0 }),
   };
 
   return {
