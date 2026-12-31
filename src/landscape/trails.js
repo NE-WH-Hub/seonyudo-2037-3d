@@ -418,8 +418,7 @@ function buildNorthPier(pier, M) {
   for (let k = 0; k < 6; k++) addBox(root, M.woodDark, sh.w + 0.7, 0.05, 0.13, sh.u, D.deckY + sh.h + 0.36, sh.v - (sh.d + 0.3) / 2 + k * (sh.d + 0.3) / 5, { tile: 1.4, name: 'pier-shelter-slat' });
   // 8) 부잔교 안내 간판
   addPierSign(root, M, pier.dockSign.u, pier.dockSign.v, D.deckY, pier.dockSign.title, pier.dockSign.sub);
-  // 9) 접속 도교 2줄
-  for (const b of pier.bridges) root.add(buildPierBridge(b, pier, M));
+  // 9) 접속 도교 2줄은 월드 좌표 그룹으로 따로 빌드한다(부잔교 루트는 도크 로컬 좌표계) — buildTrails 참조
   return root;
 }
 
@@ -503,19 +502,27 @@ export function buildTrails(trailsLayout, M) {
   }
   // ── v3.9.2: 선유도선착장 (빨간색 스케치 — 부잔교 + 접속 도교 2줄) ──
   if (trailsLayout.pier) {
-    const pg = buildNorthPier(trailsLayout.pier, M);
-    // 호안 안내판 — 서측 도교 착지 옆 호안 산책로 (월드 좌표)
-    const ss = trailsLayout.pier.shoreSign;
+    const pier = trailsLayout.pier;
+    const pg = buildNorthPier(pier, M);      // 부잔교 본체 — 도크 로컬 좌표계
+    group.add(pg);
+    mergeStatic(pg);
+    // 접속 도교 2줄 — 월드 좌표계(호안 착지점 원점)
+    for (const b of pier.bridges) {
+      const bg = buildPierBridge(b, pier, M);
+      group.add(bg);
+      mergeStatic(bg);
+    }
+    // 호안 안내판 — 서측 도교 착지 옆 호안 산책로 (월드 좌표계)
+    const ss = pier.shoreSign;
     if (ss) {
       const sg2 = new THREE.Group();
       sg2.name = 'pier-sign-shore';
       sg2.position.set(ss.x, ss.y, ss.z);
       sg2.rotation.y = ss.rotY;
       addPierSign(sg2, M, 0, 0, 0, ss.title, ss.sub);
-      pg.add(sg2);
+      group.add(sg2);
+      mergeStatic(sg2);
     }
-    group.add(pg);
-    mergeStatic(pg);
   }
   // 통계
   let tris = 0;
