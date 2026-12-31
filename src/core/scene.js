@@ -185,6 +185,11 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       // 저장된 건물 편집 오프셋(Δx·Δz·Δy·yaw) 적용 — 오프셋 0 이면 기존 좌표·회전 그대로
       if (editor) editor.refresh();
 
+      const land = buildLandscape(L, assets.models, M);
+      stage3.landscape = land;
+      stage3.landscapeSummary = land.summary;
+      scene.add(land.group);
+
       // 3.5단계: 섬 전체 산책로망 — 조경 레이아웃이 계산한 산책로(정리 이동 반영)를 그대로 전개
       const trailBuild = buildTrails(land.trails, M);
       stage3.trails = trailBuild;
