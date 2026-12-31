@@ -216,17 +216,20 @@ function makeWillowDrapeGeometry() {
 }
 
 // ── 교목 82그루 ──────────────────────────────────────────────────────────────
-export function buildTrees(L, M) {
+// opts.lite (v3.7): 수백 그루를 감당하도록 저해상도 수관·적은 로브/카드로 경량 전개(먼 거리용).
+//                   기본값(false)은 기존 3단계 교목 그대로.
+export function buildTrees(L, M, opts) {
+  const lite = !!(opts && opts.lite);
   const grp = new THREE.Group();
   grp.name = 'veg-trees';
   const trees = L.trees;
 
-  const trunkGeo = new THREE.CylinderGeometry(0.56, 1.0, 1, 8, 1);
+  const trunkGeo = new THREE.CylinderGeometry(0.56, 1.0, 1, lite ? 6 : 8, 1);
   trunkGeo.translate(0, 0.5, 0);
   const branchGeo = new THREE.CylinderGeometry(0.34, 0.62, 1, 6, 1);
   branchGeo.translate(0, 0.5, 0);
-  const blobMainGeo = makeCanopyBlob(2, 1.7, 0.21);
-  const blobSubGeo = makeCanopyBlob(1, 4.3, 0.27);
+  const blobMainGeo = makeCanopyBlob(lite ? 1 : 2, 1.7, 0.21);
+  const blobSubGeo = makeCanopyBlob(lite ? 0 : 1, 4.3, 0.27);
   const pineGeo = makePineTierGeometry(2.1);
   const cardGeo = new THREE.PlaneGeometry(1, 1);
 
@@ -251,7 +254,7 @@ export function buildTrees(L, M) {
     const cR = t.crownR, cH = t.crownH;
 
     if (t.type === 'pine') {
-      const tiers = 5;
+      const tiers = lite ? 3 : 5;
       for (let k = 0; k < tiers; k++) {
         const f = k / (tiers - 1);
         const rr = cR * (1.0 - 0.54 * f) * (0.90 + 0.20 * tr());
@@ -264,7 +267,7 @@ export function buildTrees(L, M) {
         });
       }
       // 바늘 스프릭 카드 6장 — 티어 사이 실루엣을 부드럽게
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < (lite ? 3 : 6); k++) {
         const a = t.rotY + k * 1.047 + tr() * 0.6;
         const d = cR * (0.30 + tr() * 0.40);
         const yy = topY + 0.10 + tr() * cH * 0.66;
@@ -287,7 +290,7 @@ export function buildTrees(L, M) {
       x: t.x, y: cy + cH * 0.05, z: t.z, sx: cR * 0.64, sy: cH * 0.46, sz: cR * 0.62,
       rx: (tr() - 0.5) * 0.32, ry: t.rotY, rz: (tr() - 0.5) * 0.32, tint: tMain, toB: useB,
     });
-    const nSub = 8;
+    const nSub = lite ? 5 : 8;
     for (let k = 0; k < nSub; k++) {
       const a = t.rotY + k * 2.399 + (tr() - 0.5) * 0.7;
       const d = cR * (0.26 + tr() * 0.36);
@@ -301,7 +304,7 @@ export function buildTrees(L, M) {
       };
       if (useB ? (tr() < 0.78) : (tr() < 0.28)) lobesSubB.push(entry); else lobesSubA.push(entry);
     }
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (lite ? 2 : 3); k++) {
       const a = t.rotY + k * 2.1 + tr() * 0.5;
       const tilt = 0.55 + tr() * 0.35;
       const len = cR * (0.55 + tr() * 0.30);
@@ -311,7 +314,7 @@ export function buildTrees(L, M) {
         len, r: 0.15 + tr() * 0.08,
       });
     }
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < (lite ? 7 : 12); k++) {
       const a = tr() * Math.PI * 2;
       const elv = (tr() - 0.32) * 1.15;
       const dx = Math.cos(a) * Math.cos(elv), dz = Math.sin(a) * Math.cos(elv);

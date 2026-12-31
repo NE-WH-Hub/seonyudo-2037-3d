@@ -443,6 +443,10 @@ export function buildZones37Layout(ctx) {
 
   // ── 추가 함수: 교목 ─────────────────────────────────────────────────────────
   const treeTypes = ['zelkova', 'maple', 'pine'];
+  // 모델 배합 — 경량 모델 위주로 배치해 삼각형 예산을 지킨다(고해상 기존 shrub_a/b/fern 은 소량).
+  const MIX_SHRUB = ['shrub_d', 'shrub_c', 'shrub_d', 'shrub_c', 'nettle', 'weed', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'weed', 'moss', 'shrub_c', 'nettle', 'shrub_d', 'moss', 'shrub_c', 'weed', 'shrub_d', 'nettle', 'shrub_c', 'moss', 'shrub_d', 'weed', 'shrub_c', 'nettle', 'shrub_d', 'fern'];
+  const MIX_GRASS = ['grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_c', 'grass_a', 'grass_b'];
+  const MIX_FLOWER = ['flower_a', 'flower_b', 'flower_d', 'dandelion', 'flower_c', 'flower_a', 'flower_d', 'dandelion', 'flower_b', 'flower_a'];
   function addTree(zone, x, z, type, rand, opt) {
     const o = opt || {};
     const land = landOK(x, z, o.minField == null ? 8.0 : o.minField);
@@ -712,9 +716,9 @@ export function buildZones37Layout(ctx) {
       }
     }
     // ② 습초지 초본·들꽃
-    scatterModel('grass', 'grass', gGrass, 'Z1', ['grass_c', 'grass_a', 'grass_b'], 150, 700, maskWest, rand, { minField: 5.4, trailGap: 0.5, spacing: 0.75, scales: { grass_a: [1.0, 1.9], grass_b: [1.2, 2.2], grass_c: [1.1, 2.0] } });
-    scatterModel('flowers', 'flowers', gFlowers, 'Z1', ['flower_b', 'flower_c', 'flower_a', 'dandelion', 'flower_d'], 74, 500, maskWest, rand, { minField: 5.6, trailGap: 0.45, spacing: 1.0, scales: { flower_a: [1.0, 1.8], flower_b: [1.1, 1.9], flower_c: [1.0, 1.7], flower_d: [1.0, 1.8], dandelion: [1.2, 2.0] } });
-    scatterModel('shrubs', 'shrubs', gShrubs, 'Z1', ['shrub_c', 'shrub_d', 'nettle', 'weed', 'shrub_a', 'shrub_b', 'fern', 'moss'], 50, 500, maskWest, rand, { minField: 5.8, trailGap: 0.65, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.4], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], nettle: [0.8, 1.4], weed: [0.7, 1.2], moss: [1.0, 1.7] } });
+    scatterModel('grass', 'grass', gGrass, 'Z1', MIX_GRASS, 99, 700, maskWest, rand, { minField: 5.4, trailGap: 0.5, spacing: 0.75, scales: { grass_a: [1.0, 1.9], grass_b: [1.2, 2.2], grass_c: [1.1, 2.0] } });
+    scatterModel('flowers', 'flowers', gFlowers, 'Z1', MIX_FLOWER, 49, 500, maskWest, rand, { minField: 5.6, trailGap: 0.45, spacing: 1.0, scales: { flower_a: [1.0, 1.8], flower_b: [1.1, 1.9], flower_c: [1.0, 1.7], flower_d: [1.0, 1.8], dandelion: [1.2, 2.0] } });
+    scatterModel('shrubs', 'shrubs', gShrubs, 'Z1', MIX_SHRUB, 34, 500, maskWest, rand, { minField: 5.8, trailGap: 0.65, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.4], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], nettle: [0.8, 1.4], weed: [0.7, 1.2], moss: [1.0, 1.7] } });
     // ③ 수변 버드나무 열식 — 서·남·북 서단 호안 사면 발치
     {
       let n = 0;
@@ -726,7 +730,7 @@ export function buildZones37Layout(ctx) {
     // ④ 서단 교목 군락 (능선 가장자리 — 습초지 중심은 열어 둠)
     scatterTrees('Z1', 26, 400, (rnd) => [-356 + rnd() * 116, -206 + rnd() * 200], 'random', rand, { minField: 8.5, spacing: 4.9 });
     // ⑤ 자연석·이끼 바위
-    scatterModel('rocks', 'rocks', gRocks, 'Z1', ['rock_b', 'rock_moss', 'boulder', 'rock'], 16, 300, maskWest, rand, { minField: 5.6, trailGap: 0.8, spacing: 2.2, scaleMin: 1.0, scaleMax: 2.2 });
+    scatterModel('rocks', 'rocks', gRocks, 'Z1', ['rock_b', 'rock_moss', 'boulder', 'rock_b'], 16, 300, maskWest, rand, { minField: 5.6, trailGap: 0.8, spacing: 2.2, scaleMin: 1.0, scaleMax: 2.2 });
     // ⑥ 목재 데크 전망 쉽터 + 벤치·안내판·가로등
     {
       const dk = addDeck('Z1', 'wetlandDeck', -301.0, -121.0, 0.42, 7.2, 3.4, 14.16, { rail: true, thick: 0.2 });
@@ -770,9 +774,9 @@ export function buildZones37Layout(ctx) {
     addBin('Z2', ...fMad.uv(-11.5, -12.3), {});
     // 광장 둘레 화단·관목·들꽃 (광장 테두리 밖 13–20 m 띠)
     const maskMad = (rnd) => { const a = rnd() * Math.PI * 2, rr = 13.0 + rnd() * 8.5; const p = fMad.uv(Math.cos(a) * rr, Math.sin(a) * rr * 0.82); return p; };
-    scatterModel('flowers', 'flowers', gFlowers, 'Z2', ['flower_a', 'flower_d', 'flower_b', 'dandelion'], 34, 300, maskMad, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-    scatterModel('shrubs', 'shrubs', gShrubs, 'Z2', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'weed'], 16, 200, maskMad, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.25], shrub_b: [1.4, 2.2], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], weed: [0.7, 1.2] } });
-    scatterModel('grass', 'grass', gGrass, 'Z2', ['grass_b', 'grass_a'], 46, 300, maskMad, rand, { minField: 8.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8] } });
+    scatterModel('flowers', 'flowers', gFlowers, 'Z2', MIX_FLOWER, 22, 300, maskMad, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+    scatterModel('shrubs', 'shrubs', gShrubs, 'Z2', MIX_SHRUB, 11, 200, maskMad, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.25], shrub_b: [1.4, 2.2], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], weed: [0.7, 1.2] } });
+    scatterModel('grass', 'grass', gGrass, 'Z2', MIX_GRASS, 30, 300, maskMad, rand, { minField: 8.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8] } });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -845,9 +849,9 @@ export function buildZones37Layout(ctx) {
       return [x, z];
     };
     scatterTrees('Z4', 30, 420, maskWind, 'random', rand, { minField: 8.0, spacing: 4.7 });
-    scatterModel('grass', 'grass', gGrass, 'Z4', ['grass_c', 'grass_a', 'grass_b'], 120, 520, (rnd) => [hillC[0] - 26 + rnd() * 52, hillC[1] - 20 + rnd() * 38], rand, { minField: 7.5, spacing: 0.75, scales: { grass_a: [0.95, 1.7], grass_b: [1.1, 2.0], grass_c: [1.1, 1.9] } });
-    scatterModel('flowers', 'flowers', gFlowers, 'Z4', ['flower_b', 'flower_c', 'flower_a', 'dandelion', 'flower_d'], 44, 360, (rnd) => [hillC[0] - 25 + rnd() * 50, hillC[1] - 18 + rnd() * 36], rand, { minField: 7.5, spacing: 1.0, scales: { flower_a: [1.0, 1.7], flower_b: [1.1, 1.8], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 2.0] } });
-    scatterModel('shrubs', 'shrubs', gShrubs, 'Z4', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern'], 22, 220, (rnd) => [hillC[0] - 26 + rnd() * 52, hillC[1] - 20 + rnd() * 38], rand, { minField: 7.5, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.3], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6] } });
+    scatterModel('grass', 'grass', gGrass, 'Z4', MIX_GRASS, 79, 520, (rnd) => [hillC[0] - 26 + rnd() * 52, hillC[1] - 20 + rnd() * 38], rand, { minField: 7.5, spacing: 0.75, scales: { grass_a: [0.95, 1.7], grass_b: [1.1, 2.0], grass_c: [1.1, 1.9] } });
+    scatterModel('flowers', 'flowers', gFlowers, 'Z4', MIX_FLOWER, 29, 360, (rnd) => [hillC[0] - 25 + rnd() * 50, hillC[1] - 18 + rnd() * 36], rand, { minField: 7.5, spacing: 1.0, scales: { flower_a: [1.0, 1.7], flower_b: [1.1, 1.8], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 2.0] } });
+    scatterModel('shrubs', 'shrubs', gShrubs, 'Z4', MIX_SHRUB, 15, 220, (rnd) => [hillC[0] - 26 + rnd() * 52, hillC[1] - 20 + rnd() * 38], rand, { minField: 7.5, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.3], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6] } });
     // 바람의언덕 쉼터 벤치 4 · 가로등 3 · 안내판
     for (const [x, z, ry] of [[-47.5, -2.5, -0.6], [-50.0, 15.5, 0.5], [-70.5, 2.0, 2.2], [-68.0, 20.0, 3.6]]) addBench('Z4', x, z, ry, 'wind-hill');
     addLamp('Z4', -52.0, -10.5, {});
@@ -870,8 +874,8 @@ export function buildZones37Layout(ctx) {
       addBed('Z4', p[0], p[1], fPark.rot + rot, 3.2, 1.1, 13.8 + 0.40);
     }
     const maskPark = (rnd) => { const a = rnd() * Math.PI * 2, rr = 6.5 + rnd() * 7.5; const p = fPark.uv(Math.cos(a) * rr, Math.sin(a) * rr); return p; };
-    scatterModel('flowers', 'flowers', gFlowers, 'Z4', ['flower_a', 'flower_c', 'flower_d', 'flower_b'], 30, 260, maskPark, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7] } });
-    scatterModel('shrubs', 'shrubs', gShrubs, 'Z4', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b'], 12, 180, maskPark, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
+    scatterModel('flowers', 'flowers', gFlowers, 'Z4', MIX_FLOWER, 20, 260, maskPark, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7] } });
+    scatterModel('shrubs', 'shrubs', gShrubs, 'Z4', MIX_SHRUB, 8, 180, maskPark, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
     let pn = 0;
     for (let t = 0; t < 80 && pn < 5; t++) {
       const a = rand() * 6.283, rr = 9 + rand() * 9;
@@ -933,9 +937,9 @@ export function buildZones37Layout(ctx) {
         if (p && addReed('Z5', p[0], p[1], rand, { minField: 5.25, trailGap: 0.6, hMin: 1.15, hMax: 2.15, spacing: 0.95 })) rn++;
       }
       const maskNorth = (rnd) => shorePoint(rnd, 5.1, 13.0, northFilter) || [0, 0];
-      scatterModel('grass', 'grass', gGrass, 'Z5', ['grass_c', 'grass_a', 'grass_b'], 72, 520, maskNorth, rand, { minField: 5.1, trailGap: 0.5, spacing: 0.75, scales: { grass_a: [1.0, 1.8], grass_b: [1.1, 2.0], grass_c: [1.1, 2.0] } });
-      scatterModel('flowers', 'flowers', gFlowers, 'Z5', ['flower_d', 'flower_a', 'flower_b', 'dandelion'], 28, 300, maskNorth, rand, { minField: 5.2, trailGap: 0.5, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z5', ['nettle', 'weed', 'shrub_d', 'shrub_c', 'fern'], 26, 300, maskNorth, rand, { minField: 5.2, trailGap: 0.6, spacing: 1.4, scales: { fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
+      scatterModel('grass', 'grass', gGrass, 'Z5', MIX_GRASS, 48, 520, maskNorth, rand, { minField: 5.1, trailGap: 0.5, spacing: 0.75, scales: { grass_a: [1.0, 1.8], grass_b: [1.1, 2.0], grass_c: [1.1, 2.0] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z5', MIX_FLOWER, 18, 300, maskNorth, rand, { minField: 5.2, trailGap: 0.5, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z5', MIX_SHRUB, 18, 300, maskNorth, rand, { minField: 5.2, trailGap: 0.6, spacing: 1.4, scales: { fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
       scatterModel('rocks', 'rocks', gRocks, 'Z5', ['boulder', 'rock_moss', 'rock_b'], 12, 180, maskNorth, rand, { minField: 5.3, trailGap: 0.9, spacing: 2.4, scaleMin: 1.2, scaleMax: 2.4 });
     }
   }
@@ -1007,9 +1011,9 @@ export function buildZones37Layout(ctx) {
     addBin('Z6', ...fTG.uv(8.5, 25.0), {});
     addBin('Z6', ...fTG.uv(-25.2, 18.0), {});
     // 시간의 정원 외곽 초화·관목 띠 (둘레 26~40 m)
-    scatterModel('flowers', 'flowers', gFlowers, 'Z6', ['flower_a', 'flower_b', 'flower_c', 'flower_d', 'dandelion'], 54, 420, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 0.95, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-    scatterModel('grass', 'grass', gGrass, 'Z6', ['grass_b', 'grass_a', 'grass_c'], 56, 360, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.6] } });
-    scatterModel('shrubs', 'shrubs', gShrubs, 'Z6', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern', 'moss'], 26, 260, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
+    scatterModel('flowers', 'flowers', gFlowers, 'Z6', MIX_FLOWER, 36, 420, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 0.95, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+    scatterModel('grass', 'grass', gGrass, 'Z6', MIX_GRASS, 37, 360, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.6] } });
+    scatterModel('shrubs', 'shrubs', gShrubs, 'Z6', MIX_SHRUB, 18, 260, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
     scatterTrees('Z6', 14, 300, (rnd) => { const a = rnd() * 6.283, rr = 30 + rnd() * 16; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, 'random', rand, { minField: 8.5 });
     // 정원 수조 가장자리 이끼·담쟁이 돌 (수조 상단 벽 위)
     for (let k = 0; k < 20; k++) {
@@ -1080,8 +1084,8 @@ export function buildZones37Layout(ctx) {
       addLamp('Z7', ...fGP.uv(19.0, -15.0), {});
       for (const [u, v] of [[-18.4, -15.6], [18.4, 15.6], [-18.4, 15.6], [15.0, -18.6]]) addPotted('Z7', ...fGP.uv(u, v), 'potted_a', 1.25);
       // 정원 둘레 초화·관목 띠 (건물 바깥 20~30 m)
-      scatterModel('flowers', 'flowers', gFlowers, 'Z7', ['flower_a', 'flower_d', 'flower_b'], 26, 260, (rnd) => { const a = rnd() * 6.283, rr = 19.5 + rnd() * 9; return fGP.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr); }, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_d: [1.0, 1.6] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern'], 22, 220, (rnd) => { const a = rnd() * 6.283, rr = 19.5 + rnd() * 9; return fGP.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr); }, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z7', MIX_FLOWER, 17, 260, (rnd) => { const a = rnd() * 6.283, rr = 19.5 + rnd() * 9; return fGP.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr); }, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_d: [1.0, 1.6] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', MIX_SHRUB, 15, 220, (rnd) => { const a = rnd() * 6.283, rr = 19.5 + rnd() * 9; return fGP.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr); }, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
     }
     // ② 이야기관 앞마당 — 조경 화단·벤치·가로등·자전거 거치대·화분
     {
@@ -1105,9 +1109,9 @@ export function buildZones37Layout(ctx) {
       }
       // 앞마당 둘레 화단(에이프런 바깥 띠) — 관목·들꽃·초본
       const maskFore = (rnd) => { const a = rnd() * 6.283; const rr = 33.5 + rnd() * 9; return fStory.uv(Math.cos(a) * rr * 1.0, Math.sin(a) * rr * 0.62 + 5.0); };
-      scatterModel('flowers', 'flowers', gFlowers, 'Z7', ['flower_a', 'flower_c', 'flower_d', 'flower_b', 'dandelion'], 40, 320, maskFore, rand, { minField: 8.0, spacing: 0.95, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern', 'moss'], 24, 240, maskFore, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
-      scatterModel('grass', 'grass', gGrass, 'Z7', ['grass_b', 'grass_a'], 40, 260, maskFore, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z7', MIX_FLOWER, 26, 320, maskFore, rand, { minField: 8.0, spacing: 0.95, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', MIX_SHRUB, 16, 240, maskFore, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
+      scatterModel('grass', 'grass', gGrass, 'Z7', MIX_GRASS, 26, 260, maskFore, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
       scatterTrees('Z7', 8, 140, maskFore, 'random', rand, { minField: 8.5 });
     }
     // ③ 선유정 뒤 언덕 — 소나무·참나무류 군락 + 전통 석등 + 벤치 + 숲바닥 낙엽
@@ -1140,9 +1144,9 @@ export function buildZones37Layout(ctx) {
       // 숲바닥 낙엽·이끼 데칼 + 관목·초본·바위
       addDecal('Z7', 'leaves', sj.center[0] + 2.0, sj.center[1] - 14.0, 0.4, 20, 15, { lift: 0.03 });
       const maskSJ = (rnd) => { const a = rnd() * 6.283, rr = 12.5 + rnd() * 21; return [sj.center[0] + Math.cos(a) * rr, sj.center[1] + Math.sin(a) * rr * 0.9]; };
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', ['shrub_d', 'shrub_c', 'fern', 'shrub_a', 'shrub_b', 'moss', 'nettle'], 32, 320, maskSJ, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.3], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], moss: [1.0, 1.8], nettle: [0.8, 1.4] } });
-      scatterModel('grass', 'grass', gGrass, 'Z7', ['grass_b', 'grass_c', 'grass_a'], 46, 300, maskSJ, rand, { minField: 7.5, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.7] } });
-      scatterModel('flowers', 'flowers', gFlowers, 'Z7', ['flower_a', 'flower_d', 'dandelion', 'flower_b'], 22, 220, maskSJ, rand, { minField: 7.5, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_d: [1.0, 1.6], dandelion: [1.2, 1.9] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', MIX_SHRUB, 22, 320, maskSJ, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.3], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], moss: [1.0, 1.8], nettle: [0.8, 1.4] } });
+      scatterModel('grass', 'grass', gGrass, 'Z7', MIX_GRASS, 30, 300, maskSJ, rand, { minField: 7.5, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.7] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z7', MIX_FLOWER, 15, 220, maskSJ, rand, { minField: 7.5, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_d: [1.0, 1.6], dandelion: [1.2, 1.9] } });
       scatterModel('rocks', 'rocks', gRocks, 'Z7', ['rock_moss', 'rock_b', 'boulder'], 10, 140, maskSJ, rand, { minField: 7.5, spacing: 2.4, scaleMin: 1.0, scaleMax: 2.2 });
     }
   }
@@ -1207,30 +1211,30 @@ export function buildZones37Layout(ctx) {
       }
       // 계류변 초본·붓꽃·들꽃·관목 (streamClear 기준 띠)
       let gn = 0;
-      for (let t = 0; t < 900 && gn < 130; t++) {
+      for (let t = 0; t < 900 && gn < 86; t++) {
         const s = st[Math.floor(rand() * st.length)];
         const side = rand() < 0.5 ? -1 : 1;
         const dist = s.hw + 0.55 + rand() * 3.6;
         const x = s.x + s.nx * dist * side + s.tx * (rand() - 0.5) * 1.6, z = s.z + s.nz * dist * side + s.tz * (rand() - 0.5) * 1.6;
-        const m = ['grass_a', 'grass_b', 'grass_c'][Math.floor(rand() * 3)];
+        const m = MIX_GRASS[Math.floor(rand() * MIX_GRASS.length)];
         if (addModelItem('grass', 'grass', gGrass, 'Z8', m, x, z, rand, { minField: 5.4, trailGap: 0.5, streamGap: 0.15, spacing: 0.7, scaleMin: 0.9, scaleMax: 1.7 })) gn++;
       }
       let fn = 0;
-      for (let t = 0; t < 700 && fn < 64; t++) {
+      for (let t = 0; t < 700 && fn < 42; t++) {
         const s = st[Math.floor(rand() * st.length)];
         const side = rand() < 0.5 ? -1 : 1;
         const dist = s.hw + 0.35 + rand() * 3.4;
         const x = s.x + s.nx * dist * side + s.tx * (rand() - 0.5) * 1.6, z = s.z + s.nz * dist * side + s.tz * (rand() - 0.5) * 1.6;
-        const m = ['flower_d', 'flower_a', 'flower_b', 'flower_d', 'dandelion'][Math.floor(rand() * 5)];
+        const m = MIX_FLOWER[Math.floor(rand() * MIX_FLOWER.length)];
         if (addModelItem('flowers', 'flowers', gFlowers, 'Z8', m, x, z, rand, { minField: 5.4, trailGap: 0.5, streamGap: 0.12, spacing: 0.8, scaleMin: 0.95, scaleMax: 1.7 })) fn++;
       }
       let sn = 0;
-      for (let t = 0; t < 500 && sn < 34; t++) {
+      for (let t = 0; t < 500 && sn < 24; t++) {
         const s = st[Math.floor(rand() * st.length)];
         const side = rand() < 0.5 ? -1 : 1;
         const dist = s.hw + 1.1 + rand() * 3.8;
         const x = s.x + s.nx * dist * side + s.tx * (rand() - 0.5) * 1.8, z = s.z + s.nz * dist * side + s.tz * (rand() - 0.5) * 1.8;
-        const m = ['shrub_d', 'shrub_c', 'fern', 'nettle', 'weed', 'moss', 'shrub_a', 'shrub_b'][Math.floor(rand() * 8)];
+        const m = MIX_SHRUB[Math.floor(rand() * MIX_SHRUB.length)];
         if (addModelItem('shrubs', 'shrubs', gShrubs, 'Z8', m, x, z, rand, { minField: 5.4, trailGap: 0.65, streamGap: 0.55, spacing: 1.25, scaleMin: 0.85, scaleMax: 1.5 })) sn++;
       }
       // 계류 물 위 수생식물 (끝못·샘 둘레 수련·부들)
@@ -1275,9 +1279,9 @@ export function buildZones37Layout(ctx) {
         if (land) { out.tables.push({ id: nid('z37table_'), model: 'picnic_table', x: z3(x), z: z3(z), y: z3(land.groundY), rotY: z3(ry), zone: 'Z8' }); gProps.add(x, z); note('Z8', 'decor'); }
       }
       // 잔디마당 둘레 관목 띠·화단
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z8', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern', 'weed'], 40, 360, lawnMask, rand, { minField: 8.0, spacing: 1.6, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], weed: [0.7, 1.2] } });
-      scatterModel('flowers', 'flowers', gFlowers, 'Z8', ['flower_a', 'flower_b', 'flower_c', 'flower_d', 'dandelion'], 46, 360, lawnMask, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('grass', 'grass', gGrass, 'Z8', ['grass_b', 'grass_a'], 56, 340, lawnMask, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z8', MIX_SHRUB, 27, 360, lawnMask, rand, { minField: 8.0, spacing: 1.6, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], weed: [0.7, 1.2] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z8', MIX_FLOWER, 30, 360, lawnMask, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('grass', 'grass', gGrass, 'Z8', MIX_GRASS, 37, 340, lawnMask, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
     }
     // ③ 수질정화원 — 수조 수생식물 대폭 강화 + 주변 목재 데크 쉼터·안내판·벤치
     {
@@ -1331,9 +1335,9 @@ export function buildZones37Layout(ctx) {
       addPotted('Z8', ...fWP.uv(-15.4, -15.0), 'pot_clay', 1.2);
       addBin('Z8', ...fWP.uv(15.6, 1.8), {});
       const maskWP = (rnd) => { const a = rnd() * 6.283, rr = 26 + rnd() * 10; return fWP.uv(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.72); };
-      scatterModel('flowers', 'flowers', gFlowers, 'Z8', ['flower_a', 'flower_d', 'flower_b', 'flower_c', 'dandelion'], 30, 260, maskWP, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_c: [1.0, 1.6], flower_d: [1.0, 1.6], dandelion: [1.2, 1.9] } });
-      scatterModel('grass', 'grass', gGrass, 'Z8', ['grass_b', 'grass_a', 'grass_c'], 36, 240, maskWP, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8], grass_c: [1.0, 1.6] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z8', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern', 'moss'], 22, 220, maskWP, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z8', MIX_FLOWER, 20, 260, maskWP, rand, { minField: 8.0, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_c: [1.0, 1.6], flower_d: [1.0, 1.6], dandelion: [1.2, 1.9] } });
+      scatterModel('grass', 'grass', gGrass, 'Z8', MIX_GRASS, 24, 240, maskWP, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8], grass_c: [1.0, 1.6] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z8', MIX_SHRUB, 15, 220, maskWP, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
       scatterTrees('Z8', 10, 200, maskWP, 'random', rand, { minField: 8.5 });
     }
   }
@@ -1364,9 +1368,9 @@ export function buildZones37Layout(ctx) {
         addBed('Z9', p[0], p[1], fMO.rot + rot, w, d);
       }
       const maskMO = (rnd) => { const a = rnd() * 6.283, rr = 15 + rnd() * 10; return fMO.uv(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.8); };
-      scatterModel('flowers', 'flowers', gFlowers, 'Z9', ['flower_a', 'flower_c', 'flower_d', 'flower_b'], 44, 320, maskMO, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern'], 14, 180, maskMO, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
-      scatterModel('grass', 'grass', gGrass, 'Z9', ['grass_b', 'grass_a'], 30, 220, maskMO, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z9', MIX_FLOWER, 29, 320, maskMO, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', MIX_SHRUB, 10, 180, maskMO, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
+      scatterModel('grass', 'grass', gGrass, 'Z9', MIX_GRASS, 20, 220, maskMO, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.9, 1.5], grass_b: [1.0, 1.8] } });
       let tn = 0;
       for (let t = 0; t < 140 && tn < 6; t++) { const a = rand() * 6.283, rr = 17 + rand() * 11; const p = fMO.uv(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.8); if (addTree('Z9', p[0], p[1], 'random', rand, { minField: 8.5 })) tn++; }
     }
@@ -1381,8 +1385,8 @@ export function buildZones37Layout(ctx) {
         addPotted('Z9', p[0], p[1], k % 2 ? 'potted_a' : 'pot_clay', 1.25);
       }
       const maskGH = (rnd) => { const a = rnd() * 6.283, rr = 11 + rnd() * 8; return fGH.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr * 0.72); };
-      scatterModel('flowers', 'flowers', gFlowers, 'Z9', ['flower_a', 'flower_c', 'flower_b', 'flower_d', 'dandelion'], 34, 280, maskGH, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern'], 12, 160, maskGH, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z9', MIX_FLOWER, 22, 280, maskGH, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', MIX_SHRUB, 8, 160, maskGH, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
       addBench('Z9', ...fGH.uv(-7.4, 12.8), gh0.rot, 'greenhouse');
       addBench('Z9', ...fGH.uv(7.6, 12.8), gh0.rot + Math.PI, 'greenhouse');
       addLamp('Z9', ...fGH.uv(7.8, 14.6), {});
@@ -1393,24 +1397,24 @@ export function buildZones37Layout(ctx) {
     {
       const fillMask = (rnd) => [-40 + rnd() * 300, -10 + rnd() * 250];
       let sn = 0;
-      for (let t = 0; t < 900 && sn < 86; t++) {
+      for (let t = 0; t < 900 && sn < 60; t++) {
         const p = fillMask(rand); const x = p[0], z = p[1];
         const land = landOK(x, z, 6.5); if (!land) continue;
         const fr = fillFrac(x, z); if (fr < 0.03 || fr > 0.95) continue;
         if (land.groundY > 20.8) continue;
-        const m = ['shrub_d', 'shrub_c', 'weed', 'moss', 'shrub_a', 'fern', 'nettle'][Math.floor(rand() * 7)];
+        const m = MIX_SHRUB[Math.floor(rand() * MIX_SHRUB.length)];
         if (addModelItem('shrubs', 'shrubs', gShrubs, 'Z9', m, x, z, rand, { allowFill: true, maxFill: 0.95, maxGround: 20.8, minField: 6.5, trailGap: 0.7, spacing: 1.7, scaleMin: 0.75, scaleMax: 1.25, footMargin: 0.8 })) sn++;
       }
       let gn = 0;
-      for (let t = 0; t < 900 && gn < 130; t++) {
+      for (let t = 0; t < 900 && gn < 86; t++) {
         const p = fillMask(rand); const x = p[0], z = p[1];
-        const m = ['grass_b', 'grass_c', 'grass_a'][Math.floor(rand() * 3)];
+        const m = MIX_GRASS[Math.floor(rand() * MIX_GRASS.length)];
         if (addModelItem('grass', 'grass', gGrass, 'Z9', m, x, z, rand, { allowFill: true, maxFill: 0.95, maxGround: 20.8, minField: 6.5, trailGap: 0.55, spacing: 0.85, scaleMin: 0.85, scaleMax: 1.5, footMargin: 0.7 })) gn++;
       }
       let fn = 0;
-      for (let t = 0; t < 600 && fn < 34; t++) {
+      for (let t = 0; t < 600 && fn < 24; t++) {
         const p = fillMask(rand); const x = p[0], z = p[1];
-        const m = ['flower_a', 'flower_b', 'flower_d', 'dandelion'][Math.floor(rand() * 4)];
+        const m = MIX_FLOWER[Math.floor(rand() * MIX_FLOWER.length)];
         if (addModelItem('flowers', 'flowers', gFlowers, 'Z9', m, x, z, rand, { allowFill: true, maxFill: 0.8, maxGround: 19.5, minField: 6.5, trailGap: 0.6, spacing: 1.1, scaleMin: 0.9, scaleMax: 1.5, footMargin: 0.8 })) fn++;
       }
       // 작은 나무 — 낮은 사면(frac ≤ 0.42 · 지반 ≤ 18.2)에만. 도로 덱·검문소·차도 침범 금지.
@@ -1435,9 +1439,9 @@ export function buildZones37Layout(ctx) {
         const p = shorePoint(rand, 5.3, 15.5, bhFilter);
         if (p && addReed('Z9', p[0], p[1], rand, { minField: 5.3, trailGap: 0.65, hMin: 1.15, hMax: 2.3, spacing: 0.92 })) rn++;
       }
-      scatterModel('grass', 'grass', gGrass, 'Z9', ['grass_c', 'grass_a', 'grass_b'], 66, 480, maskBH, rand, { minField: 5.6, trailGap: 0.55, spacing: 0.8, scales: { grass_a: [1.0, 1.8], grass_b: [1.1, 2.0], grass_c: [1.1, 2.0] } });
-      scatterModel('flowers', 'flowers', gFlowers, 'Z9', ['flower_d', 'flower_a', 'flower_b', 'dandelion'], 24, 240, maskBH, rand, { minField: 5.8, trailGap: 0.55, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', ['nettle', 'shrub_d', 'shrub_c', 'weed', 'fern'], 20, 220, maskBH, rand, { minField: 5.8, trailGap: 0.65, spacing: 1.5, scales: { fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
+      scatterModel('grass', 'grass', gGrass, 'Z9', MIX_GRASS, 44, 480, maskBH, rand, { minField: 5.6, trailGap: 0.55, spacing: 0.8, scales: { grass_a: [1.0, 1.8], grass_b: [1.1, 2.0], grass_c: [1.1, 2.0] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z9', MIX_FLOWER, 16, 240, maskBH, rand, { minField: 5.8, trailGap: 0.55, spacing: 1.0, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.7], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', MIX_SHRUB, 14, 220, maskBH, rand, { minField: 5.8, trailGap: 0.65, spacing: 1.5, scales: { fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
       scatterModel('rocks', 'rocks', gRocks, 'Z9', ['boulder', 'rock_moss', 'rock_b'], 10, 140, maskBH, rand, { minField: 5.6, trailGap: 0.9, spacing: 2.4, scaleMin: 1.1, scaleMax: 2.3 });
       // 망원경 2기 — 조류관찰대 데크 위 (데크 상면 y 0.70)
       const dkY = bh.deckY;
@@ -1490,30 +1494,30 @@ export function buildZones37Layout(ctx) {
     }
     // 남은 빈 땅 관목(밑층) — 숲 아래·가장자리
     let sn = 0;
-    for (let t = 0; t < 2600 && sn < 130; t++) {
+    for (let t = 0; t < 2600 && sn < 90; t++) {
       const p = globalTreeMask(rand); if (!p) continue;
       const x = p[0] + (rand() - 0.5) * 4, z = p[1] + (rand() - 0.5) * 4;
-      const m = ['shrub_d', 'shrub_c', 'shrub_a', 'shrub_b', 'fern', 'weed', 'nettle', 'moss'][Math.floor(rand() * 8)];
+      const m = MIX_SHRUB[Math.floor(rand() * MIX_SHRUB.length)];
       if (addModelItem('shrubs', 'shrubs', gShrubs, 'Z' + (1 + Math.floor(rand() * 9)), m, x, z, rand, { minField: 7.2, trailGap: 0.7, spacing: 1.6, scaleMin: 0.8, scaleMax: 1.35 })) sn++;
     }
     // 남은 빈 땅 초본·들꽃 (초지 결)
     let gn = 0;
-    for (let t = 0; t < 2200 && gn < 170; t++) {
+    for (let t = 0; t < 2200 && gn < 112; t++) {
       const p = globalTreeMask(rand); if (!p) continue;
-      const m = ['grass_b', 'grass_a', 'grass_c'][Math.floor(rand() * 3)];
+      const m = MIX_GRASS[Math.floor(rand() * MIX_GRASS.length)];
       if (addModelItem('grass', 'grass', gGrass, 'Z' + (1 + Math.floor(rand() * 9)), m, p[0], p[1], rand, { minField: 6.5, trailGap: 0.5, spacing: 0.8, scaleMin: 0.85, scaleMax: 1.6 })) gn++;
     }
     let fn = 0;
-    for (let t = 0; t < 1400 && fn < 110; t++) {
+    for (let t = 0; t < 1400 && fn < 72; t++) {
       const p = globalTreeMask(rand); if (!p) continue;
-      const m = ['flower_a', 'flower_b', 'flower_d', 'dandelion', 'flower_c'][Math.floor(rand() * 5)];
+      const m = MIX_FLOWER[Math.floor(rand() * MIX_FLOWER.length)];
       if (addModelItem('flowers', 'flowers', gFlowers, 'Z' + (1 + Math.floor(rand() * 9)), m, p[0], p[1], rand, { minField: 6.5, trailGap: 0.5, spacing: 0.95, scaleMin: 0.9, scaleMax: 1.6 })) fn++;
     }
     // 남은 빈 땅 자연석
     let rn = 0;
-    for (let t = 0; t < 500 && rn < 26; t++) {
+    for (let t = 0; t < 500 && rn < 18; t++) {
       const p = globalTreeMask(rand); if (!p) continue;
-      const m = ['rock_b', 'rock_moss', 'boulder'][Math.floor(rand() * 3)];
+      const m = ['rock_b', 'rock_moss', 'boulder', 'rock_b'][Math.floor(rand() * 4)];
       if (addModelItem('rocks', 'rocks', gRocks, 'Z' + (1 + Math.floor(rand() * 9)), m, p[0], p[1], rand, { minField: 6.5, trailGap: 0.9, spacing: 2.6, scaleMin: 0.8, scaleMax: 1.9 })) rn++;
     }
   }

@@ -571,7 +571,7 @@ export function buildZones37(Z, models, M, opts) {
   const group = new THREE.Group();
   group.name = 'zones37-stage37';
   if (!Z) return group;
-  const t = buildTrees({ trees: Z.trees || [] }, M); t.name = 'z37-trees'; group.add(t);
+  const t = buildTrees({ trees: Z.trees || [] }, M, { lite: true }); t.name = 'z37-trees'; group.add(t);
   const w = buildWillows({ willows: Z.willows || [] }, M); w.name = 'z37-willows'; group.add(w);
   const r = buildReeds({ reeds: Z.reeds || [] }, M); r.name = 'z37-reeds'; group.add(r);
   group.add(buildGlbInstances('z37-shrubs', Z.shrubs, models));

@@ -59,11 +59,11 @@ MODELS_37 = [
     ('binoculars', 'vintage_binocular', 512, False),  # 조류전망대 망원경
 ]
 DECIMATE_37 = {
-    'grass_a': 8.0, 'grass_b': 12.0, 'grass_c': 60.0,
-    'flower_a': 14.0, 'flower_b': 12.0, 'flower_c': 12.0, 'flower_d': 12.0, 'dandelion': 10.0,
-    'shrub_c': 24.0, 'shrub_d': 22.0, 'nettle': 8.0, 'weed': 10.0, 'moss': 16.0,
-    'rock_b': 14.0, 'rock_moss': 8.0, 'boulder': 12.0, 'stone': 12.0,
-    'potted_a': 9.0, 'pot_clay': 14.0, 'picnic_table': 40.0, 'trash_can': 10.0, 'binoculars': 8.0,
+    'grass_a': 4.0, 'grass_b': 8.0, 'grass_c': 30.0,
+    'flower_a': 8.0, 'flower_b': 6.0, 'flower_c': 6.0, 'flower_d': 8.0, 'dandelion': 7.0,
+    'shrub_c': 24.0, 'shrub_d': 12.0, 'nettle': 5.0, 'weed': 6.0, 'moss': 16.0,
+    'rock_b': 9.0, 'rock_moss': 5.0, 'boulder': 7.0, 'stone': 7.0,
+    'potted_a': 6.0, 'pot_clay': 8.0, 'picnic_table': 40.0, 'trash_can': 5.0, 'binoculars': 5.0,
 }
 
 
@@ -110,6 +110,14 @@ def fetch_model(name, asset_id, px, use_alpha):
                 print(f'    decimate ×{base_ratio * mul:g} 실패: {e}')
         if not done:
             print(f'    decimate 생략(원본 유지): {name}')
+        # 데시메이션은 accessor 배열을 새로 쓰므로, 남겨 둔 부가 속성(COLOR_0·COLOR_1·TEXCOORD_1 등)의
+        # 옛 accessor 인덱스는 끊어진다 → POSITION/NORMAL/TEXCOORD_0 만 남긴다(로더 오류 방지).
+        for mesh in gltf.get('meshes', []):
+            for prim in mesh.get('primitives', []):
+                attr = prim.get('attributes', {})
+                for k in list(attr.keys()):
+                    if k not in ('POSITION', 'NORMAL', 'TEXCOORD_0'):
+                        attr.pop(k)
     alpha_map = None
     if use_alpha and 'Alpha' in files:
         alpha_map = http_get(files['Alpha']['1k']['jpg']['url'])
