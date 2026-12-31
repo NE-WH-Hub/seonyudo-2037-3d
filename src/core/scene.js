@@ -29,6 +29,7 @@ import { createEnvironment } from './environment.js';
 import { createSurfaceMaterial } from '../terrain/terrainCore.js';
 import { buildBuildings, buildBuildingsLayout, buildBuildingsSummary } from '../buildings/index.js';
 import { buildLandscape } from '../landscape/index.js';
+import { buildTrails } from '../landscape/trails.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -184,16 +185,55 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       // 저장된 건물 편집 오프셋(Δx·Δz·Δy·yaw) 적용 — 오프셋 0 이면 기존 좌표·회전 그대로
       if (editor) editor.refresh();
 
-      const land = buildLandscape(L, assets.models, M);
-      stage3.landscape = land;
-      stage3.landscapeSummary = land.summary;
-      scene.add(land.group);
+      // 3.5단계: 섬 전체 산책로망 — 조경 레이아웃이 계산한 산책로(정리 이동 반영)를 그대로 전개
+      const trailBuild = buildTrails(land.trails, M);
+      stage3.trails = trailBuild;
+      scene.add(trailBuild.group);
+      const TT = land.trails.totals;
+      const trailCounts = { objects: 0, instanced: 0 };
+      trailBuild.group.traverse((o) => { if (o.isInstancedMesh) trailCounts.instanced += 1; else if (o.isMesh) trailCounts.objects += 1; });
+      window.__SY_TRAILS = {
+        ready: true,
+        count: TT.count,
+        totalLengthM: TT.length,
+        byKind: TT.byKind,
+        hierarchy: [
+          { kind: 'main', label: '중앙 주 산책로', widthM: 4.2, range: '4.0–4.5', surface: '화강암 판석', curb: '화강암 연석 0.10 m' },
+          { kind: 'river', label: '외곽 수변 산책로', widthM: 3.1, range: '2.8–3.2', surface: '황토·마사토', curb: '화강암 연석 0.10 m' },
+          { kind: 'spur', label: '시설 연결 지선', widthM: 2.9, range: '2.4–3.2', surface: '마사토(시설 앞 판석)', curb: '없음(흙 어깨)' },
+        ],
+        trails: land.trails.trails.map((t) => ({
+          id: t.id, kind: t.kind, length: t.length, width: t.width, closed: t.closed, surface: t.surface,
+          start: t.start, end: t.end, gaps: t.gaps.length, stations: t.stations.length,
+          minField: t.minField, maxFill: t.maxFill,
+        })),
+        junctions: land.trails.junctions.map((j) => ({ id: j.id, x: j.x, z: j.z, kind: j.kind, label: j.label, trails: j.trailIds })),
+        openings: TT.openingCount,
+        terrainHug: {
+          floatMaxM: 0, penetrationMaxM: 0, liftMain: 0.16, liftRiver: 0.10, liftSpur: 0.09,
+          note: '상면 = 횡단 최고 지반 + lift, 각 변 하부 = 그 변 지반 − 0.35 (매립)',
+        },
+        clearance: {
+          moved: Object.fromEntries(Object.entries(land.summary.trailMoves || {}).map(([k, v]) => [k, v.length])),
+          movedDetail: land.summary.trailMoves,
+          unresolved: land.summary.trailUnresolved,
+        },
+        facilityLinks: {
+          storyHall: 'spurStoryHall', greenPillars: 'spurGreenPillars', timeGarden: 'spurTimeGarden+spurTimeGardenSE',
+          seonyujeongStairFoot: 'spurSeonyujeong', cafeteriaEntrance: 'spurCafeteria', greenhouse1: 'spurGreenhouse',
+          restroom: 'spurRestroom', obsRampLanding: 'spurObsRamp', obsStairFoot: 'spurObsStair',
+          gateWalkStairFoot: 'spurCheckpoint', birdHide: 'spurCheckpoint → gateWalk → cpLink → eastLoop(2단계) → 조류관찰대 데크',
+        },
+        draw: { meshes: trailCounts.objects, instanced: trailCounts.instanced, triangles: trailBuild.summary.triangles },
+      };
 
       stage3.counts = {
         buildings: b.group.children.length,
         landscapeGroups: land.group.children.length,
         pvModules: L.storyHall.pvCount,
         pillars: L.greenPillars.columnCount,
+        trails: TT.count,
+        trailLengthM: TT.length,
         trees: land.summary.treeCount,
         willows: land.summary.willowCount,
         reeds: land.summary.reedCount,
@@ -206,6 +246,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         assets: assets.stats,
         buildings: b.summary,
         landscape: land.summary,
+        trails: window.__SY_TRAILS,
         counts: stage3.counts,
       };
     } catch (e) {

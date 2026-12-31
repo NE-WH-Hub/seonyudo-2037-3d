@@ -7,6 +7,7 @@ import { ANCHORS } from '../config/anchors.js';
 import { yFromEL, OBSERVATORY_DECK_EL, WATER_Y } from '../config/datum.js';
 import { getGroundHeight, getZoneAt, getFieldAt, getGroundDef, ZONE_RIVER, getBridgeFillInfo } from '../terrain/heightQuery.js';
 import { buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
+import { buildTrailsLayout, applyTrailClearance, buildTrailsSummary } from './trailsLayout.js';
 
 // ── 시드 PRNG (mulberry32) ───────────────────────────────────────────────────
 function lsMulberry32(seed) {
@@ -536,6 +537,15 @@ export function buildLandscapeLayout(Lbuildings) {
   // 2026-12-30: 경사로 착지부에 걸린 활엽수(또는 수관이 경사로·계단·원형 수조를 침범하는 교목)만 재배치
   const relocatedTrees = lsClearOfObservatory(trees, ex, shrubs, rocks);
   const props = layoutProps(rand);
+  // 3.5단계: 산책로 회랑에 걸린 교목·관목·소품만 결정론적으로 밀어낸다 (공유 PRNG 미소비 → 배치 순서·개수 불변)
+  const trails = buildTrailsLayout(Lbuildings);
+  const trailClear = applyTrailClearance(trails, {
+    trees, shrubs, reeds, rocks,
+    benches: props.benches, lamps: props.lamps, signs: props.signs,
+    planterBoxes: props.planterBoxes, picnicSets: props.picnicSets, pergolas: props.pergolas,
+    buildingsLayout: Lbuildings,
+  });
+  const trailMoves = trailClear.moves;
   const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
@@ -547,6 +557,8 @@ export function buildLandscapeLayout(Lbuildings) {
     shrubs, shrubCount: shrubs.length,
     rocks, rockCount: rocks.length,
     props,
+    trails, trailMoves, trailUnresolved: trailClear.unresolved,
+    trailCount: trails.trails.length, trailLength: trails.totals.length,
     benchCount: props.benches.length,
     lampCount: props.lamps.length,
     signCount: props.signs.length,
@@ -558,11 +570,22 @@ export function buildLandscapeLayout(Lbuildings) {
 // 검증용 요약
 export function buildLandscapeSummary(Lbuildings) {
   const L = buildLandscapeLayout(Lbuildings);
+  const TS = buildTrailsSummary(Lbuildings);
   const r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : v);
   const r2 = (v) => +v.toFixed(2);
   const minMax = (arr, k) => (arr.length ? [r3(Math.min.apply(null, arr.map((o) => o[k]))), r3(Math.max.apply(null, arr.map((o) => o[k])))] : [0, 0]);
   return {
     seed: L.seed,
+    trails: TS.totals,
+    trailDetail: TS.trails.map((t) => ({ id: t.id, kind: t.kind, width: t.width, length: t.length, start: t.start, end: t.end, minField: t.minField, maxFill: t.maxFill, gaps: t.gaps.length, target: t.target })),
+    trailJunctions: TS.junctions,
+    trailUnresolved: L.trailUnresolved,
+    trailMoves: {
+      trees: L.trailMoves.trees, shrubs: L.trailMoves.shrubs, reeds: L.trailMoves.reeds,
+      rocks: L.trailMoves.rocks, benches: L.trailMoves.benches, lamps: L.trailMoves.lamps,
+      signs: L.trailMoves.signs, planterBoxes: L.trailMoves.planterBoxes,
+      picnicSets: L.trailMoves.picnicSets, pergolas: L.trailMoves.pergolas,
+    },
     treeCount: L.treeCount, treesValid: L.treesValid,
     relocatedTrees: L.relocatedTrees,
     willowCount: L.willowCount, willowsValid: L.willowsValid,

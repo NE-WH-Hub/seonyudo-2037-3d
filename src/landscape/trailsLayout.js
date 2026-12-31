@@ -1,0 +1,614 @@
+// 선유도 v2 — 3.5단계: 섬 전체 산책로망 순수 배치 레이아웃 (Three.js 의존 0)
+// · 계층: ① 중앙 주 산책로(mainSpine) ② 외곽 수변 산책로(riverLoop) ③ 시설 연결 지선(spurs)
+// · 모든 구간은 getGroundHeight(x,z) 를 횡단 5점 표본으로 읽어 지형에 밀착(부유 0 · 관통 0).
+// · 기존 포장(정문 도보 gateWalk · 관리사무소 앞마당 mo-plaza)을 지나는 곳은 리본을 끊어 개구부(opening)로 두고,
+//   건물 footprint·수조·차도(gateRoad)·기존 산책로와는 겹침 0 (정확한 접합부만 개구부).
+// · 배치 PRNG(seed 20371230)는 소비하지 않는다 — 조경 배치는 그대로 두고 사후 결정론적 이동만 한다.
+
+import { ANCHORS } from '../config/anchors.js';
+import { yFromEL } from '../config/datum.js';
+import { getGroundHeight, getZoneAt, getFieldAt, getBridgeFillInfo, ZONE_RIVER } from '../terrain/heightQuery.js';
+import { buildYanghwaLayout, buildObservatoryLayout } from '../bridges/bridgeGeometry.js';
+import { buildBuildingsLayout } from '../buildings/buildingLayout.js';
+
+// ── 계층 정의: 폭·포장·연석 ────────────────────────────────────────────────────
+export const TRAIL_HIERARCHY = Object.freeze({
+  main: {
+    id: 'main', label: '중앙 주 산책로', short: '주 산책로',
+    widthRange: [4.0, 4.5], surface: '화강암 판석(블록)', curb: '화강암 연석 0.10 m',
+    lift: 0.16,                         // 상면 = 지반 + 0.16 (정문 도보 landY 13.96 = 13.80 + 0.16 과 일치)
+    curbH: 0.10, curbW: 0.15, shoulder: 0.60, minClear: 1.4,
+  },
+  river: {
+    id: 'river', label: '외곽 수변 산책로', short: '수변 산책로',
+    widthRange: [2.8, 3.2], surface: '황토·마사토 다짐', curb: '화강암 연석 0.10 m',
+    lift: 0.10, curbH: 0.10, curbW: 0.13, shoulder: 0.50, minClear: 1.2,
+  },
+  spur: {
+    id: 'spur', label: '시설 연결 지선', short: '연결 지선',
+    widthRange: [2.4, 3.2], surface: '마사토 다짐(시설 앞 화강암)', curb: '없음(흙 어깨)',
+    lift: 0.09, curbH: 0, curbW: 0, shoulder: 0.45, minClear: 0.8,
+  },
+});
+
+const TRAIL_LIFT = { main: 0.16, river: 0.10, spur: 0.09 };
+const CURB_H = { main: 0.10, river: 0.10, spur: 0 };
+const CURB_W = { main: 0.15, river: 0.13, spur: 0 };
+const SHOULDER = { main: 0.60, river: 0.50, spur: 0.45 };
+const SURFACE = { main: 'granite', river: 'clay', spur: 'marl' };
+
+// ── 제어점: 계획도(위상) 기준 수동 설계 — 1 m Catmull-Rom 표본으로 전개 ────────
+//  주 산책로: 정문 도보 끝(145.0, 84.7) → 이야기관·녹색기둥 정원 남측 → 시간의 정원 → 원형공간 3기 → 수조 3기 → 전망대 착지부
+const CP_MAIN = [
+  [145.0, 84.7], [137.5, 80.1], [129.5, 75.4], [121.0, 70.3], [113.8, 66.1], [109.3, 63.3], [106.0, 62.4],
+  [103.2, 63.5], [101.4, 65.8], [99.6, 69.2], [98.0, 73.0], [96.1, 76.8], [93.8, 79.4], [90.6, 80.3],
+  [87.5, 79.4], [85.2, 77.7], [83.8, 76.5], [80.4, 74.4], [75.3, 71.2], [70.2, 68.0], [65.1, 64.9],
+  [60.0, 61.7], [54.9, 58.5], [49.8, 55.4], [44.8, 52.2], [39.7, 49.0], [35.6, 45.4], [31.8, 41.4],
+  [28.4, 36.9], [25.7, 32.5], [22.0, 29.7], [17.5, 28.9], [13.4, 27.3], [9.2, 24.5], [5.0, 21.8],
+  [0.8, 19.1], [-3.4, 16.4], [-7.6, 13.7], [-11.8, 10.9], [-15.9, 8.2], [-18.8, 6.0], [-21.2, 3.4],
+  [-22.6, 0.6], [-25.4, -0.7], [-29.5, -2.0], [-35.0, -3.1], [-42.0, -3.9], [-49.0, -4.8], [-56.0, -6.4],
+  [-63.0, -8.7], [-70.0, -11.6], [-77.0, -15.5], [-84.0, -20.0], [-91.0, -24.3], [-98.0, -27.8],
+  [-105.0, -30.2], [-113.0, -32.2], [-121.0, -34.2], [-129.0, -37.0], [-137.0, -40.8], [-144.5, -45.2],
+  [-151.5, -50.2], [-158.0, -56.0], [-163.5, -62.5], [-170.0, -69.5], [-175.5, -74.8], [-180.2, -77.8],
+  [-184.0, -80.0],
+];
+
+//  수변 산책로(환형): NE 능선 → 수질정화원 서·남측 → 온실 북동 → 동측 주머니 → 관리사무소 앞마당(포장 통과)
+//  → 남측 능선 → 서측 원형공간 2기 우회 → 수조 3기 핀치 → 서측 전망대(J_west) → 북측 물가 → 카페테리아 나루 → 선유정 앞마당 → NE 능선
+const CP_RIVER = [
+  [169.5, 24.4], [172.0, 26.1], [174.6, 28.0], [177.0, 29.8], [179.0, 31.6], [182.0, 34.6], [185.0, 37.5],
+  [188.0, 40.5], [191.0, 43.7], [193.4, 46.8],
+  // 수질정화원 서측(로컬 u = -19.2) → 남서 모서리 → 남측(v = 24.04)
+  [181.52, 49.46], [177.28, 56.25], [173.04, 63.03], [168.80, 69.82], [164.56, 76.60], [161.11, 82.11],
+  [160.30, 86.44], [161.81, 88.92], [163.44, 90.10], [168.52, 93.28], [174.46, 96.99], [180.40, 100.70],
+  [185.49, 103.88],
+  // 동측 모서리 → 온실과의 사이(로컬 u = +17.6) → 온실 북동 끝 → 동측 주머니
+  [188.60, 104.20], [191.53, 102.89], [194.71, 97.80], [198.42, 91.86], [202.13, 85.93], [205.84, 79.99],
+  [208.40, 77.90], [211.70, 76.40], [214.80, 78.30], [218.50, 80.50], [219.60, 82.00],
+  [221.60, 84.60], [223.80, 87.60], [225.80, 91.00], [227.50, 94.50], [228.60, 98.50], [228.80, 102.50],
+  [227.80, 106.00], [226.00, 109.00], [223.60, 112.20], [221.00, 115.30], [218.20, 117.80], [215.50, 119.80],
+  [212.70, 121.00], [210.20, 121.00],
+  // 정문 도보 건너(개구부) → 관리사무소 북서측(로컬 v = −11.5) → 서측 모서리 우회 → 남측 앞마당(포장 통과)
+  [207.60, 123.60], [203.50, 125.20], [199.00, 125.40], [194.50, 124.00], [190.00, 121.80], [185.30, 114.90],
+  [181.90, 112.80], [178.40, 110.80], [175.00, 108.70], [171.60, 106.60], [168.10, 104.60], [164.70, 102.50],
+  [161.30, 100.50], [157.90, 98.40], [154.40, 96.30], [152.10, 94.40], [150.10, 97.90], [147.00, 103.00],
+  [143.90, 108.20], [141.80, 111.50], [141.00, 116.00], [143.20, 118.40], [146.00, 119.60], [148.80, 119.20],
+  // 앞마당 통과(개구부) → 남서 모서리 → 남측 능선
+  [147.20, 121.90], [146.20, 126.50], [146.50, 131.50], [147.80, 136.50], [149.80, 141.50], [151.60, 146.20],
+  [152.60, 149.60], [151.90, 152.20], [150.20, 155.00], [146.50, 153.40], [143.50, 151.80], [141.00, 150.50],
+  [136.50, 148.20],
+  [132.00, 145.90], [127.20, 143.50], [122.40, 141.00], [117.50, 138.50], [113.00, 136.20], [108.50, 133.90],
+  [104.00, 131.60], [99.50, 128.90], [95.00, 126.20], [91.00, 123.60], [87.00, 121.00], [82.50, 118.10],
+  [78.00, 115.20], [74.00, 112.60], [70.00, 110.00], [65.50, 107.00], [61.00, 104.10], [57.00, 101.50],
+  [53.00, 98.90], [48.50, 96.00], [44.00, 93.10], [40.00, 90.50], [36.00, 87.90], [31.50, 85.00],
+  [27.00, 82.00], [23.00, 79.40], [19.00, 76.80], [14.50, 73.90], [10.00, 71.00], [6.00, 68.40],
+  [2.00, 65.80], [-2.50, 62.90], [-6.90, 60.00], [-11.00, 57.40], [-15.00, 54.80], [-19.50, 51.90],
+  [-23.90, 49.00], [-28.00, 46.30], [-32.00, 43.70], [-36.40, 40.80], [-40.80, 38.00], [-45.00, 35.30],
+  [-49.00, 32.70], [-53.30, 29.80], [-57.70, 27.00], [-62.00, 24.30], [-66.00, 21.60], [-70.50, 18.70],
+  [-74.70, 16.00], [-79.00, 13.30], [-83.00, 10.60],
+  // 환경놀이마당(반경 11) 북측 우회 → 원형극장(반경 12.5) 북측 우회
+  [-88.44, 6.95], [-84.96, 2.95], [-83.10, -4.00], [-87.17, -13.83], [-93.19, -17.37],
+  [-120.80, -26.60], [-125.00, -27.20], [-130.20, -26.28], [-135.82, -22.67],
+  [-139.00, -25.60], [-144.00, -29.00], [-148.60, -32.00], [-151.50, -33.80], [-155.00, -36.20],
+  [-158.50, -38.50], [-163.00, -41.40], [-168.00, -44.60],
+  // 원형 수조 3기 핀치 → 서측 전망대(J_west)
+  [-174.00, -46.20], [-177.00, -47.70], [-180.30, -50.30], [-182.80, -52.10], [-184.30, -54.80],
+  [-184.40, -58.00], [-183.40, -61.20], [-182.40, -64.00], [-181.50, -66.30], [-180.60, -68.30],
+  [-180.00, -70.20], [-180.40, -72.20], [-181.40, -73.80], [-182.20, -75.80], [-183.20, -77.80],
+  [-184.00, -80.00],
+  // 전망대 데크 남동측 → 북측 물가 능선
+  [-182.20, -85.00], [-179.30, -90.30], [-175.20, -95.80], [-170.20, -101.30], [-164.80, -106.80],
+  [-160.20, -111.80], [-156.50, -116.80], [-152.00, -117.00], [-148.60, -116.00], [-144.00, -113.80],
+  [-139.00, -111.80], [-134.00, -109.80], [-129.00, -107.60], [-124.00, -105.40], [-119.00, -103.40],
+  [-114.00, -101.80], [-109.00, -100.30], [-104.00, -98.80], [-99.00, -97.70], [-94.00, -97.00],
+  [-89.00, -96.70], [-84.00, -96.80], [-80.50, -96.50],
+  // 카페테리아 나루 — 평탄면(+v) 출입구 앞
+  [-78.60, -93.20], [-76.80, -89.80], [-75.40, -87.40], [-73.40, -85.80], [-69.00, -83.60],
+  [-64.50, -81.30], [-60.00, -79.00], [-56.00, -77.00], [-52.00, -74.90], [-49.00, -74.30],
+  [-46.20, -75.40], [-43.80, -78.00], [-42.00, -80.50],
+  // 북측 물가 → 선유정 앞마당(계단 하단 앞) → NE 능선
+  [-39.00, -77.20], [-36.00, -74.80], [-33.00, -72.50], [-30.90, -71.00], [-27.00, -68.00],
+  [-23.00, -64.80], [-19.00, -61.50], [-15.00, -58.40], [-11.00, -55.90], [-7.20, -54.00],
+  [-2.50, -51.20], [2.00, -48.40], [6.50, -45.80], [11.00, -43.80], [15.50, -42.60], [20.60, -42.00],
+  [25.00, -40.10], [29.00, -38.40], [33.00, -36.70], [37.00, -34.70], [41.00, -32.40], [45.00, -30.60],
+  [49.90, -29.00], [54.60, -28.00], [59.80, -27.00], [65.00, -26.60], [69.00, -27.40], [72.40, -25.60],
+  [75.20, -23.60], [77.40, -21.60], [80.00, -19.20], [83.00, -16.80], [86.50, -14.00], [90.40, -11.30],
+  [94.80, -8.60], [99.00, -6.20], [103.00, -3.80], [106.50, -1.80], [110.00, 0.30], [114.00, 2.70],
+  [118.00, 5.00], [121.40, 7.00], [124.00, 8.50], [128.00, 10.80], [130.00, 12.00], [133.00, 13.70],
+  [135.80, 15.00], [138.50, 16.00], [142.00, 17.00], [145.00, 17.50], [149.00, 17.90], [153.00, 17.80],
+  [157.00, 17.30], [160.00, 18.40], [163.00, 20.40], [166.00, 22.30],
+];
+
+//  동측 연결(정문 도보 끝 → NE 능선 접합) — 주 산책로와 수변 산책로를 잇는 환형 연결부
+const CP_LINK_EAST = [
+  [145.0, 84.7], [148.5, 79.0], [152.5, 72.5], [156.5, 66.0], [160.5, 59.0], [163.8, 52.0],
+  [166.0, 45.0], [167.0, 38.0], [167.6, 31.5], [169.5, 24.4],
+];
+
+//  지선: [id, 이름, 제어점, 반폭, 연결 대상 시설]
+const SPUR_DEFS = [
+  { id: 'spurObsRamp', label: '전망대 무장애 경사로 착지부', hw: 1.55, target: 'obsRampLanding', surface: 'granite',
+    cps: [[-180.0, -70.2], [-182.0, -69.3], [-184.0, -68.6], [-185.5, -68.5]] },
+  { id: 'spurObsStair', label: '전망대 목재 계단 착지부', hw: 1.55, target: 'obsStairFoot', surface: 'granite',
+    cps: [[-184.0, -80.0], [-184.8, -83.5], [-186.0, -87.0], [-187.26, -89.94]] },
+  { id: 'spurStoryHall', label: '이야기관 앞마당(남동 입구)', hw: 1.5, target: 'storyHallApron', surface: 'granite',
+    cps: [[83.8, 76.5], [85.6, 74.2], [87.45, 71.68]] },
+  { id: 'spurGreenPillars', label: '녹색기둥의 정원 남서 입구', hw: 1.5, target: 'greenPillars', surface: 'marl',
+    cps: [[48.12, 54.33], [50.6, 50.5], [52.8, 47.1], [54.34, 44.68]] },
+  { id: 'spurTimeGarden', label: '시간의 정원 북서 입구', hw: 1.5, target: 'timeGarden', surface: 'granite',
+    cps: [[-1.43, 17.63], [0.2, 15.1], [1.84, 12.59]] },
+  { id: 'spurTimeGardenSE', label: '시간의 정원 동측 십자 통로', hw: 1.45, target: 'timeGarden', surface: 'marl',
+    cps: [[22.0, 30.2], [25.0, 25.0], [28.5, 20.5], [31.0, 16.8], [32.11, 13.2], [30.5, 12.2], [29.2, 11.3], [27.91, 10.44]] },
+  { id: 'spurRestroom', label: '화장실 남측 출입구', hw: 1.45, target: 'restroom', surface: 'marl',
+    cps: [[-29.5, 45.3], [-29.3, 40.5], [-29.2, 35.2], [-29.2, 33.2]] },
+  { id: 'spurSeonyujeong', label: '선유정 8단 계단 하단', hw: 1.3, target: 'seonyujeongStairFoot', surface: 'marl',
+    cps: [[77.4, -21.6], [78.3, -22.9], [79.07, -24.09]] },
+  { id: 'spurCafeteria', label: '카페테리아 나루 평탄면 출입구', hw: 1.5, target: 'cafeteriaEntrance', surface: 'granite',
+    cps: [[-62.68, -80.36], [-61.5, -82.5], [-60.41, -84.82]] },
+  { id: 'spurGreenhouse', label: '유리 온실 1 북동 출입구', hw: 1.35, target: 'greenhouse1', surface: 'granite',
+    cps: [[214.8, 78.3], [213.9, 80.3], [212.8, 82.2]] },
+  { id: 'spurCheckpoint', label: '검문소 앞마당·정문 계단 연결(조류관찰대 방면)', hw: 1.4, target: 'gateWalkStairFoot', surface: 'granite',
+    cps: [[212.7, 121.0], [214.6, 124.2], [216.41, 128.45]] },
+];
+
+// ── 유틸 ────────────────────────────────────────────────────────────────────
+function tMulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Catmull-Rom 표본화 (1 m 간격 상한) — closed 이면 순환
+export function catmullRom(cps, step, closed) {
+  const P = closed ? [cps[cps.length - 1]].concat(cps, [cps[0], cps[1]]) : [cps[0]].concat(cps, [cps[cps.length - 1]]);
+  const out = [];
+  const n0 = closed ? 1 : 1;
+  const limit = closed ? P.length - 2 : P.length - 2;
+  for (let i = n0; i < limit; i++) {
+    const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2];
+    const seg = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const n = Math.max(1, Math.ceil(seg / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const z = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, z]);
+    }
+  }
+  out.push(closed ? [cps[0][0], cps[0][1]] : [cps[cps.length - 1][0], cps[cps.length - 1][1]]);
+  return out;
+}
+
+function tangentAt(pts, i, closed) {
+  const n = pts.length;
+  const a = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
+  const b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+  let dx = b[0] - a[0], dz = b[1] - a[1];
+  const L = Math.hypot(dx, dz) || 1;
+  return [dx / L, dz / L];
+}
+
+function frame(center, rot) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return { center, rot, cos: c, sin: s, uv: (u, v) => [center[0] + u * c + v * s, center[1] - u * s + v * c], inv: (x, z) => { const dx = x - center[0], dz = z - center[1]; return [dx * c - dz * s, dx * s + dz * c]; } };
+}
+
+// 기존 포장(정문 도보 · 관리사무소 앞마당) 폴리곤 — 개구부(포장 통과) 판정용
+function existingPavement(LB) {
+  const YB = buildYanghwaLayout();
+  const gw = YB.gateWalk;
+  const half = gw.halfWidth + 0.35;               // 연석 바깥까지
+  const gwp = [];
+  const N = 60;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    gwp.push([gw.start[0] + (gw.end[0] - gw.start[0]) * t, gw.start[1] + (gw.end[1] - gw.start[1]) * t]);
+  }
+  const walk = ribbonPoly(gwp, half);
+  const mo = LB.managementOffice;
+  const moF = frame(mo.center, mo.rot);
+  const u0 = -7.0, u1 = 7.0, v0 = 8.1, v1 = 14.1;
+  const plaza = [moF.uv(u0, v0), moF.uv(u1, v0), moF.uv(u1, v1), moF.uv(u0, v1)];
+  // 차도(gateRoad) — 겹침 금지 대상(개구부 아님). 에이프런(성토 사면) 포함
+  const gr = YB.gateRoad;
+  const roadPts = gr.pts.map((p) => [p.x, p.z]);
+  const roadHalf = gr.pts.map((p) => p.hw + 0.24 + Math.max(0.45, 0.55 * Math.max(0, p.y - p.gC)));
+  const road = ribbonPoly(roadPts, roadHalf);
+  return { walk, plaza, road, walkHalf: half, plazaRect: [u0, u1, v0, v1], moF };
+}
+
+function ribbonPoly(pts, halfs) {
+  const n = pts.length, A = [], B = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let dx = b[0] - a[0], dz = b[1] - a[1];
+    const L = Math.hypot(dx, dz) || 1;
+    const nx = -dz / L, nz = dx / L;
+    const h = Array.isArray(halfs) ? halfs[i] : halfs;
+    A.push([pts[i][0] + nx * h, pts[i][1] + nz * h]);
+    B.push([pts[i][0] - nx * h, pts[i][1] - nz * h]);
+  }
+  return A.concat(B.reverse());
+}
+
+export function pointInPoly(x, z, P) {
+  let inside = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1];
+    if (((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / (zj - zi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+export function distToPolyline(x, z, pts) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
+    const dx = bx - ax, dz = bz - az;
+    const l2 = dx * dx + dz * dz;
+    let t = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d = Math.hypot(x - (ax + t * dx), z - (az + t * dz));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// ── 산책로 1본 전개: 표본 + 지형 밀착 상면/하부 + 개구부 ─────────────────────
+function buildTrail(def, pav) {
+  const kind = def.kind;
+  const hw = def.hw;
+  const lift = TRAIL_LIFT[kind];
+  const closed = !!def.closed;
+  const raw = catmullRom(def.cps, 1.0, closed);
+  if (closed) raw.pop();                    // 닫힌 순환: 마지막 표본 = 첫 표본 중복 제거 (접선은 wrap 계산)
+  const pts = raw;
+  const n = pts.length;
+  const stations = [];
+  let cum = 0;
+  let prev = null;
+  const crossOff = [-1, -0.5, 0, 0.5, 1];
+  let trimmed = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pts[i][0], z = pts[i][1];
+    if (prev) cum += Math.hypot(x - prev[0], z - prev[1]);
+    prev = [x, z];
+    const t = tangentAt(pts, i, closed);
+    const nx = -t[1], nz = t[0];            // 왼쪽 법선
+    const zone = getZoneAt(x, z);
+    const inIsland = zone !== ZONE_RIVER;
+    const field = inIsland ? getFieldAt(x, z, zone) : 0;
+    const gC = getGroundHeight(x, z);
+    const fill = getBridgeFillInfo(x, z).frac;
+    // 횡단 5점 지반 — 최고점 기준 상면(컷·필), 각 변 하부는 그 변 지반 아래로 매립
+    let gMax = gC, gL = gC, gR = gC;
+    for (const o of crossOff) {
+      const sx = x + nx * hw * o, sz = z + nz * hw * o;
+      const g = getGroundHeight(sx, sz);
+      if (g > gMax) gMax = g;
+      if (o <= -0.999) gL = g;
+      if (o >= 0.999) gR = g;
+    }
+    const topY = gMax + lift;
+    stations.push({
+      i, x, z, s: cum, tx: t[0], tz: t[1], nx, nz,
+      groundY: gC, groundMax: gMax, groundL: gL, groundR: gR,
+      topY, botL: Math.min(gL, topY) - 0.35, botR: Math.min(gR, topY) - 0.35,
+      field, zone, fill, inIsland,
+      lx: x + nx * hw, lz: z + nz * hw, rx: x - nx * hw, rz: z - nz * hw,
+    });
+  }
+  // 시설 footprint 에 닿는 지선 끝은 건물 벽면에 리본 변이 닿도록 정확히 자른다 (건물 관통 0)
+  if (def.targetFrame) {
+    const tf = def.targetFrame;
+    const sd = (x, z) => {
+      const uv = tf.inv(x, z);
+      const dx = Math.abs(uv[0]) - tf.hu, dz = Math.abs(uv[1]) - tf.hv;
+      return dx <= 0 && dz <= 0 ? Math.max(dx, dz) : Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+    };
+    let keep = stations.length;
+    for (let i = stations.length - 1; i >= 4; i--) {
+      if (sd(stations[i].x, stations[i].z) - hw < 0.06) keep = i; else break;
+    }
+    if (keep < stations.length) {
+      stations.length = keep;
+      trimmed = stations.length;
+    }
+  }
+  // 절단 반영: 호장 재계산
+  const m = stations.length;
+  if (trimmed) { let acc = 0; for (let i = 1; i < m; i++) { acc += Math.hypot(stations[i].x - stations[i - 1].x, stations[i].z - stations[i - 1].z); stations[i].s = acc; } }
+  // 개구부: 기존 포장 위를 지나는 구간은 리본을 끊는다 (정확한 접합부만)
+  const gaps = [];
+  let cur = null;
+  for (const st of stations) {
+    let kindGap = null;
+    if (pointInPoly(st.x, st.z, pav.walk)) kindGap = 'walkway';
+    else if (pointInPoly(st.x, st.z, pav.plaza)) kindGap = 'plaza';
+    if (kindGap) {
+      if (cur && cur.kind === kindGap) { cur.b = st.i; }
+      else { if (cur) gaps.push(cur); cur = { a: st.i, b: st.i, kind: kindGap }; }
+    } else if (cur) { gaps.push(cur); cur = null; }
+  }
+  if (cur) gaps.push(cur);
+  // 닫힌 순환에서 개구부가 시작점을 가로지르면 하나로 합친다
+  if (closed && gaps.length >= 2 && gaps[0].a === 0 && gaps[gaps.length - 1].b === m - 1) {
+    const last = gaps.pop();
+    gaps[0].a = last.a;
+  }
+  // 리본 구간(개구부 제외)
+  const segments = [];
+  let segStart = 0;
+  for (const g of gaps) {
+    if (g.a - segStart >= 2) segments.push([segStart, g.a - 1]);
+    segStart = g.b + 1;
+  }
+  if (m - 1 - segStart >= 2) segments.push([segStart, m - 1]);
+  const length = stations[m - 1].s;
+  return {
+    id: def.id, label: def.label, kind, hw, width: +(hw * 2).toFixed(2), closed,
+    surface: def.surface || SURFACE[kind], lift, curbH: CURB_H[kind], curbW: CURB_W[kind], shoulder: SHOULDER[kind],
+    stations, length: +length.toFixed(2), gaps, segments, target: def.target || null,
+    minField: Math.min.apply(null, stations.map((s) => s.field)),
+    maxGround: Math.max.apply(null, stations.map((s) => s.groundMax)),
+    minGround: Math.min.apply(null, stations.map((s) => s.groundY)),
+    maxFill: Math.max.apply(null, stations.map((s) => s.fill)),
+    start: [stations[0].x, stations[0].z], end: [stations[stations.length - 1].x, stations[stations.length - 1].z],
+    trimmed,
+  };
+}
+
+// ── 접합부(정확한 개구부) ────────────────────────────────────────────────────
+function findJunctions(trails, pav) {
+  const out = [];
+  const add = (x, z, ids, kind, label) => {
+    for (const j of out) if (Math.hypot(j.x - x, j.z - z) < 3.2 && j.kind === kind) { for (const id of ids) if (j.trailIds.indexOf(id) < 0) j.trailIds.push(id); return; }
+    out.push({ id: `J${out.length}`, x: +x.toFixed(2), z: +z.toFixed(2), r: 2.6, trailIds: ids.slice(), kind, label });
+  };
+  // 끝점 ↔ 다른 산책로(또는 기존 포장) 접합
+  for (const t of trails) {
+    for (const [x, z, tag] of [[t.start[0], t.start[1], 'start'], [t.end[0], t.end[1], 'end']]) {
+      if (t.closed && tag === 'end') continue;
+      let best = null;
+      for (const o of trails) {
+        if (o === t) continue;
+        for (const st of o.stations) {
+          const d = Math.hypot(st.x - x, st.z - z);
+          if (d < 3.2 && (!best || d < best.d)) best = { d, id: o.id };
+        }
+      }
+      if (best) {
+        // 정확한 접합점: 상대 산책로 중심선 위로 투영
+        add(x, z, [t.id, best.id], 'trail', `${t.id}↔${best.id}`);
+        continue;
+      }
+      if (pointInPoly(x, z, pav.walk)) add(x, z, [t.id], 'walkway', `${t.id}↔gateWalk`);
+      else if (pointInPoly(x, z, pav.plaza)) add(x, z, [t.id], 'plaza', `${t.id}↔moPlaza`);
+      else {
+        const dw = Math.min.apply(null, t.stations.map((s) => distToPolyline(s.x, s.z, pav.walk.map((p) => p))));
+        if (dw < 4.0) add(x, z, [t.id], 'walkway', `${t.id}↔gateWalk`);
+        else if (t.target) add(x, z, [t.id], 'facility', `${t.id} → ${t.target}`);
+        else add(x, z, [t.id], 'end', `${t.id} 끝`);
+      }
+    }
+  }
+  return out;
+}
+
+// ── 통합 레이아웃 ───────────────────────────────────────────────────────────
+export function buildTrailsLayout(buildingsLayout) {
+  const LB = buildingsLayout || buildBuildingsLayout();
+  const pav = existingPavement(LB);
+  const defs = [
+    { id: 'mainSpine', label: '중앙 주 산책로', kind: 'main', hw: 2.1, cps: CP_MAIN },
+    { id: 'riverLoop', label: '외곽 수변 산책로', kind: 'river', hw: 1.55, cps: CP_RIVER, closed: true },
+    { id: 'linkEast', label: '동측 연결 산책로', kind: 'river', hw: 1.5, cps: CP_LINK_EAST },
+  ];
+  for (const s of SPUR_DEFS) defs.push({ id: s.id, label: s.label, kind: 'spur', hw: s.hw, cps: s.cps, target: s.target, surface: s.surface });
+  const targetFrames = {
+    greenPillars: { inv: frame(LB.greenPillars.center, LB.greenPillars.rot).inv, hu: LB.greenPillars.size[0] / 2, hv: LB.greenPillars.size[1] / 2 },
+    timeGarden: { inv: frame(LB.timeGarden.center, LB.timeGarden.rot).inv, hu: LB.timeGarden.size[0] / 2, hv: LB.timeGarden.size[1] / 2 },
+    restroom: { inv: frame(LB.restroom.center, LB.restroom.rot).inv, hu: LB.restroom.size[0] / 2, hv: LB.restroom.size[1] / 2 },
+    cafeteriaEntrance: { inv: frame(LB.cafeteria.center, LB.cafeteria.rot).inv, hu: LB.cafeteria.size[0] / 2, hv: LB.cafeteria.size[1] / 2 },
+    greenhouse1: { inv: frame(LB.waterPurification.greenhouses[0].center, LB.waterPurification.greenhouses[0].rot).inv, hu: LB.waterPurification.greenhouses[0].size[0] / 2, hv: LB.waterPurification.greenhouses[0].size[1] / 2 },
+  };
+  for (const d of defs) if (d.target && targetFrames[d.target]) d.targetFrame = targetFrames[d.target];
+  const trails = defs.map((d) => buildTrail(d, pav));
+  const junctions = findJunctions(trails, pav);
+  const byKind = { main: 0, river: 0, spur: 0 };
+  for (const t of trails) byKind[t.kind] += t.length;
+  const total = trails.reduce((a, t) => a + t.length, 0);
+  return {
+    seed: 20371230,
+    trails, junctions,
+    pavement: { gateWalkHalf: +pav.walkHalf.toFixed(2), plazaRect: pav.plazaRect, poly: pav },
+    totals: {
+      count: trails.length,
+      length: +total.toFixed(2),
+      byKind: { main: +byKind.main.toFixed(2), river: +byKind.river.toFixed(2), spur: +byKind.spur.toFixed(2) },
+      junctionCount: junctions.length,
+      openingCount: trails.reduce((a, t) => a + t.gaps.length, 0),
+      stationCount: trails.reduce((a, t) => a + t.stations.length, 0),
+    },
+  };
+}
+
+// ── 조경 소품·식생 정리: 산책로 중심선에서 결정론적으로 밀어낸다 ─────────────
+// 공유 PRNG 를 소비하지 않으므로 기존 배치 순서·개수는 그대로다.
+function trailCorridorDist(trails, x, z) {
+  let best = { d: Infinity, id: null, hw: 0 };
+  for (const t of trails) {
+    let dmin = Infinity;
+    const st = t.stations;
+    for (let i = 0; i < st.length; i++) {
+      const d = Math.hypot(st[i].x - x, st[i].z - z);
+      if (d < dmin) dmin = d;
+      if (dmin - t.hw >= best.d) break;     // 이 산책로는 더 가까울 수 없음 → 조기 종료
+    }
+    if (dmin - t.hw < best.d) best = { d: dmin - t.hw, id: t.id, hw: t.hw };
+  }
+  return best;
+}
+
+function obsClearanceGeom(LB) {
+  const ob = buildObservatoryLayout();
+  const basins = (LB && LB.circularBasins && LB.circularBasins.basins ? LB.circularBasins.basins : []).map((b) => ({ x: b.center[0], z: b.center[1], r: b.radius }));
+  return {
+    basins,
+    rampHalf: ob.ramp.width / 2,
+    rampPts: ob.ramp.pts.map((p) => ({ x: p.x, z: p.z })),
+    stairHalf: ob.stair.width / 2,
+    stair: [ob.stair.top.slice(), ob.stair.foot.slice()],
+  };
+}
+function obsClearAt(geom, x, z) {
+  let dR = Infinity;
+  for (const p of geom.rampPts) { const d = Math.hypot(x - p.x, z - p.z); if (d < dR) dR = d; }
+  dR -= geom.rampHalf;
+  let dS = Infinity;
+  for (let k = 0; k <= 20; k++) {
+    const t = k / 20;
+    const sx = geom.stair[0][0] + (geom.stair[1][0] - geom.stair[0][0]) * t;
+    const sz = geom.stair[0][1] + (geom.stair[1][1] - geom.stair[0][1]) * t;
+    const d = Math.hypot(x - sx, z - sz);
+    if (d < dS) dS = d;
+  }
+  dS -= geom.stairHalf;
+  let dB = Infinity;
+  for (const b of geom.basins) { const d = Math.hypot(x - b.x, z - b.z) - b.r; if (d < dB) dB = d; }
+  return Math.min(dR, dS, dB);
+}
+
+function distToPoly(x, z, P) {
+  let dmin = Infinity;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const l2 = dx * dx + dz * dz;
+    let t = l2 > 0 ? ((x - a[0]) * dx + (z - a[1]) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d = Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz));
+    if (d < dmin) dmin = d;
+  }
+  return pointInPoly(x, z, P) ? -dmin : dmin;
+}
+
+function validSpot(trails, LB, x, z, minField, obsGeom, pav, reach) {
+  const zone = getZoneAt(x, z);
+  if (zone === ZONE_RIVER) return null;
+  const field = getFieldAt(x, z, zone);
+  if (field < minField) return null;
+  if (getBridgeFillInfo(x, z).frac > 0.02) return null;
+  if (obsGeom && obsClearAt(obsGeom, x, z) < (reach || 0) + 0.55) return null;
+  if (pav) {
+    if (distToPoly(x, z, pav.road) < 1.6) return null;
+    if (distToPoly(x, z, pav.walk) < 1.2) return null;
+  }
+  return { groundY: getGroundHeight(x, z), field, zone };
+}
+
+// 시설 footprint(건물·광장·수조) 밖인지 — 조경 소품은 이미 footprint 밖에 있으므로 이동 시에도 유지
+function outsideFootprints(LB, x, z) {
+  const tests = [
+    [LB.storyHall, 68.5], [LB.greenPillars, 68.5], [LB.seonyujeong, 68.5],
+    [LB.managementOffice, 68.5], [LB.timeGarden, 68.5], [LB.waterPurification, 68.5],
+  ];
+  for (const [b, _] of tests) {
+    const f = frame(b.center, b.rot);
+    const uv = f.inv(x, z);
+    if (Math.abs(uv[0]) <= b.size[0] / 2 + 1.0 && Math.abs(uv[1]) <= b.size[1] / 2 + 1.0) return false;
+  }
+  for (const g of (LB.waterPurification.greenhouses || [])) {
+    const f = frame(g.center, g.rot);
+    const uv = f.inv(x, z);
+    if (Math.abs(uv[0]) <= g.size[0] / 2 + 1.0 && Math.abs(uv[1]) <= g.size[1] / 2 + 1.0) return false;
+  }
+  return true;
+}
+
+export function applyTrailClearance(layout, items) {
+  const trails = layout.trails;
+  const LB = items.buildingsLayout || buildBuildingsLayout();
+  const moves = { trees: [], shrubs: [], reeds: [], rocks: [], benches: [], lamps: [], signs: [], planterBoxes: [], picnicSets: [], pergolas: [] };
+  // pad = 산책로 변에서 소품 중심까지 필요한 여유 (수관은 산책로 위를 덮어도 된다 — 줄기·뿌리만 비킨다)
+  const specs = [
+    ['trees', () => 0.9, 34.6, 12.0],
+    ['shrubs', () => 0.6, 12.0, 6.0],
+    ['reeds', () => 0.4, 1.0, 6.0],
+    ['rocks', () => 0.6, 12.0, 6.0],
+    ['benches', () => 1.2, 34.6, 6.0],
+    ['lamps', () => 0.9, 34.6, 6.0],
+    ['signs', () => 1.1, 34.6, 6.0],
+    ['planterBoxes', () => 1.2, 34.6, 6.0],
+    ['picnicSets', () => 1.6, 34.6, 6.0],
+    ['pergolas', () => 2.0, 34.6, 6.0],
+  ];
+  const unresolved = { trees: [], shrubs: [], reeds: [], rocks: [], benches: [], lamps: [], signs: [], planterBoxes: [], picnicSets: [], pergolas: [] };
+  const obsGeom = obsClearanceGeom(LB);
+  const pav = layout.pavement && layout.pavement.poly ? layout.pavement.poly : null;
+  for (const [key, padFn, minField, maxR] of specs) {
+    const list = items[key] || [];
+    for (const it of list) {
+      const pad = padFn(it);
+      const c = trailCorridorDist(trails, it.x, it.z);
+      if (c.d - pad >= 0) continue;
+      // 8방위 × 반경 0.6~6.0 m 결정론적 탐색 — 가장 가까운 유효 위치
+      let best = null;
+      for (let r = 0.6; r <= maxR + 1e-9; r += 0.4) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2 + (it.id ? (it.id.length % 7) * 0.11 : 0);
+          const x = it.x + Math.cos(ang) * r, z = it.z + Math.sin(ang) * r;
+          const v = validSpot(trails, LB, x, z, minField, obsGeom, pav, key === 'trees' ? (it.crownR || 2) * (it.type === 'pine' ? 1.1 : 1.45) : 0);
+          if (!v) continue;
+          if (!outsideFootprints(LB, x, z)) continue;
+          const cc = trailCorridorDist(trails, x, z);
+          if (cc.d - pad < 0.15) continue;
+          let ok = true;
+          for (const o of list) { if (o !== it && Math.hypot(o.x - x, o.z - z) < (key === 'trees' ? 3.0 : 1.2)) { ok = false; break; } }
+          if (!ok) continue;
+          const score = r + Math.abs(cc.d - pad) * 0.1;
+          if (!best || score < best.score) best = { x, z, score, groundY: v.groundY, field: v.field };
+        }
+        if (best) break;
+      }
+      if (!best) { unresolved[key].push({ id: it.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), need: +(pad - c.d).toFixed(2), trail: c.id }); continue; }
+      moves[key].push({ id: it.id || `${key}_${list.indexOf(it)}`, from: [+it.x.toFixed(3), +it.z.toFixed(3)], to: [+best.x.toFixed(3), +best.z.toFixed(3)], trail: c.id, by: +Math.hypot(best.x - it.x, best.z - it.z).toFixed(2) });
+      it.x = best.x; it.z = best.z;
+      if (it.groundY !== undefined) {
+        it.groundY = best.groundY;
+        if (it.baseY !== undefined) it.baseY = best.groundY - (it.type === 'pine' ? 0.35 : 0.35);
+        if (it.y !== undefined && key !== 'benches' && key !== 'lamps') it.y = best.groundY;
+      }
+      if (it.y !== undefined && (key === 'benches' || key === 'lamps')) it.y = best.groundY;
+    }
+  }
+  return { moves, unresolved };
+}
+
+// ── 검증용 요약 ─────────────────────────────────────────────────────────────
+export function buildTrailsSummary(buildingsLayout) {
+  const L = buildTrailsLayout(buildingsLayout);
+  const r2 = (v) => +v.toFixed(2);
+  const r3 = (v) => +v.toFixed(3);
+  return {
+    seed: L.seed,
+    totals: L.totals,
+    hierarchy: Object.keys(TRAIL_HIERARCHY).map((k) => ({ id: k, ...TRAIL_HIERARCHY[k] })),
+    junctions: L.junctions.map((j) => ({ id: j.id, x: j.x, z: j.z, r: j.r, kind: j.kind, label: j.label, trailIds: j.trailIds })),
+    trails: L.trails.map((t) => ({
+      id: t.id, label: t.label, kind: t.kind, width: t.width, hw: t.hw, closed: t.closed,
+      length: t.length, surface: t.surface, lift: t.lift, curbH: t.curbH,
+      start: t.start.map(r2), end: t.end.map(r2),
+      minField: r3(t.minField), minGround: r3(t.minGround), maxGround: r3(t.maxGround), maxFill: r3(t.maxFill),
+      gaps: t.gaps.map((g) => ({ a: g.a, b: g.b, kind: g.kind })),
+      segments: t.segments,
+      target: t.target,
+      stations: t.stations.map((s) => ({ i: s.i, x: r2(s.x), z: r2(s.z), topY: r3(s.topY), groundY: r3(s.groundY), groundMax: r3(s.groundMax), groundL: r3(s.groundL), groundR: r3(s.groundR), botL: r3(s.botL), botR: r3(s.botR), field: r3(s.field), fill: r3(s.fill), zone: s.zone })),
+    })),
+  };
+}

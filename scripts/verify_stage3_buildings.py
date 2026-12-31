@@ -231,6 +231,7 @@ def main():
         + strip_esm(read('src/terrain/heightQuery.js')) + '\n'
         + strip_esm(read('src/bridges/bridgeGeometry.js')) + '\n'
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
+        + strip_esm(read('src/landscape/trailsLayout.js')) + '\n'
         + strip_esm(read('src/landscape/landscapeLayout.js')) + '\n'
         + r"""
 configureGrounds(GROUNDS);
@@ -578,17 +579,18 @@ JSON.stringify(out);
         'src/buildings/seonyujeong.js', 'src/buildings/managementOffice.js', 'src/buildings/checkpoint.js', 'src/buildings/waterGardens.js',
         'src/buildings/supportFacilities.js', 'src/buildings/index.js',
         'src/landscape/landscapeLayout.js', 'src/landscape/vegetation.js', 'src/landscape/props.js', 'src/landscape/index.js',
+        'src/landscape/trailsLayout.js', 'src/landscape/trails.js',
         'src/core/environment.js',
     ]
     missing = [r for r in required if not os.path.exists(os.path.join(ROOT, r))]
     scene_src = read('src/core/scene.js')
     env_src = read('src/core/environment.js')
     wiring = ['loadStage3Assets', 'createStage3Materials', 'createEnvironment', 'buildBuildings', 'buildLandscape',
-              'v2-stage3-buildings', 'ACESFilmicToneMapping', 'initStage3', '__SY_STAGE3']
+              'v2-stage3-buildings', 'ACESFilmicToneMapping', 'initStage3', '__SY_STAGE3', 'buildTrails', '__SY_TRAILS']
     missing_wire = [w for w in wiring if w not in scene_src]
     if 'FogExp2' not in env_src:
         missing_wire.append('FogExp2')
-    chk('B7', '3단계 역할별 모듈 19개 존재 · scene.js 배선(에셋 로더·PBR·환경·건물·조경·통계) 완료',
+    chk('B7', f'3단계·3.5단계 역할별 모듈 {len(required)}개 존재 · scene.js 배선(에셋 로더·PBR·환경·건물·조경·산책로·통계) 완료',
         len(missing) == 0 and len(missing_wire) == 0 and 'PMREMGenerator' in env_src and 'HemisphereLight' in env_src and 'DirectionalLight' in env_src,
         f"모듈 {len(required)}개 · 배선 {len(wiring)}항목" + (f" · 누락 {missing + missing_wire}" if (missing or missing_wire) else ''))
     # 외부 CDN 핫링크 0 (importmap three CDN 제외) — 런타임 소스에서 http(s) URL 로딩 금지
@@ -616,6 +618,7 @@ JSON.stringify(out);
             'src/buildings/index.js', 'src/buildings/storyHall.js', 'src/buildings/greenPillarGarden.js', 'src/buildings/seonyujeong.js',
             'src/buildings/managementOffice.js', 'src/buildings/checkpoint.js', 'src/buildings/waterGardens.js', 'src/buildings/supportFacilities.js',
             'src/buildings/buildKit.js', 'src/landscape/landscapeLayout.js', 'src/landscape/vegetation.js', 'src/landscape/props.js', 'src/landscape/index.js',
+            'src/landscape/trailsLayout.js', 'src/landscape/trails.js',
             'src/bridges/bridgeKit.js', 'src/config/anchors.js', 'src/terrain/terrainCore.js', 'src/ui/hud.js',
         ]
         live_ok = True
