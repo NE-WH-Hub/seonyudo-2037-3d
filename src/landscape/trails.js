@@ -10,6 +10,30 @@ import { mergeStatic } from '../buildings/buildKit.js';
 
 const UV_TILE = 3.2;
 
+// 감기 방향 보정: 첫 삼각형(상면)의 기하 법선이 -y 면 전체 인덱스를 뒤집는다 (뒷면 컬링·조명 오류 방지)
+function fixWinding(geo) {
+  const idx = geo.index;
+  const pos = geo.attributes.position;
+  if (!idx || idx.count < 6) return geo;
+  const a = idx.getX(0), b = idx.getX(1), c = idx.getX(2);
+  const ax = pos.getX(a), ay = pos.getY(a), az = pos.getZ(a);
+  const bx = pos.getX(b), by = pos.getY(b), bz = pos.getZ(b);
+  const cx = pos.getX(c), cy = pos.getY(c), cz = pos.getZ(c);
+  const ux = bx - ax, uy = by - ay, uz = bz - az;
+  const vx = cx - ax, vy = cy - ay, vz = cz - az;
+  const ny = uz * vx - ux * vz;
+  if (ny < 0) {
+    const arr = idx.array;
+    for (let i = 0; i + 2 < arr.length; i += 3) {
+      const t = arr[i + 1]; arr[i + 1] = arr[i + 2]; arr[i + 2] = t;
+    }
+    idx.needsUpdate = true;
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+
 // 한 구간의 솔리드 스트립: 좌·우 상단 + 좌·우 하단(변별 매립 깊이)
 function solidStrip(st, i0, i1, halfWidth, topPad, botDepth, uOpts) {
   const n = i1 - i0 + 1;
@@ -51,8 +75,7 @@ function solidStrip(st, i0, i1, halfWidth, topPad, botDepth, uOpts) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  return fixWinding(geo);
 }
 
 // 연석: 안쪽 면(hw)에서 바깥(hw + w)까지, 상면 = 산책로 상면 + h, 하부 = 상면 − 0.32 (지반 매립)
@@ -89,8 +112,7 @@ function curbStrip(st, i0, i1, side, hw, w, h) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  return fixWinding(geo);
 }
 
 // 어깨(에이프런): 연석 바깥 → 지반에 눕는 완만한 띠 (지면과 이음매 없이)
@@ -120,8 +142,7 @@ function shoulderStrip(st, i0, i1, side, hw, width) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  return fixWinding(geo);
 }
 
 function padMesh(trails, j, y, M) {
@@ -193,7 +214,7 @@ export function buildTrails(trailsLayout, M) {
       if (j.trailIds.indexOf(t.id) < 0) continue;
       for (const s of t.stations) if (Math.hypot(s.x - j.x, s.z - j.z) < j.r + 1.0) top = Math.max(top, s.topY);
     }
-    const pad = padMesh(T, j, top + 0.004, M.graniteDark);
+    const pad = padMesh(T, j, top + 0.004, M.granite);
     buckets.pad.add(pad);
   }
   for (const key of Object.keys(buckets)) {
