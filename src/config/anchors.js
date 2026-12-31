@@ -116,7 +116,7 @@ export const ANCHORS = Object.freeze({
       "control": [[209.4, 155.0], [202.9, 158.5], [196.7, 160.0], [190.8, 159.6], [185.2, 158.6], [180.0, 157.1], [175.4, 154.9], [171.5, 151.4], [168.3, 147.1], [165.5, 142.2], [163.0, 136.9], [160.5, 131.8], [158.1, 128.1]]
     },
     "gateWalk": {
-      "halfWidth": 2.5, "curb": 0.22, "curbH": 0.10, "riser": 0.16,
+      "halfWidth": 2.5, "curb": 0.22, "curbH": 0.10, "riser": 0.165,
       "startS": -2.43, "startLat": 13.4, "end": [145.0, 84.7]
     }, 
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },

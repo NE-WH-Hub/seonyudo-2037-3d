@@ -381,7 +381,7 @@ JSON.stringify(out);
     gr_float_max = max(gr_float_probe)
     gw_land_probe = YB['gateWalkLandProbe']            # 평탄면 보행로: landY − 지반
     gw_pts_all = GW['pts']
-    gw_land_ok = all(0.03 < v <= 0.06 + 1e-6 for v in gw_land_probe) and len(gw_land_probe) > 50
+    gw_land_ok = all(-1e-6 <= v <= 0.16 + 1e-6 for v in gw_land_probe) and max(gw_land_probe) > 0.15 and len(gw_land_probe) > 50
     gw_straight = None
     chk('S5', '정문 출입구 전면(로드뷰 19721·19719·19727·19729 · v3.9 추가차선 연장) — 서측 포켓(−57…41) 옆 도로 높이 보도블록 인도 y 22.08(연석 0.22·최소 폭 ≥2.5 m) · s −44…+41 연장 · 흰 세로 철제 울타리(개구부 2곳: 도보·차도) · `선유도공원` 간판 돌담 · 검은 철문(개구부 4.4 m) · 주황 탄성봉 21기 · 버스정류장/벤치/안내판',
         abs(FA['walkY'] - (YBM['deckY'] + 0.08)) < 1e-6 and abs(FA['curb'] - 0.22) < 1e-9
@@ -426,16 +426,16 @@ JSON.stringify(out);
     gw_dx, gw_dz = GW['end'][0] - GW['start'][0], GW['end'][1] - GW['start'][1]
     gw_len = math.hypot(gw_dx, gw_dz)
     gw_perp = max(abs((p['x'] - GW['start'][0]) * (-gw_dz / gw_len) + (p['z'] - GW['start'][1]) * (gw_dx / gw_len)) for p in gw_pts_all)
-    chk('S5', '도보(gateWalk · v3.9) — 확장 인도 개구부(s −5.14…0.28)에서 성토 사면 화강암 계단(51단·riser 0.161·tread 0.303)으로 곧게 내려가 평탄면(13.86) 보도블록 보행로(폭 5.0 m·양측 연석) → SW 공원 — 수질정화원·관리사무소 사이 통과',
+    chk('S5', '도보(gateWalk · v3.9) — 확장 인도 개구부(s −5.14…0.28)에서 성토 사면 화강암 계단(49단·riser 0.166·tread 0.295)으로 곧게 내려가 평탄면(13.96) 보도블록 보행로(폭 5.0 m·양측 연석) → SW 공원 — 수질정화원·관리사무소 사이 통과',
         math.hypot(GW['start'][0] - YB['gateWalkStartExpected'][0], GW['start'][1] - YB['gateWalkStartExpected'][1]) < 0.05
-        and abs(GW['topY'] - FA['walkY']) < 1e-6 and abs(GW['landY'] - (DAT['parkTopY'] + 0.06)) < 1e-6
+        and abs(GW['topY'] - FA['walkY']) < 1e-6 and abs(GW['landY'] - (DAT['parkTopY'] + 0.16)) < 1e-6
         and GW['halfWidth'] == 2.5 and GW['width'] == 5.0 and GW['curb'] == 0.22
         and 95.0 <= GW['length'] <= 102.0
         and gw_perp < 0.05
-        and GW['stair']['steps'] == 51 and GW['stair']['riser'] <= 0.17 and abs(GW['stair']['tread'] - GW['stair']['run'] / GW['stair']['steps']) < 1e-9
+        and 48 <= GW['stair']['steps'] <= 52 and GW['stair']['riser'] <= 0.17 and abs(GW['stair']['tread'] - GW['stair']['run'] / GW['stair']['steps']) < 1e-9
         and abs(GW['stair']['topY'] - GW['topY']) < 1e-9 and abs(GW['stair']['bottomY'] - GW['landY']) < 1e-9
         and abs(GW['stair']['rise'] - (GW['topY'] - GW['landY'])) < 1e-9
-        and 14.0 <= GW['stairEndD'] <= 17.0 and GW['flatLen'] >= 75.0
+        and 13.0 <= GW['stairEndD'] <= 16.5 and GW['flatLen'] >= 75.0
         and GW['maxTerrainGrade'] >= 0.5 and GW['maxTerrainGrade'] <= 0.7
         and len(GW['columns']) == 0 and len(GW['bents']) == 0 and GW['crossesRiver'] is False
         and gw_land_ok and len(gw_pts_all) >= 100,

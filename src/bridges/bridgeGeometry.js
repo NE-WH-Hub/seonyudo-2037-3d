@@ -920,14 +920,14 @@ export function buildYanghwaLayout() {
   //    곧게 내려가 SW 공원 안쪽까지 이어진다. 폭 5.0 m(halfWidth 2.5) · 양측 연석.
   //  · 상부 성토 사면(지반 21.26→13.80, 약 15 m)은 경사가 급해(≈50%) 넓은 화강암 계단(riser ≤0.16)으로 만들고,
   //    평탄면에 내려선 뒤(landY 13.86)부터는 보도블록 평지 산책로로 이어진다.
-  const GW = Object.assign({ halfWidth: 2.5, curb: 0.22, curbH: 0.10, riser: 0.16, startS: -2.43, startLat: 13.4, end: [145.0, 84.7] }, YB.gateWalk || {});
+  const GW = Object.assign({ halfWidth: 2.5, curb: 0.22, curbH: 0.10, riser: 0.165, startS: -2.43, startLat: 13.4, end: [145.0, 84.7] }, YB.gateWalk || {});
   const gwStart = west.at(GW.startS, GW.startLat);
   const gwEnd = GW.end.slice();
   const gwLen = Math.hypot(gwEnd[0] - gwStart[0], gwEnd[1] - gwStart[1]);
   const gwDir = [(gwEnd[0] - gwStart[0]) / gwLen, (gwEnd[1] - gwStart[1]) / gwLen];
   const gwRight = [-gwDir[1], gwDir[0]];
   const gwTopY = walkY;
-  const gwLandY = plateauY + 0.06;              // 13.86 — 평탄면 보도블록 상면
+  const gwLandY = plateauY + 0.16;              // 13.96 — 평탄면 보도블록 상면 (지형 메시 곡률 오차 0.12 m 위로 올려 파묻힘 방지 · 연석 0.10 로 마감)
   const gwStep = 0.5;
   const gwN = Math.max(2, Math.ceil(gwLen / gwStep));
   const gwPts = [];
