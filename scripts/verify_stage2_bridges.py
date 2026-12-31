@@ -383,16 +383,23 @@ JSON.stringify(out);
     gw_pts_all = GW['pts']
     gw_land_ok = all(-1e-6 <= v <= 0.16 + 1e-6 for v in gw_land_probe) and max(gw_land_probe) > 0.15 and len(gw_land_probe) > 50
     gw_straight = None
-    chk('S5', '정문 출입구 전면(로드뷰 19721·19719·19727·19729 · v3.9 추가차선 연장) — 서측 포켓(−57…41) 옆 도로 높이 보도블록 인도 y 22.08(연석 0.22·최소 폭 ≥2.5 m) · s −44…+41 연장 · 흰 세로 철제 울타리(개구부 2곳: 도보·차도) · `선유도공원` 간판 돌담 · 검은 철문(개구부 4.4 m) · 주황 탄성봉 21기 · 버스정류장/벤치/안내판',
+    chk('S5', '정문 출입구 전면(로드뷰 19721·19719·19727·19729 · v3.9 추가차선 연장 · v3.9.1 정문 세트를 gateWalk 개구부로 이전) — 서측 포켓(−57…41) 옆 도로 높이 보도블록 인도 y 22.08(연석 0.22·최소 폭 ≥2.5 m) · s −44…+41 · 흰 세로 철제 울타리(개구부 2곳: 도보·차도, 옛 정문 자리 s −44…−9.64 는 울타리 연속) · `선유도공원` 간판 돌담(개구부 서쪽 −9.64…−5.44) · 검은 철문(개구부 5.42 m = 도보 개구부 전폭 s −5.14…0.28) · 주황 탄성봉 21기 · 안내판/벤치/버스정류장(개구부 동쪽 +2.87/+5.05/+6.5)',
         abs(FA['walkY'] - (YBM['deckY'] + 0.08)) < 1e-6 and abs(FA['curb'] - 0.22) < 1e-9
         and FA['s0'] == -44.0 and abs(FA['s1'] - 41.0) < 1e-9 and FA['outerLat'] > 13.0
         and FA['sidewalkWidthMin'] >= 2.5 and abs(FA['fenceLat'] - 13.3) < 1e-9
-        and len(FA['fenceSections']) == 4 and len(FA['bollards']) >= 18
-        and abs((GATE['s1'] - GATE['s0']) - 4.4) < 1e-6 and GATE['width'] == 4.4
+        and len(FA['fenceSections']) == 3 and len(FA['bollards']) >= 18
+        and abs((GATE['s1'] - GATE['s0']) - 5.42) < 1e-6 and GATE['width'] == 5.42
         and math.hypot(GATE['center'][0] - gs_exp[0], GATE['center'][1] - gs_exp[1]) < 1e-6
-        and GATE['s0'] > -34.0 and GATE['s1'] < -28.0
+        and abs(GATE['s'] + 2.43) < 1e-9
+        and abs(GATE['s0'] - OPEN['walk']['s0']) < 1e-6 and abs(GATE['s1'] - OPEN['walk']['s1']) < 1e-6
         and WALL['title'] == '선유도공원' and WALL['width'] >= 4.0 and WALL['height'] >= 2.0
-        and WALL['s1'] <= GATE['s0'] + 0.4
+        and WALL['s1'] <= GATE['s0'] and WALL['s1'] >= GATE['s0'] - 0.42
+        and abs(WALL['s0'] - FA['fenceSections'][0][1]) < 0.01
+        and any(sc[0] <= -38.0 and sc[1] >= -22.0 for sc in FA['fenceSections'])
+        and abs(FA['fenceSections'][1][0] - GATE['s1']) < 0.01 and abs(FA['fenceSections'][1][1] - OPEN['road']['s0']) < 0.01
+        and abs(FA['fenceSections'][2][0] - OPEN['road']['s1']) < 0.01 and abs(FA['fenceSections'][2][1] - 41.0) < 1e-6
+        and 2.0 < FA['infoBoard']['s'] < 4.0 and 4.4 < FA['bench']['s'] < 6.2 and 6.2 < FA['busPole']['s'] < 7.4
+        and FA['infoBoard']['s'] + 0.625 < FA['bench']['s'] - 0.9 and FA['bench']['s'] + 0.9 < FA['busPole']['s'] - 0.15
         and FA['deckGap'] == [FA['s0'], FA['s1']]
         and abs((OPEN['walk']['s1'] - OPEN['walk']['s0']) - 5.42) < 1e-6
         and abs((OPEN['road']['s1'] - OPEN['road']['s0']) - 8.81) < 1e-6
@@ -400,7 +407,8 @@ JSON.stringify(out);
         and all(not any(o['s0'] <= b['s'] <= o['s1'] for o in FA['openings']) for b in FA['bollards']),
         f"인도 s {FA['s0']}…{FA['s1']} · outerLat {FA['outerLat']} · y {FA['walkY']:.2f} · 최소 폭 {FA['sidewalkWidthMin']:.2f} m · 울타리 lat {FA['fenceLat']} "
         f"· 구간 {FA['fenceSections']} · 탄성봉 {len(FA['bollards'])}기 || 개구부 {[(o['id'], o['s0'], o['s1']) for o in FA['openings']]} "
-        f"|| 철문 s {GATE['s0']:.1f}…{GATE['s1']:.1f} || 간판 돌담 `{WALL['title']}` {WALL['width']}×{WALL['height']} m")
+        f"|| 철문 s {GATE['s0']:.2f}…{GATE['s1']:.2f} (폭 {GATE['width']}) || 간판 돌담 `{WALL['title']}` {WALL['width']}×{WALL['height']} m s {WALL['s0']:.2f}…{WALL['s1']:.2f} "
+        f"|| 안내판 {FA['infoBoard']['s']} · 벤치 {FA['bench']['s']} · 버스정류장 {FA['busPole']['s']}")
     # 차도(gateRoad) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza)
     gr_start_exp = YB['gateRoadStartExpected']
     gr_end_exp = YB['gateRoadEndExpected']

@@ -20,6 +20,14 @@
 // 2026-12-31 (v3.9): "아래쭉 뻗은 노란색은 도로, 파랑색은 도보" — 기존 단일 gatePath 를 폐기하고
 //   · gateRoad(아스팔트 차도, 관리사무소 남측 앞마당 mo-plaza 접합) + gateWalk(보도블록 도보, 수질정화원·관리사무소 사이) 로 분리 신설.
 //   · 회전 규약: rot = three rotation.y(rad) = 이전 rot + yawDeg·π/180 (makeRoot 와 동일).
+// 2026-12-31 (v3.9.1): "노랑색을 빨간색으로 옮겨야한다. 입구는 빨간색이다. 버스정류장부터 철문까지 그대로 적용해줘"
+//   · 정문 세트(검은 철문·돌기둥·간판 돌담·안내판·벤치·버스정류장 표지)를 기존 s −44…−28(노란 네모)에서
+//     직선 도보 gateWalk 입구 개구부(빨간 네모 · 개구부 s −5.14…0.28)로 통째 이전.
+//   · gate: s −31.0/폭 4.4 → s −2.43(= 개구부 중심)/폭 5.42(= 개구부 전폭, gateWalk 폭 5.0+양측 연석 0.22 씩)
+//     — 돌기둥 2기는 개구부 양끝(각 0.42)에 걸쳐 서고 열린 문짝 2짝은 도보 좌우 가장자리를 따라 안쪽으로 열린다.
+//   · signWall: s −35.6 → −7.54(돌기둥 바깥면에 종전처럼 0.12 겹침 · s −9.64…−5.44) — 개구부 서(低 s)쪽.
+//   · infoBoard: s −25.7 → +2.87(종전 그대로 돌기둥 바깥 +2.68) · bench: −38.9 → +5.05 · busPole: −40.8 → +6.5
+//     — 개구부 동(高 s)쪽 빨간 네모 안 여백(+0.70…+7.7)에 겹침 없이. 기존 자리는 흰 세로 울타리·탄성봉이 연속으로 채운다.
 
 export const ANCHORS = Object.freeze({
   "origin": [0.0, 0.0],
@@ -102,11 +110,11 @@ export const ANCHORS = Object.freeze({
     "gateFront": {
       "s0": -44.0, "s1": 41.0, "outerLat": 13.4, "curb": 0.22, "curbH": 0.16, "walkLift": 0.08, "slabT": 0.9,
       "fence": { "lat": 13.3, "height": 1.15, "postEvery": 2.4, "picketEvery": 0.13 },
-      "gate": { "s": -31.0, "width": 4.4, "postW": 0.42, "postD": 0.5, "postH": 1.6, "leafH": 1.85, "openDeg": 98 },
-      "signWall": { "s": -35.6, "width": 4.2, "lat": 13.2, "thickness": 0.36, "height": 2.15, "title": "선유도공원", "sub": "Seonyudo Park" },
-      "bench": { "s": -38.9, "lat": 12.35, "length": 1.8 },
-      "busPole": { "s": -40.8, "lat": 12.35 },
-      "infoBoard": { "s": -25.7, "lat": 12.35, "width": 1.25, "height": 1.65 },
+      "gate": { "s": -2.43, "width": 5.42, "postW": 0.42, "postD": 0.5, "postH": 1.6, "leafH": 1.85, "openDeg": 98 },
+      "signWall": { "s": -7.54, "width": 4.2, "lat": 13.2, "thickness": 0.36, "height": 2.15, "title": "선유도공원", "sub": "Seonyudo Park" },
+      "bench": { "s": 5.05, "lat": 12.35, "length": 1.8 },
+      "busPole": { "s": 6.5, "lat": 12.35 },
+      "infoBoard": { "s": 2.87, "lat": 12.35, "width": 1.25, "height": 1.65 },
       "bollardEvery": 3.1, "bollardInset": 0.55,
       "openings": [ { "id": "walk", "s0": -5.14, "s1": 0.28 }, { "id": "road", "s0": 11.84, "s1": 20.65 } ]
     },

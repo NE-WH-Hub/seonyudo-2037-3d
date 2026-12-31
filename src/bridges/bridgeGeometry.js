@@ -746,11 +746,12 @@ export function buildYanghwaLayout() {
   const GF = Object.assign({
     s0: -44.0, s1: -17.0, outerLat: 13.4, curb: 0.22, curbH: 0.16, walkLift: 0.08, slabT: 0.9,
     fence: { lat: 13.3, height: 1.15, postEvery: 2.4, picketEvery: 0.13 },
-    gate: { s: -31.0, width: 4.4, postW: 0.42, postD: 0.5, postH: 1.6, leafH: 1.85, openDeg: 98 },
-    signWall: { s: -35.6, width: 4.2, lat: 13.2, thickness: 0.36, height: 2.15, title: '선유도공원', sub: 'Seonyudo Park' },
-    bench: { s: -38.9, lat: 12.35, length: 1.8 },
-    busPole: { s: -40.8, lat: 12.35 },
-    infoBoard: { s: -25.7, lat: 12.35, width: 1.25, height: 1.65 },
+    // v3.9.1: 정문 세트를 gateWalk 개구부(s −5.14…0.28)로 이전 — gate.s = 개구부 중심 −2.43 · 폭 5.42(= 개구부 전폭)
+    gate: { s: -2.43, width: 5.42, postW: 0.42, postD: 0.5, postH: 1.6, leafH: 1.85, openDeg: 98 },
+    signWall: { s: -7.54, width: 4.2, lat: 13.2, thickness: 0.36, height: 2.15, title: '선유도공원', sub: 'Seonyudo Park' },
+    bench: { s: 5.05, lat: 12.35, length: 1.8 },
+    busPole: { s: 6.5, lat: 12.35 },
+    infoBoard: { s: 2.87, lat: 12.35, width: 1.25, height: 1.65 },
     bollardEvery: 3.1, bollardInset: 0.55,
   }, YB.gateFront || {});
   const walkY = deckY + GF.walkLift;            // 22.08 — 보도블록 상면(도로와 같은 높이)
