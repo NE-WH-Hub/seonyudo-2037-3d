@@ -189,6 +189,18 @@ def circ_margin(c, x, z):
     return math.hypot(x - c['x'], z - c['z']) - c['r']
 
 
+def point_in_poly(x, z, P):
+    inside = False
+    j = len(P) - 1
+    for i in range(len(P)):
+        xi, zi = P[i][0], P[i][1]
+        xj, zj = P[j][0], P[j][1]
+        if ((zi > z) != (zj > z)) and (x < (xj - xi) * (z - zi) / (zj - zi) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
 def uv_of(meta, x, z):
     dx, dz = x - meta['c'][0], z - meta['c'][1]
     c, s = math.cos(meta['rot']), math.sin(meta['rot'])
@@ -403,14 +415,26 @@ def main():
             m = foot_margin(f, d['cx'], d['cz'])
             if m < 0:
                 deck_foot.append((d['id'], f['name'], round(m, 2)))
+    # 데칼(숲바닥·흙·초지 타원)이 섬 밖 물 위로 나가지 않는지 — 타원 둘레 36점 전부 섬 안
+    ring = [pp for pp in json.loads(read('src/data/grounds.json'))['grounds'] if pp['id'] == 'A_seonyudo'][0]['points']
+    decal_out = []
+    for d in D['decals']:
+        for k in range(36):
+            a = k / 36 * 2 * math.pi
+            lx, lz = math.cos(a) * d['rx'], math.sin(a) * d['rz']
+            wx = d['cx'] + lx * math.cos(d['rot']) + lz * math.sin(d['rot'])
+            wz = d['cz'] - lx * math.sin(d['rot']) + lz * math.cos(d['rot'])
+            if not point_in_poly(wx, wz, ring):
+                decal_out.append(d['id'])
+                break
     stream_tree_min, st_who = min_clear(D['trees'], lambda it: stream_clear(it['x'], it['z']))
     stream_shrub_min, _ = min_clear(D['shrubs'], lambda it: stream_clear(it['x'], it['z']))
     stream_grass_min, _ = min_clear(D['grass'], lambda it: stream_clear(it['x'], it['z']))
     stream_flower_min, _ = min_clear(D['flowers'], lambda it: stream_clear(it['x'], it['z']))
     bank_clear_min = min([stream_clear(r['x'], r['z']) for r in D['rocks'] if r.get('kind') == 'bank'] or [0])
     z5_ok = (foot_min_tree >= 1.4 and foot_min_small >= 0.15 and rock_foot >= 0.15 and not deck_foot
-             and stream_tree_min >= 3.0 and stream_shrub_min >= 0.5 and stream_grass_min >= 0.1 and stream_flower_min >= 0.1 and bank_clear_min >= -0.35)
-    chk('Z5', '건물·수조·광장·원형공간·데크 footprint 침범 0 & 계류 회랑 — 교목 여유 ≥ 1.4 m · 기타 식생/바위 ≥ 0.15 m · 데크는 footprint 밖(카페 테라스만 카페 인접) · 계류: 교목 ≥ 3.0 · 관목 ≥ 0.5 · 초본/들꽃 ≥ 0.1 m · 둑 바위는 회랑 가장자리(≥ −0.35, 물가에 걸침 허용)',
+             and stream_tree_min >= 3.0 and stream_shrub_min >= 0.5 and stream_grass_min >= 0.1 and stream_flower_min >= 0.1 and bank_clear_min >= -0.35 and not decal_out)
+    chk('Z5', '건물·수조·광장·원형공간·데크 footprint 침범 0 & 계류 회랑 — 교목 여유 ≥ 1.4 m · 기타 식생/바위 ≥ 0.15 m · 데크는 footprint 밖(카페 테라스만 카페 인접) · 계류: 교목 ≥ 3.0 · 관목 ≥ 0.5 · 초본/들꽃 ≥ 0.1 m · 둑 바위는 회랑 가장자리(≥ −0.35, 물가에 걸침 허용) · 데칼 5종 섬 안(물 위 0)',
         z5_ok,
         f"교목 여유 {foot_min_tree:.2f} m({foot_who}) · 소형식생 {foot_min_small:.2f} m({small_who}) · 바위 {rock_foot:.2f} · 데크침범 {deck_foot} · 계류 이격 교목 {stream_tree_min:.2f}/관목 {stream_shrub_min:.2f}/초본 {stream_grass_min:.2f}/들꽃 {stream_flower_min:.2f} · 둑바위 {bank_clear_min:.2f}")
 
