@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import {
-  buildYanghwaLayout, gatePathEdge, vAdd, vSub, vScale, vNorm, vRight, projectToPolyline,
+  buildYanghwaLayout, vAdd, vSub, vScale, vNorm, vRight, projectToPolyline,
 } from './bridgeGeometry.js';
 import { getGroundHeight, getZoneAt, ZONE_RIVER } from '../terrain/heightQuery.js';
 import {
@@ -724,72 +724,122 @@ export function buildYanghwaBridge(matLib) {
   }
   group.add(gateFrontGrp);
 
-  // ── 4b) 정문 → 관리사무소 앞 광장 — 성토 사면 밀착 지면 일체형 진입로 (v3.8) ──
-  //      관리 차량 통로(아스팔트 2.2 m, 왼쪽) + 보행 산책로(화강암 1.8 m, 오른쪽), 둘 사이 경계 연석.
-  //      철문 밖 첫 15 m 는 도로 높이(22.08)에서 10.5% 경사로로 내려앉아 지반에 합류하고,
-  //      그 뒤로는 성토 사면·평탄면 지반 높이를 그대로 따라간다 (교각·기둥 0기).
-  const gatePathGrp = new THREE.Group();
-  gatePathGrp.name = 'yanghwa-gate-entry-path';
+  // ── 4b) 차도(gateRoad · v3.9) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza) ──
+  //      아스팔트 5 m(출구 8.8 m) + 양측 연석 + 흰 가장자리선·노란 중심선 + 성토 사면 에이프런(지반까지 밀착, 교각 0기)
+  const gateRoadGrp = new THREE.Group();
+  gateRoadGrp.name = 'yanghwa-gate-road';
   {
-    const P = L.gatePath;
-    const hw = P.halfWidth;
-    const driveOuter = -hw + P.driveWidth;   // −2.0 … +0.2
-    const walkInner = driveOuter + 0.14;     // +0.34 … +2.0
-    const eDriveA = gatePathEdge(P, -hw);
-    const eDriveB = gatePathEdge(P, driveOuter);
-    const eWalkA = gatePathEdge(P, walkInner);
-    const eWalkB = gatePathEdge(P, hw);
-    gatePathGrp.add(solidRibbonMesh(eDriveA.pts, eDriveB.pts, eDriveA.ys, eDriveB.ys, edgeThickness(eDriveA, eDriveB, 0.16), M.asphalt, 'gate-path-vehicle-track'));
-    gatePathGrp.add(solidRibbonMesh(eWalkA.pts, eWalkB.pts, eWalkA.ys, eWalkB.ys, edgeThickness(eWalkA, eWalkB, 0.16), M.sidewalk, 'gate-path-walkway'));
-    // 양측 가장자리 연석 (잔디·사면과 경계 정의 — 성토 사면에서 지형 메시 곡률 오차를 가려 준다)
-    const eEdgeA = gatePathEdge(P, -hw);
-    const eEdgeB = gatePathEdge(P, -hw + 0.16);
-    const eEdgeC = gatePathEdge(P, hw - 0.16);
-    const eEdgeD = gatePathEdge(P, hw);
-    gatePathGrp.add(solidRibbonMesh(eEdgeA.pts, eEdgeB.pts, eEdgeA.ys.map((y) => y + 0.012), eEdgeB.ys.map((y) => y + 0.012), edgeThickness(eEdgeA, eEdgeB, 0.30), M.concreteCap, 'gate-path-edge-curb-l'));
-    gatePathGrp.add(solidRibbonMesh(eEdgeC.pts, eEdgeD.pts, eEdgeC.ys.map((y) => y + 0.012), eEdgeD.ys.map((y) => y + 0.012), edgeThickness(eEdgeC, eEdgeD, 0.30), M.concreteCap, 'gate-path-edge-curb-r'));
-    // 경계 연석 (두 길 사이)
-    gatePathGrp.add(solidRibbonMesh(eDriveB.pts, eWalkA.pts, eDriveB.ys.map((y) => y + 0.05), eWalkA.ys.map((y) => y + 0.05), 0.28, M.concreteCap, 'gate-path-divider-curb'));
-    // 양측 사면 에이프런(스커트) — 연석 바깥 아래에서 지반 − 0.5 m 까지 0.45 m 배터로 내려가
-    // 성토 사면과의 틈(부유)·절토 이음새를 가린다. 지반이 경로보다 높은 절토 쪽(왼쪽)은 높이 0 이라 생략된다.
-    const AP_BATTER = 0.45, AP_DROP = 0.5;
-    for (const side of [-1, 1]) {
-      const eEdge = gatePathEdge(P, side * hw);
-      const topPts = eEdge.pts;
-      const topYs = eEdge.ys.map((y) => y - 0.26);   // 연석 바깥면 하단과 접합
-      const botPts = [], botYs = [];
-      for (let i = 0; i < P.pts.length; i++) {
-        const p = P.pts[i];
-        const off = side * (hw + AP_BATTER);
-        const bx = p.x + p.rx * off, bz = p.z + p.rz * off;
+    const R = L.gateRoad;
+    const n = R.pts.length;
+    const ys = R.pts.map((p) => p.y);
+    const leftPts = R.pts.map((p) => p.left);
+    const rightPts = R.pts.map((p) => p.right);
+    const curb = R.curb, curbH = R.curbH;
+    // 1) 아스팔트 노면 슬래브 (0.30 두께)
+    gateRoadGrp.add(solidRibbonMesh(leftPts, rightPts, ys, ys, 0.30, M.asphalt, 'gate-road-asphalt'));
+    // 2) 양측 연석 (노면 가장자리 밖 curb 폭 · curbH 높이)
+    const edgeLine = (sgn, extra) => R.pts.map((p) => [p.x + sgn * p.rx * (p.hw + extra), p.z + sgn * p.rz * (p.hw + extra)]);
+    const ysCurb = ys.map((y) => y + curbH);
+    for (const sgn of [-1, 1]) {
+      const a = edgeLine(sgn, 0.0), b = edgeLine(sgn, curb);
+      const th = R.pts.map((p, i) => Math.max(0.30, (ys[i] + curbH) - Math.min(p.gL, p.gR, p.gC) + 0.45));
+      gateRoadGrp.add(solidRibbonMesh(sgn < 0 ? a : b, sgn < 0 ? b : a, ysCurb, ysCurb, th, M.concreteCap, `gate-road-curb-${sgn < 0 ? 'l' : 'r'}`));
+    }
+    // 3) 차선 도색 — 흰 가장자리선(양측, 폭 0.15) · 노란 중심선(폭 0.15)
+    const paintStrip = (o0, o1, mat, name) => {
+      const pA = R.pts.map((p) => [p.x + p.rx * o0(p), p.z + p.rz * o0(p)]);
+      const pB = R.pts.map((p) => [p.x + p.rx * o1(p), p.z + p.rz * o1(p)]);
+      const yP = R.pts.map((p) => p.y + 0.012);
+      gateRoadGrp.add(stripMesh(pA, pB, yP, yP, mat, name));
+    };
+    paintStrip((p) => -(p.hw - 0.42), (p) => -(p.hw - 0.27), M.paintWhite, 'gate-road-edge-line-l');
+    paintStrip((p) => (p.hw - 0.27), (p) => (p.hw - 0.42), M.paintWhite, 'gate-road-edge-line-r');
+    paintStrip((p) => -0.075, (p) => 0.075, M.paintYellow, 'gate-road-center-line');
+    // 4) 양측 성토 사면 에이프런 — 연석 바깥 아래에서 지반까지 (높이에 비례한 사면 폭: batter·fill, 최소 apronMin)
+    for (const sgn of [-1, 1]) {
+      const topPts = [], topYs = [], botPts = [], botYs = [];
+      for (let i = 0; i < n; i++) {
+        const p = R.pts[i];
+        const offTop = p.hw + curb;
+        const fill = Math.max(0, p.y - Math.min(p.gL, p.gR, p.gC));
+        const out = Math.max(R.apronMin, R.batter * fill);
+        const tx = p.x + sgn * p.rx * offTop, tz = p.z + sgn * p.rz * offTop;
+        const bx = p.x + sgn * p.rx * (offTop + out), bz = p.z + sgn * p.rz * (offTop + out);
         const gB = getGroundHeight(bx, bz);
+        topPts.push([tx, tz]);
+        topYs.push(p.y + curbH - 0.02);
         botPts.push([bx, bz]);
-        botYs.push(Math.min(topYs[i] - 0.02, gB - AP_DROP));
+        botYs.push(Math.min(p.y - 0.30, gB - 0.45));
       }
-      gatePathGrp.add(apronMesh(topPts, topYs, botPts, botYs, side, M.concrete, `gate-path-apron-${side < 0 ? 'l' : 'r'}`));
-    }
-    // 정문 안쪽 짧은 금속 볼라드(말뚝) 열 — 양측 2열 × 3기 (19729)
-    if (P.bollards.length) {
-      const cyl = new CylBatch();
-      const band = new CylBatch();
-      for (const b of P.bollards) {
-        cyl.addColumn(b.x, b.z, b.groundY - 0.05, b.topY, 0.068);
-        band.addColumn(b.x, b.z, b.topY - 0.20, b.topY - 0.06, 0.074);
-      }
-      const cm = cyl.build('gate-path-steel-bollards', M.steelGrey);
-      if (cm) gatePathGrp.add(cm);
-      const bdm = band.build('gate-path-steel-bollard-bands', M.whiteSteel);
-      if (bdm) gatePathGrp.add(bdm);
-    }
-    // 착지 광장 — 관리사무소 앞 화강암 포장 (기존 walkPlaza 유지)
-    const PL = P.walkPlaza;
-    for (const [key, rc] of [['main', PL.main], ['link', PL.link]]) {
-      const pcx = (rc.x0 + rc.x1) / 2;
-      gatePathGrp.add(centerRibbon([[pcx, rc.z0], [pcx, rc.z1]], (rc.x1 - rc.x0) / 2, [PL.topY, PL.topY], PL.thickness, M.sidewalk, `gate-walk-plaza-${key}`));
+      gateRoadGrp.add(apronMesh(topPts, topYs, botPts, botYs, sgn, M.concrete, `gate-road-apron-${sgn < 0 ? 'l' : 'r'}`));
     }
   }
-  group.add(gatePathGrp);
+  group.add(gateRoadGrp);
 
+  // ── 4c) 도보(gateWalk · v3.9) — 확장 인도 출구 → 성토 사면 화강암 계단 → 수질정화원·관리사무소 사이 보도블록 보행로 ──
+  const gateWalkGrp = new THREE.Group();
+  gateWalkGrp.name = 'yanghwa-gate-walkway';
+  {
+    const W = L.gateWalk;
+    const hw = W.halfWidth, curb = W.curb, curbH = W.curbH;
+    const dir = W.dir, right = W.right;
+    const yaw = yawForDir(dir);
+    const ptAt = (d, off = 0) => [W.start[0] + dir[0] * d + right[0] * off, W.start[1] + dir[1] * d + right[1] * off];
+    // 1) 상부 성토 사면 계단 — 넓은 화강암 디딤판(InstancedMesh 박스) · 각 디딤판은 지반 −0.45 m 까지 매립(부유 0)
+    {
+      const batch = new BoxBatch();
+      for (let k = 0; k < W.stair.steps; k++) {
+        const dm = (k + 0.5) * W.stair.tread;
+        const topY = W.topY - (k + 1) * W.stair.riser;
+        const [cx, cz] = ptAt(dm, 0);
+        const gmin = Math.min(
+          getGroundHeight(cx, cz),
+          getGroundHeight(cx - right[0] * hw, cz - right[1] * hw),
+          getGroundHeight(cx + right[0] * hw, cz + right[1] * hw),
+        );
+        const h = Math.max(0.32, topY - (gmin - 0.45));
+        batch.add(cx, topY - h / 2, cz, W.stair.tread + 0.03, h, hw * 2, yaw);
+      }
+      const sm = batch.build('gate-walk-stairs', M.sidewalk);
+      if (sm) gateWalkGrp.add(sm);
+    }
+    // 2) 평탄면 보행로 — 보도블록(화강암) 리본 · 폭 5.0 m · landY 13.86 · 0.35 두께
+    {
+      const flat = W.pts.filter((p) => p.d >= W.stairEndD - 1e-6);
+      const a = flat.map((p) => [p.x - right[0] * hw, p.z - right[1] * hw]);
+      const b = flat.map((p) => [p.x + right[0] * hw, p.z + right[1] * hw]);
+      const y = flat.map(() => W.landY);
+      gateWalkGrp.add(solidRibbonMesh(a, b, y, y, 0.35, M.sidewalk, 'gate-walk-paving'));
+      // 평탄면 양측 연석
+      for (const sgn of [-1, 1]) {
+        const c0 = flat.map((p) => [p.x + sgn * right[0] * hw, p.z + sgn * right[1] * hw]);
+        const c1 = flat.map((p) => [p.x + sgn * right[0] * (hw + curb), p.z + sgn * right[1] * (hw + curb)]);
+        const yc = flat.map(() => W.landY + curbH);
+        gateWalkGrp.add(solidRibbonMesh(sgn < 0 ? c0 : c1, sgn < 0 ? c1 : c0, yc, yc, 0.42, M.concreteCap, `gate-walk-curb-flat-${sgn < 0 ? 'l' : 'r'}`));
+      }
+    }
+    // 3) 사면 계단 양측 챙벽(연석) — 계단 피치선을 따라 하강, 하단은 지반 −0.45 매립
+    {
+      const st = W.pts.filter((p) => p.d <= W.stairEndD + 1e-6);
+      const yPitch = (p) => W.topY - (W.topY - W.landY) * (p.d / W.stairEndD) + 0.02;
+      for (const sgn of [-1, 1]) {
+        const c0 = st.map((p) => [p.x + sgn * right[0] * hw, p.z + sgn * right[1] * hw]);
+        const c1 = st.map((p) => [p.x + sgn * right[0] * (hw + curb), p.z + sgn * right[1] * (hw + curb)]);
+        const yc = st.map(yPitch);
+        const th = st.map((p, i) => Math.max(0.30, yc[i] - (getGroundHeight(c1[i][0], c1[i][1]) - 0.45)));
+        gateWalkGrp.add(solidRibbonMesh(sgn < 0 ? c0 : c1, sgn < 0 ? c1 : c0, yc, yc, th, M.concreteCap, `gate-walk-curb-stair-${sgn < 0 ? 'l' : 'r'}`));
+      }
+    }
+    // 4) 계단 첫 단 앞 안내선(흰색 경계 스트립) — 인도 블록 포장과 계단의 이음매를 선명하게
+    {
+      const a = ptAt(W.stairEndD).map((v) => v);
+      const e0 = [a[0] - right[0] * hw, a[1] - right[1] * hw], e1 = [a[0] + right[0] * hw, a[1] + right[1] * hw];
+      const e0b = [a[0] - right[0] * hw + dir[0] * 0.18, a[1] - right[1] * hw + dir[1] * 0.18];
+      const e1b = [a[0] + right[0] * hw + dir[0] * 0.18, a[1] + right[1] * hw + dir[1] * 0.18];
+      gateWalkGrp.add(stripMesh([e0, e0b], [e1, e1b], [W.landY + 0.012, W.landY + 0.012], [W.landY + 0.012, W.landY + 0.012], M.paintWhite, 'gate-walk-landing-line'));
+    }
+  }
+  group.add(gateWalkGrp);
   // ── 5) 수도양화검문소 직접 진입 데크 (난간 개구부) ────────────────────────────
   const cpAccess = new THREE.Group();
   cpAccess.name = 'checkpoint-access-deck';

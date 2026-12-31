@@ -280,7 +280,6 @@ def main():
         ('관리사무소', IS['visitorCenter']['center'], 'A_seonyudo', 'in'),
         ('녹색기둥의 정원', IS['greenPillarGarden']['center'], 'A_seonyudo', 'in'),
         ('온실 1', IS['greenhouses']['centers'][0], 'A_seonyudo', 'in'),
-        ('온실 2', IS['greenhouses']['centers'][1], 'A_seonyudo', 'in'),
         ('선유마당', IS['seonyuMadang']['center'], 'A_seonyudo', 'in'),
         ('시간의정원', IS['timeGarden']['center'], 'A_seonyudo', 'in'),
         ('수질정화원', IS['waterPurificationGarden']['center'], 'A_seonyudo', 'in'),

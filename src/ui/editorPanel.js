@@ -1,6 +1,6 @@
 // 선유도 v2 — 🛠️ 건물 편집 패널 (건물 위치·회전 실시간 조정)
-// · 대상: 선유도 주요 건물 12곳 — 이야기관 · 녹색기둥의 정원 · 선유정 · 관리사무소 · 시간의 정원 · 수질정화원
-//   · 유리 온실 1·2 · 수도양화검문소 · 조류관찰대 · 카페테리아 나루 · 화장실
+// · 대상: 선유도 주요 건물 11곳 — 이야기관 · 녹색기둥의 정원 · 선유정 · 관리사무소 · 시간의 정원 · 수질정화원
+//   · 유리 온실 1(v3.9: 온실 2 삭제) · 수도양화검문소 · 조류관찰대 · 카페테리아 나루 · 화장실
 // · 다리 편집 탭(아치 북 스프링 · 전망대 계단 · 전망대 길/경사로)은 제거했다 — 그 기본값은 anchors.js 에 구워져
 //   있고, 편집 오버라이드 없이 항상 그 값 그대로 빌드된다 (verify_stage2 단언 불변).
 // · 각 건물 루트 그룹(makeRoot: position=(center x, 0, center z), rotation.y=rot)의 기준값을 userData 에서 읽어
@@ -31,7 +31,6 @@ export const BUILDING_TARGETS = [
   { id: 'timeGarden', label: '시간의 정원', root: 'building-timeGarden' },
   { id: 'waterPurification', label: '수질정화원', root: 'building-waterPurification' },
   { id: 'greenhouse_0', label: '유리 온실 1', root: 'building-greenhouse-0' },
-  { id: 'greenhouse_1', label: '유리 온실 2', root: 'building-greenhouse-1' },
   { id: 'checkpoint', label: '수도양화검문소', root: 'building-checkpoint' },
   { id: 'birdHide', label: '조류관찰대', root: 'building-birdHide' },
   { id: 'cafeteria', label: '카페테리아 나루', root: 'building-cafeteria' },

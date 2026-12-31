@@ -67,6 +67,8 @@ function lsExclusions(L) {
   addRect(L.timeGarden.frame, L.timeGarden.size[0], L.timeGarden.size[1], 2.0);
   addRect(L.waterPurification.frame, L.waterPurification.size[0], L.waterPurification.size[1], 1.8);
   for (const g of L.waterPurification.greenhouses) addRect(g.frame, g.size[0], g.size[1], 1.8);
+  // v3.9: 유리 온실 2 삭제 — 교목·관목·바위 배치 PRNG 열을 v3.8.2 와 1:1 로 보존하기 위해 삭제된 온실 2 자리의 제외 사각형만 그대로 둔다
+  for (const g of (IS.greenhouses.removed || [])) addRect(lsFrame(g.center.slice(), g.rot), ANCHORS.stage3.greenhouses.size[0], ANCHORS.stage3.greenhouses.size[1], 1.8);
   addRect(L.cafeteria.frame, L.cafeteria.size[0], L.cafeteria.size[1], 2.0);
   addRect(L.restroom.frame, L.restroom.size[0], L.restroom.size[1], 1.8);
   addRect(L.birdHide.frame, L.birdHide.size[0], L.birdHide.size[1], 1.2);
@@ -78,14 +80,17 @@ function lsExclusions(L) {
   //      기존 램프 회랑 제외 원 5기(중심·반지름 동일)는 그대로 둔다 (서·중앙 구역 조경 불변).
   const legacyGateCorridor = [[239.768, 111.051], [226.299, 115.34], [212.906, 119.874], [199.229, 123.426], [186.583, 123.793]];
   for (const c of legacyGateCorridor) circles.push({ x: c[0], z: c[1], r: 3.0 / 2 + 2.4 });
-  // v3.8: 정문 지면 일체형 진입로(gatePath) + 관리사무소 앞 착지 광장 회랑 — PRNG 순서를 바꾸지 않기 위해
+  // v3.9: 정문 차도(gateRoad) + 도보(gateWalk) 회랑 — PRNG 순서를 바꾸지 않기 위해
   //      lsExcluded(ex) 에는 넣지 않고, 배치 후 lsClearOfObservatory 에서 침범 교목만 재배치한다.
   const yb = buildYanghwaLayout();
-  const gp = yb.gatePath;
+  const gr = yb.gateRoad, gw = yb.gateWalk;
   const gateRoadClear = {
-    half: gp.halfWidth + 1.0,
-    pts: gp.pts.filter((_, i) => i % 2 === 0).map((p) => ({ x: p.x, z: p.z })),
-    rects: [gp.walkPlaza.main, gp.walkPlaza.link],
+    halfExtra: 1.2,
+    pts: gr.pts.filter((_, i) => i % 2 === 0 || i === gr.pts.length - 1).map((p) => ({ x: p.x, z: p.z, hw: p.hw })),
+    walkExtra: 1.0,
+    walkPts: gw.pts.filter((_, i) => i % 4 === 0 || i === gw.pts.length - 1).map((p) => ({ x: p.x, z: p.z })),
+    walkHalf: gw.halfWidth,
+    rects: [],
   };
   for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
@@ -121,10 +126,11 @@ function lsObsClearance(ex, x, z) {
   dStair -= oc.stairHalf;
   let dBasin = Infinity;
   for (const b of oc.basins) { const d = Math.hypot(x - b.x, z - b.z) - b.r; if (d < dBasin) dBasin = d; }
-  // v3.7: 정문 진입 차도(+연석)와 차량·보행 광장까지의 여유 (원 안이면 0)
+  // v3.9: 정문 차도(가변 폭 출구 포함)+연석·에이프런과 도보 회랑까지의 여유 (원 안이면 음수/0)
   const gc = ex.gateRoadClear;
   let dRoad = Infinity;
-  for (const p of gc.pts) { const d = Math.hypot(x - p.x, z - p.z) - gc.half; if (d < dRoad) dRoad = d; }
+  for (const p of gc.pts) { const d = Math.hypot(x - p.x, z - p.z) - (p.hw + gc.halfExtra); if (d < dRoad) dRoad = d; }
+  for (const p of gc.walkPts) { const d = Math.hypot(x - p.x, z - p.z) - (gc.walkHalf + gc.walkExtra); if (d < dRoad) dRoad = d; }
   for (const rc of gc.rects) {
     const dx = Math.max(rc.x0 - x, 0, x - rc.x1), dz = Math.max(rc.z0 - z, 0, z - rc.z1);
     const d = Math.hypot(dx, dz);

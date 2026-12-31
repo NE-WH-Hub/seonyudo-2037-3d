@@ -262,7 +262,6 @@ const fpDefs = [
   ['timeGarden', poly(BL.timeGarden.frame, BL.timeGarden.size[0], BL.timeGarden.size[1])],
   ['waterPurification', poly(BL.waterPurification.frame, BL.waterPurification.size[0], BL.waterPurification.size[1])],
   ['greenhouse_0', poly(BL.waterPurification.greenhouses[0].frame, BL.waterPurification.greenhouses[0].size[0], BL.waterPurification.greenhouses[0].size[1])],
-  ['greenhouse_1', poly(BL.waterPurification.greenhouses[1].frame, BL.waterPurification.greenhouses[1].size[0], BL.waterPurification.greenhouses[1].size[1])],
   ['cafeteria', poly(BL.cafeteria.frame, BL.cafeteria.size[0], BL.cafeteria.size[1])],
   ['restroom', poly(BL.restroom.frame, BL.restroom.size[0], BL.restroom.size[1])],
 ];
@@ -303,33 +302,31 @@ for (let i=0;i<BL.circularBasins.basins.length;i++) for (let j=i+1;j<BL.circular
   const a = BL.circularBasins.basins[i], b = BL.circularBasins.basins[j];
   if (Math.hypot(a.center[0]-b.center[0], a.center[1]-b.center[1]) < a.radius * 2 + 0.5) circleOverlaps.push(a.id + '×' + b.id);
 }
-// v3.1 — 정문 경사로(폴리라인 × 상판 폭·난간 여유) ↔ 유리 온실 2동 · 수질정화원 · 관리사무소 OBB 비겹침 검사
+// v3.9 — 정문 차도(gateRoad · 가변 폭) · 도보(gateWalk) · 정문 전면 인도 ↔ 유리 온실 1 · 수질정화원 · 관리사무소 OBB 비겹침 검사
 function invUV(frame, p) { const dx = p[0] - frame.center[0], dz = p[1] - frame.center[1]; return [dx * frame.cos - dz * frame.sin, dx * frame.sin + dz * frame.cos]; }
 function obbClear(p, frame, hw, hl) { const uv = invUV(frame, p); return Math.max(Math.abs(uv[0]) - hw, Math.abs(uv[1]) - hl); }
-const gr = YB.gatePath;
+const grR = YB.gateRoad, grW = YB.gateWalk;
 const grd = YB.gateFront;
-const gateFootPts = [];   // [x, z, src] — src: ramp(진입로 폴리라인 × 반폭) | mainPlaza | linkPlaza | frontLine
-const gateHalf = gr.halfWidth + 0.15;
-for (const gl of [{ pts: gr.pts, half: gr.halfWidth + 0.15 }]) {
-  for (let i = 0; i < gl.pts.length; i++) {
-    const a = gl.pts[i > 0 ? i - 1 : 0], b = gl.pts[Math.min(gl.pts.length - 1, i + 1)];
-    const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-    const nx = -dz / l, nz = dx / l;
-    for (const off of [-gl.half, 0, gl.half]) gateFootPts.push([gl.pts[i].x + nx * off, gl.pts[i].z + nz * off, 'ramp']);
-  }
+const gateFootPts = [];   // [x, z, src] — src: road(차도 가장자리·중심) | roadApron(에이프런 바깥) | walk(도보 가장자리·중심) | frontLine(정문 전면 인도)
+const gateHalf = grR.halfWidth + 0.15;
+for (const p of grR.pts) {
+  const ax = p.x - p.rx * p.hw, az = p.z - p.rz * p.hw, bx = p.x + p.rx * p.hw, bz = p.z + p.rz * p.hw;
+  gateFootPts.push([ax, az, 'road'], [p.x, p.z, 'road'], [bx, bz, 'road']);
+  const out = Math.max(grR.apronMin, grR.batter * Math.max(0, p.fill)) + grR.curb;
+  gateFootPts.push([p.x - p.rx * (p.hw + out), p.z - p.rz * (p.hw + out), 'roadApron'], [p.x + p.rx * (p.hw + out), p.z + p.rz * (p.hw + out), 'roadApron']);
 }
-// v3.8: 착지 광장(관리사무소 앞) 네 모서리 + 정문 전면(도로 높이 인도) 바깥 라인도 검사 대상에 포함
-for (const [rc, src] of [[gr.walkPlaza.main, 'mainPlaza'], [gr.walkPlaza.link, 'linkPlaza']]) {
-  gateFootPts.push([rc.x0, rc.z0, src], [rc.x1, rc.z0, src], [rc.x1, rc.z1, src], [rc.x0, rc.z1, src]);
+for (const p of grW.pts) {
+  const rx = -grW.dir[1], rz = grW.dir[0];
+  const hwc = grW.halfWidth + grW.curb;
+  gateFootPts.push([p.x - rx * hwc, p.z - rz * hwc, 'walk'], [p.x, p.z, 'walk'], [p.x + rx * hwc, p.z + rz * hwc, 'walk']);
 }
 for (let i = 0; i < grd.outerLine.length; i += 6) gateFootPts.push([grd.outerLine[i][0], grd.outerLine[i][1], 'frontLine']);
 const gateObstacles = [
   ['greenhouse_0', BL.waterPurification.greenhouses[0].frame, BL.waterPurification.greenhouses[0].size[0] / 2, BL.waterPurification.greenhouses[0].size[1] / 2],
-  ['greenhouse_1', BL.waterPurification.greenhouses[1].frame, BL.waterPurification.greenhouses[1].size[0] / 2, BL.waterPurification.greenhouses[1].size[1] / 2],
   ['waterPurification', BL.waterPurification.frame, BL.waterPurification.size[0] / 2, BL.waterPurification.size[1] / 2],
   ['managementOffice', BL.managementOffice.frame, BL.managementOffice.size[0] / 2, BL.managementOffice.size[1] / 2],
 ];
-const gateRampClear = { samples: gateFootPts.length, halfWidth: gateHalf, roadHalf: gr.halfWidth + 0.15, obstacles: {} };
+const gateRampClear = { samples: gateFootPts.length, halfWidth: gateHalf, roadHalf: grR.halfWidth + 0.15, obstacles: {} };
 for (const [name, fr, hw, hl] of gateObstacles) {
   let minC = 1e9, hits = 0; const bySrc = {};
   for (const p of gateFootPts) {
@@ -341,7 +338,7 @@ for (const [name, fr, hw, hl] of gateObstacles) {
   gateRampClear.obstacles[name] = { minClearance: Math.round(minC * 1000) / 1000, hits, bySrc };
 }
 const out = {
-  bs: BS, ls: LS, overlaps, overlapDetail, circleOverlaps,
+  bs: BS, ls: LS, overlaps, overlapDetail, circleOverlaps, fpCount: fpDefs.length,
   ob: { ramp: { pts: OB.ramp.pts.map(p => ({ x: p.x, z: p.z })), width: OB.ramp.width, end: OB.ramp.end },
         stair: { top: OB.stair.top, foot: OB.stair.foot, width: OB.stair.width } },
   basins: BL.circularBasins.basins.map(b => ({ id: b.id, center: b.center, radius: b.radius })),
@@ -401,13 +398,15 @@ JSON.stringify(out);
         CP['size'] == [8.4, 34.4] and abs(CP['rot'] + 0.51) < 1e-9 and abs(CP['height'] - 10.6) < 1e-6
         and abs(CP['floor1Y'] - 13.92) < 1e-6 and abs(CP['bodyTopY'] - 24.52) < 1e-6 and CP['floorEL3'] == 24.5,
         f"floor1 {CP['floor1Y']:.2f} · floor2 {CP['floor2Y']:.2f} · floor3 {CP['floor3Y']:.2f} · bodyTop {CP['bodyTopY']:.2f}")
-    chk('B1', '시간의 정원(rot +57°)·수생식물원 41×41.4 · 수질정화원(rot −32°) 26×43.5 + 유리 온실 2동(온실1 207.1,91.6 rot +148.8° · 온실2 219.9,89.5 rot 57.8° · 8×22 m · 처마 3.0 · 용마루 4.7)',
-        TG['size'] == [41.0, 41.4] and WP['size'] == [26.0, 43.5] and WP['greenhouseCount'] == 2
+    chk('B1', '시간의 정원(rot +57°)·수생식물원 41×41.4 · 수질정화원(rot −32°) 26×43.5 + 유리 온실 1동(v3.9: 온실 2 삭제 · 온실1 207.1,91.6 rot +148.8° · 8×22 m · 처마 3.0 · 용마루 4.7)',
+        TG['size'] == [41.0, 41.4] and WP['size'] == [26.0, 43.5] and WP['greenhouseCount'] == 1 and len(WP['greenhouses']) == 1
         and abs(TG.get('rot', 0) - 0.9948376736367679) < 1e-9 and abs(WP.get('rot', 0) + 0.5585053606381855) < 1e-9
-        and [g['center'] for g in WP['greenhouses']] == [[207.1, 91.6], [219.9, 89.5]]
-        and abs(WP['greenhouses'][0]['rot'] - 2.5972496193141293) < 1e-9 and abs(WP['greenhouses'][1]['rot'] - 1.009) < 1e-9
+        and [g['center'] for g in WP['greenhouses']] == [[207.1, 91.6]]
+        and [g['id'] for g in WP['greenhouses']] == ['greenhouse_0']
+        and abs(WP['greenhouses'][0]['rot'] - 2.5972496193141293) < 1e-9
         and all(g['size'] == [8.0, 22.0] and abs(g['eaveY'] - g['floorY'] - 3.0) < 1e-6 and abs(g['ridgeY'] - g['floorY'] - 4.7) < 1e-6 for g in WP['greenhouses'])
-        and all(g['postCount'] == 24 for g in WP['greenhouses']),
+        and all(g['postCount'] == 24 for g in WP['greenhouses'])
+        and len(WP['greenhouses']) == 1 and WP['greenhouses'][0]['allZoneA'] is True,
         f"TG rot {TG.get('rot', 0):.6f} · WP rot {WP.get('rot', 0):.6f} · 온실 {[g['center'] for g in WP['greenhouses']]} rot {[round(g['rot'], 4) for g in WP['greenhouses']]} · 기둥 {[g['postCount'] for g in WP['greenhouses']]} · eave {WP['greenhouses'][0]['eaveY']:.2f} ridge {WP['greenhouses'][0]['ridgeY']:.2f}")
     chk('B1', '카페테리아 나루(24×15 · center (−57,−91.5) rot −27° · EL 16.80=y 14.30 테라스 — 지반 12.56~13.80 위에 기초 −0.5 매립·바닥 +0.5) · 화장실(9×6) · 원형공간 4개 · 원형 수조 3기 · 조류관찰대',
         CF['size'] == [24.0, 15.0] and CF['center'] == [-57.0, -91.5] and abs(CF['rot'] + 0.47123889803846897) < 1e-9
@@ -429,7 +428,7 @@ JSON.stringify(out);
     grounds_ok.append(('검문소 플레이트', CP['embeddedOnPlate'] and CP['plateEmbedded'] and CP['plateAllZoneA']))
     grounds_ok.append(('시간의 정원 격벽', TG['baseEmbedded'] and all(w['baseY'] <= w['minGroundY'] - 0.7 + 1e-9 for w in TG['walls'])))
     grounds_ok.append(('수질정화원 격벽', WP['wallsEmbedded']))
-    grounds_ok.append(('온실 2동 기둥', all(g['allPostsEmbedded'] and g['allZoneA'] for g in WP['greenhouses'])))
+    grounds_ok.append(('온실 1동 기둥', all(g['allPostsEmbedded'] and g['allZoneA'] for g in WP['greenhouses'])))
     grounds_ok.append(('카페테리아 기초벽', CF['baseEmbedded'] and CF['allZoneA'] and CF['floorAboveMaxGround'] >= 0.5 - 1e-9))
     grounds_ok.append(('화장실', RM['baseEmbedded'] and RM['allZoneA']))
     grounds_ok.append(('원형공간 4개 드럼', all(c['embedded'] for c in BS['circularSpaces'])))
@@ -530,32 +529,28 @@ JSON.stringify(out);
         f"center {BH['center']} deckY {BH['deckY']:.2f} · step {BH['stepFromWalkway']:.3f} · piles {BH['pileCount']} (river {BH['pilesInRiver']} / land {BH['pilesOnLand']})")
 
     # ───────────────────────────── B6 겹침 0 ─────────────────────────────────────
-    # v3.8.2: 사용자 편집 JSON(온실1 −3.5/−12.5 m 이동 + 91° 회전)을 영구 반영한 결과 greenhouse_0×greenhouse_1
-    #         겹침이 생겼다. 건수·면적을 정확히 확인해 단언에 박아 두고(보고 대상), 나머지 겹침은 0건이어야 한다.
-    USER_DIRECTED_OVERLAPS = {'greenhouse_0×greenhouse_1'}
+    # v3.9: 온실 2(greenhouse_1) 삭제 — v3.8.2 에서 보고하던 greenhouse_0×greenhouse_1 겹침(33.11 m²)이 완전히 해소됐다.
+    #      이제 10개 footprint 전부 쌍별 겹침 0건이어야 한다 (허용 목록 없음).
     od = {o['pair']: o['area'] for o in D.get('overlapDetail', [])}
-    unexpected_ov = [o for o in D['overlaps'] if o not in USER_DIRECTED_OVERLAPS]
-    chk('B6', '주요 건물·정원 footprint pairwise 겹침 — 사용자 편집 JSON(v3.8.2)의 온실1×온실2 겹침 1건만 허용·보고, 나머지 10개 footprint 겹침 0건 (SAT OBB)',
-        len(unexpected_ov) == 0 and 'greenhouse_0×greenhouse_1' in od and abs(od.get('greenhouse_0×greenhouse_1', -1) - 33.11) < 0.1,
-        ('겹침 없음 · 11개 footprint' if not D['overlaps'] else '사용자 편집 결과 겹침: ' + ', '.join(f"{k} {v:.2f} m²" for k, v in od.items()))
-        + (f" · 예상 밖 OVERLAP {unexpected_ov}" if unexpected_ov else ' · 그 외 0건'))
+    chk('B6', '주요 건물·정원 footprint pairwise 겹침 0건 — 온실 2 삭제(v3.9)로 온실1×온실2 겹침(33.11 m²) 해소, 10개 footprint 전수 0건 (SAT OBB)',
+        len(D['overlaps']) == 0 and len(D['overlapDetail']) == 0 and D['fpCount'] == 10,
+        ('겹침 없음 · 10개 footprint (v3.8.2 보고 온실0×온실1 33.11 m² 해소)' if not D['overlaps'] else 'OVERLAP: ' + ', '.join(f"{k} {v:.2f} m²" for k, v in od.items())))
     chk('B6', '원형공간 4개 · 원형 수조 3기 상호 이격 겹침 0건',
         len(D['circleOverlaps']) == 0,
         '겹침 없음' if not D['circleOverlaps'] else 'OVERLAP: ' + ', '.join(D['circleOverlaps']))
     GRC = D['gateRampClear']
     go = GRC['obstacles']
-    # v3.8.2: 관리사무소를 사용자 편집으로 −31° 회전 → 진입로 폴리라인·주광장·정문 인도는 여유가 있으나
-    #         착지 광장 link 스트립 모서리 2점이 회전한 외벽 안쪽으로 들어온다(보고). 정확한 수치를 단언에 박는다.
+    # v3.9: gatePath 폐기(그 착지 광장 link 의 관리사무소 침범 −2.78 m·4.86 m² 도 함께 제거) → gateRoad(차도+에이프런)·gateWalk(도보)·
+    #      정문 전면 인도가 온실1·수질정화원·관리사무소 OBB 와 겹침 0건이어야 한다.
     mo_src = go['managementOffice']['bySrc']
-    mo_other_hits = sum(v['hits'] for k, v in mo_src.items() if k != 'linkPlaza')
-    mo_link = mo_src.get('linkPlaza', {'minClearance': 0.0, 'hits': 0})
-    chk('B6', '정문 진입로(gatePath · 지면 일체형) + 착지 광장 + 정문 전면 인도 ↔ 유리 온실 2동 · 수질정화원 · 관리사무소 OBB 겹침 — 진입로·주광장·인도 0건, 사용자 회전(−31°)한 관리사무소가 광장 link 모서리 2점만 −2.78 m 침범(보고)',
-        go['greenhouse_0']['hits'] == 0 and go['greenhouse_1']['hits'] == 0 and go['waterPurification']['hits'] == 0
-        and go['greenhouse_0']['minClearance'] > 0 and go['greenhouse_1']['minClearance'] > 0 and go['waterPurification']['minClearance'] > 0
-        and mo_other_hits == 0 and mo_src['ramp']['minClearance'] > 0 and mo_src['mainPlaza']['minClearance'] > 0
-        and mo_link['hits'] == 2 and abs(mo_link['minClearance'] + 2.777) < 0.05,
-        f"{GRC['samples']} 샘플(진입로 반폭 {GRC['halfWidth']:.2f} m) · 최소 이격 온실0 {go['greenhouse_0']['minClearance']:.2f} m · 온실1 {go['greenhouse_1']['minClearance']:.2f} m"
-        f" · 수질정화원 {go['waterPurification']['minClearance']:.2f} m · 관리사무소: 진입로 {mo_src['ramp']['minClearance']:.2f} / 주광장 {mo_src['mainPlaza']['minClearance']:.2f} / 광장 link {mo_link['minClearance']:.2f} m({mo_link['hits']}점 침범·보고) / 정문 인도 {mo_src['frontLine']['minClearance']:.2f} m")
+    chk('B6', '정문 차도(gateRoad+에이프런) · 도보(gateWalk) · 정문 전면 인도 ↔ 유리 온실 1 · 수질정화원 · 관리사무소 OBB 겹침 0건 — v3.8 gatePath 착지 광장의 관리사무소 침범(−2.78 m·4.86 m²)도 제거',
+        go['greenhouse_0']['hits'] == 0 and go['waterPurification']['hits'] == 0 and go['managementOffice']['hits'] == 0
+        and go['greenhouse_0']['minClearance'] > 0 and go['waterPurification']['minClearance'] > 0 and go['managementOffice']['minClearance'] > 0
+        and all(v['hits'] == 0 and v['minClearance'] > 0 for v in mo_src.values())
+        and all(k in mo_src for k in ('road', 'roadApron', 'walk', 'frontLine')) and len(mo_src) == 4,
+        f"{GRC['samples']} 샘플(차도 반폭 {GRC['halfWidth']:.2f} m) · 최소 이격 온실0 {go['greenhouse_0']['minClearance']:.2f} m"
+        f" · 수질정화원 {go['waterPurification']['minClearance']:.2f} m · 관리사무소 {go['managementOffice']['minClearance']:.2f} m"
+        f" · 관리사무소 4소스: road {mo_src['road']['minClearance']:.2f} / roadApron {mo_src['roadApron']['minClearance']:.2f} / walk {mo_src['walk']['minClearance']:.2f} / frontLine {mo_src['frontLine']['minClearance']:.2f} m")
     GPB = BS['greenPillars']
     gpo = GPB.get('frameBeamOffsets', [])
     chk('B6', '녹색기둥의 정원 상부 프레임 보 12개 — 기둥 줄 ±12.5 m 와 1:1 일치·포장(32×30 m) 내부 안착 (사면 이탈 0)',

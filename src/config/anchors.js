@@ -14,6 +14,11 @@
 //   · greenhouse_0 : center (210.6,104.1)→(207.1,91.6) · rot 1.009→+91°(2.597249619) — rots[0]
 //   · cafeteria    : center (−49.0,−109.0)→(−57.0,−91.5) · rot 0→−27°(−0.471238898) · floorEL 11.30→16.80
 //     (새 위치 지반 실측: 최저 모서리 y 12.564 → 기초 −0.5 매립 y 12.064, 최고 모서리 y 13.800 → 바닥 +0.5 y 14.30)
+// 2026-12-31 (v3.9): 사용자 요청 "1.온실2 삭제해줘" — 유리 온실 1동(greenhouse_0, 사용자 편집값 (207.1, 91.6)·+148.8°)만 유지.
+// 2026-12-31 (v3.9): "노란 네모 추가차선 연장" — 서측 정문 +1차선 포켓·붉은 보도블록 인도를 s −44 → +41 로 연장(pocketWest [-57, 41] · gateFront s1 41).
+//   차도(gateRoad)·도보(gateWalk) 출구 개구부 openings 를 흰 세로 울타리·탄성봉에서 비운다.
+// 2026-12-31 (v3.9): "아래쭉 뻗은 노란색은 도로, 파랑색은 도보" — 기존 단일 gatePath 를 폐기하고
+//   · gateRoad(아스팔트 차도, 관리사무소 남측 앞마당 mo-plaza 접합) + gateWalk(보도블록 도보, 수질정화원·관리사무소 사이) 로 분리 신설.
 //   · 회전 규약: rot = three rotation.y(rad) = 이전 rot + yawDeg·π/180 (makeRoot 와 동일).
 
 export const ANCHORS = Object.freeze({
@@ -82,7 +87,8 @@ export const ANCHORS = Object.freeze({
     "deckRefWestIndex": 6,
     "deckCenterGap": 15.4,
     "pocketEast": [-42.0, 14.0],
-    "pocketWest": [-57.0, -29.0],
+    "pocketWest": [-57.0, 41.0],
+    "pocketGate": { "s0": -57.0, "s1": -40.0, "s2": 36.5, "s3": 41.0 },
     "deckELProvisional": 24.5,
     "deckEL": 24.5,
     "lanesPerDeck": 4,
@@ -94,20 +100,24 @@ export const ANCHORS = Object.freeze({
     "innerEdgeLat": -7.3,
     "northLandingField": 10.0,
     "gateFront": {
-      "s0": -44.0, "s1": -17.0, "outerLat": 13.4, "curb": 0.22, "curbH": 0.16, "walkLift": 0.08, "slabT": 0.9,
+      "s0": -44.0, "s1": 41.0, "outerLat": 13.4, "curb": 0.22, "curbH": 0.16, "walkLift": 0.08, "slabT": 0.9,
       "fence": { "lat": 13.3, "height": 1.15, "postEvery": 2.4, "picketEvery": 0.13 },
       "gate": { "s": -31.0, "width": 4.4, "postW": 0.42, "postD": 0.5, "postH": 1.6, "leafH": 1.85, "openDeg": 98 },
       "signWall": { "s": -35.6, "width": 4.2, "lat": 13.2, "thickness": 0.36, "height": 2.15, "title": "선유도공원", "sub": "Seonyudo Park" },
       "bench": { "s": -38.9, "lat": 12.35, "length": 1.8 },
       "busPole": { "s": -40.8, "lat": 12.35 },
       "infoBoard": { "s": -25.7, "lat": 12.35, "width": 1.25, "height": 1.65 },
-      "bollardEvery": 3.1, "bollardInset": 0.55
+      "bollardEvery": 3.1, "bollardInset": 0.55,
+      "openings": [ { "id": "walk", "s0": -5.14, "s1": 0.28 }, { "id": "road", "s0": 11.84, "s1": 20.65 } ]
     },
-    "gatePath": {
-      "halfWidth": 2.0, "driveWidth": 2.2, "walkWidth": 1.8,
-      "lift": 0.12, "rampGrade": 0.105, "blendLen": 9.0,
-      "waypoints": [[-31.0, 13.55], [-31.0, 15.7], [-28.5, 15.75], [-24.0, 15.7], [-20.0, 15.7], [-17.6, 15.7], [-9.1, 17.5], [1.9, 19.5], [13.4, 21.5], [24.2, 23.5], [33.2, 25.5], [39.3, 27.5], [41.3, 29.3], [40.5, 33.5], [37.5, 39.0], [32.0, 46.0], [26.0, 53.0], [20.0, 59.0], [14.5, 62.5], [11.5, 63.8], [10.4, 63.8]],
-      "plaza": { "main": { "x0": 174.0, "x1": 183.0, "z0": 119.3, "z1": 122.9 }, "link": { "x0": 167.5, "x1": 174.0, "z0": 121.6, "z1": 123.4 } }
+    "gateRoad": {
+      "halfWidth": 2.5, "mouthHalf": 4.4, "taperLen": 22.0, "curb": 0.24, "curbH": 0.12,
+      "endU": 4.0, "endLift": 0.015, "batter": 0.55, "apronMin": 0.45,
+      "control": [[209.4, 155.0], [202.9, 158.5], [196.7, 160.0], [190.8, 159.6], [185.2, 158.6], [180.0, 157.1], [175.4, 154.9], [171.5, 151.4], [168.3, 147.1], [165.5, 142.2], [163.0, 136.9], [160.5, 131.8], [158.1, 128.1]]
+    },
+    "gateWalk": {
+      "halfWidth": 2.5, "curb": 0.22, "curbH": 0.10, "riser": 0.16,
+      "startS": -2.43, "startLat": 13.4, "end": [145.0, 84.7]
     }, 
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
     "checkpointPlate": { "thickness": 0.25 },
@@ -130,7 +140,7 @@ export const ANCHORS = Object.freeze({
     "cafeteria": { "name": "카페테리아나루", "center": [-57.0, -91.5], "size": [28.0, 22.0], "rot": -0.47123889803846897 },
     "visitorCenter": { "name": "관리사무소(방문자 안내소)", "center": [160.5, 113.4] },
     "greenPillarGarden": { "name": "녹색기둥의 정원", "center": [57.9, 29.1], "size": [32.0, 30.0], "rot": -0.576 },
-    "greenhouses": { "name": "유리 온실 2동", "centers": [[207.1, 91.6], [219.9, 89.5]], "rot": 1.009, "rots": [2.5972496193141293, 1.009] },
+    "greenhouses": { "name": "유리 온실 1동", "centers": [[207.1, 91.6]], "rots": [2.5972496193141293], "removed": [{ "id": "greenhouse_1", "center": [219.9, 89.5], "rot": 1.009 }] },
     "circularSpaces": {
       "name": "원형공간 4개",
       "items": [

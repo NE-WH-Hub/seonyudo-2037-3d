@@ -363,7 +363,7 @@ export function layoutTimeGarden() {
   };
 }
 
-// ── 7. 수질정화원 (26×43.5 → 2분할 수반) + 유리 온실 2동 ─────────────────────
+// ── 7. 수질정화원 (26×43.5 → 2분할 수반) + 유리 온실 1동 ─────────────────────
 export function layoutWaterPurification() {
   const A = ANCHORS.island.waterPurificationGarden, S = ANCHORS.stage3.waterPurification;
   const rot = A.rot || 0;
@@ -399,7 +399,7 @@ export function layoutWaterPurification() {
     };
   });
 
-  // 유리 온실 2동 — anchors.island.greenhouses (centers 2 · rot 공통 + rots[동별] · size [8, 22])
+  // 유리 온실 1동(v3.9: 온실 2 삭제) — anchors.island.greenhouses (centers 1 · rots[동별] · size [8, 22])
   const GH = ANCHORS.island.greenhouses, GS = ANCHORS.stage3.greenhouses;
   const ghRots = GH.rots || GH.centers.map(() => GH.rot);
   const greenhouses = GH.centers.map((c, gi) => {
