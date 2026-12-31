@@ -431,7 +431,7 @@ function layoutProps(rand) {
     let p = purF.uv(-16.2, 6); addBench(p[0], p[1], Math.PI / 2 + purF.rot, null, 'purification');
     p = purF.uv(-16.2, -8); addBench(p[0], p[1], Math.PI / 2 + purF.rot, null, 'purification');
     p = visF.uv(-4, 12.0); addBench(p[0], p[1], Math.PI + visF.rot, null, 'management');
-    p = visF.uv(6, 12.0); addBench(p[0], p[1], Math.PI + visF.rot, null, 'management');
+    p = visF.uv(0.5, 12.0); addBench(p[0], p[1], Math.PI + visF.rot, null, 'management');   // v3.9: 차도(gateRoad) 접합부(u 2.9…5.1 · v 11.9…14.1)를 비켜 광장 안쪽으로
     p = madF.uv(-4, 11.0); addBench(p[0], p[1], Math.PI + madF.rot, null, 'madang');
     p = madF.uv(5, 11.0); addBench(p[0], p[1], Math.PI + madF.rot, null, 'madang');
   }
