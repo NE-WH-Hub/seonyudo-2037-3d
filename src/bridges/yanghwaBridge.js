@@ -592,14 +592,16 @@ export function buildYanghwaBridge(matLib) {
       const th = (GT.openDeg * Math.PI) / 180;
       const leafDir = vNorm([closedDir[0] * Math.cos(th) + latDir[0] * Math.sin(th), closedDir[1] * Math.cos(th) + latDir[1] * Math.sin(th)]);
       const leaf = new BoxBatch();
-      const bars = Math.round(leafW / 0.14);
+      // v3.8.1: 창살을 가늘게(0.035→0.024 m)·간격을 넓게(0.14→0.21 m) — 원거리에서 판처럼 뭉치던 실루엣을 풀어
+      // 창살 사이로 뒤쪽 숲·진입로가 비쳐 보이게 한다 (19729 대조).
+      const bars = Math.round(leafW / 0.21);
       for (let b = 0; b <= bars; b++) {
         const u = (leafW * b) / bars;
-        leaf.add(u, GT.leafH / 2, 0, 0.035, GT.leafH, 0.035, 0);
+        leaf.add(u, GT.leafH / 2, 0, 0.024, GT.leafH, 0.024, 0);
       }
-      leaf.add(leafW / 2, GT.leafH - 0.05, 0, leafW, 0.07, 0.05, 0);
-      leaf.add(leafW / 2, 0.12, 0, leafW, 0.07, 0.05, 0);
-      leaf.add(leafW / 2, GT.leafH * 0.52, 0, leafW, 0.05, 0.045, 0);
+      leaf.add(leafW / 2, GT.leafH - 0.045, 0, leafW, 0.06, 0.045, 0);
+      leaf.add(leafW / 2, 0.10, 0, leafW, 0.055, 0.045, 0);
+      leaf.add(leafW / 2, GT.leafH * 0.52, 0, leafW, 0.035, 0.035, 0);
       const lm = leaf.build(`gate-front-iron-leaf-${sd < 0 ? 'a' : 'b'}`, M.ironBlack);
       if (lm) {
         lm.position.set(hinge[0], yW + 0.02, hinge[1]);
