@@ -814,7 +814,7 @@ export function buildYanghwaLayout() {
   //      관리사무소 앞 광장(gateWalkPlaza)에 착지한다. 경사로 구간 외에는 전 구간 지반 높이를 그대로 따라간다.
   //    · (s, lat) 웨이포인트 → Catmull-Rom 샘플 → 중심선(x,z,d) + 좌(관리차량 통로)·우(보행 산책로) 가장자리
   const GP = Object.assign({
-    halfWidth: 2.0, driveWidth: 2.2, walkWidth: 1.8, lift: 0.32, rampGrade: 0.105, blendLen: 9.0,
+    halfWidth: 2.0, driveWidth: 2.2, walkWidth: 1.8, lift: 0.12, rampGrade: 0.105, blendLen: 9.0,
     waypoints: [[-31.0, 13.55], [-31.0, 15.7], [-28.5, 15.75], [-24.0, 15.7], [-20.0, 15.7], [-17.6, 15.7], [-9.1, 17.5], [1.9, 19.5], [13.4, 21.5], [24.2, 23.5], [33.2, 25.5], [39.3, 27.5], [41.3, 29.3], [40.5, 33.5], [37.5, 39.0], [32.0, 46.0], [26.0, 53.0], [20.0, 59.0], [14.5, 62.5], [11.5, 63.8], [10.4, 63.8]],
     plaza: { main: { x0: 174.0, x1: 183.0, z0: 119.3, z1: 122.9 }, link: { x0: 167.5, x1: 174.0, z0: 121.6, z1: 123.4 } },
   }, YB.gatePath || {});
@@ -860,7 +860,7 @@ export function buildYanghwaLayout() {
   const gpMeetD = gpD[gpMeetIdx];
   const gpYMeet = gpStartY - GP.rampGrade * gpMeetD;
   const gpLiftEnd = 0.06;          // 착지 광장(공원 상부 +0.04)과 단차 0.02 m 로 만나는 끝단 여유
-  const gpTaperLen = 14.0;         // 마지막 14 m 에서 lift 0.18 → 0.04 로 줄여 광장에 편평하게 붙인다
+  const gpTaperLen = 14.0;         // 마지막 14 m 에서 lift 0.12 → 0.06 로 줄여 광장에 편평하게 붙인다
   const gpLiftAt = (d) => gpLiftEnd + (gpLift - gpLiftEnd) * Math.max(0, Math.min(1, (gpLen - d) / gpTaperLen));
   const gpPts = [];
   let gpMaxGrade = 0, gpMaxUp = 0;

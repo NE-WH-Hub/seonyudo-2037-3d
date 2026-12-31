@@ -62,6 +62,35 @@ function dashMesh(deck, lat, sMin, sMax, y, width, material, name, dash = 4.0, g
   return m;
 }
 
+// 경로 가장자리에서 지반 아래까지 내려가는 사면 스커트(에이프런) — 진행 방향(i 증가) 기준
+// outSign>0 이면 오른쪽(+right)이, <0 이면 왼쪽(−right)이 바깥면. 위에서 아래로 향하는 쿼드 스트립.
+function apronMesh(topPts, topYs, botPts, botYs, outSign, material, name) {
+  const n = topPts.length;
+  const pos = [], uvs = [], idx = [];
+  let cum = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) cum += Math.hypot(topPts[i][0] - topPts[i - 1][0], topPts[i][1] - topPts[i - 1][1]);
+    const h = Math.max(0, topYs[i] - botYs[i]);
+    pos.push(topPts[i][0], topYs[i], topPts[i][1]);
+    pos.push(botPts[i][0], botYs[i], botPts[i][1]);
+    uvs.push(cum / 3.2, 0, cum / 3.2, h / 3.2);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (topYs[i] - botYs[i] < 0.05 && topYs[i + 1] - botYs[i + 1] < 0.05) continue;
+    const t0 = 2 * i, b0 = 2 * i + 1, t1 = 2 * i + 2, b1 = 2 * i + 3;
+    if (outSign > 0) idx.push(t0, b0, b1, t0, b1, t1);
+    else idx.push(t0, b1, b0, t0, t1, b1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material);
+  m.name = name || 'apron';
+  return m;
+}
+
 // 지형을 따라 흐르는 연회색 산책로 리본 (지반 높이 + offset)
 function drapeRibbon(points, width, yOffset, material, name, step = 2.0) {
   const segs = [];
@@ -719,6 +748,24 @@ export function buildYanghwaBridge(matLib) {
     gatePathGrp.add(solidRibbonMesh(eEdgeC.pts, eEdgeD.pts, eEdgeC.ys.map((y) => y + 0.012), eEdgeD.ys.map((y) => y + 0.012), edgeThickness(eEdgeC, eEdgeD, 0.30), M.concreteCap, 'gate-path-edge-curb-r'));
     // 경계 연석 (두 길 사이)
     gatePathGrp.add(solidRibbonMesh(eDriveB.pts, eWalkA.pts, eDriveB.ys.map((y) => y + 0.05), eWalkA.ys.map((y) => y + 0.05), 0.28, M.concreteCap, 'gate-path-divider-curb'));
+    // 양측 사면 에이프런(스커트) — 연석 바깥 아래에서 지반 − 0.5 m 까지 0.45 m 배터로 내려가
+    // 성토 사면과의 틈(부유)·절토 이음새를 가린다. 지반이 경로보다 높은 절토 쪽(왼쪽)은 높이 0 이라 생략된다.
+    const AP_BATTER = 0.45, AP_DROP = 0.5;
+    for (const side of [-1, 1]) {
+      const eEdge = gatePathEdge(P, side * hw);
+      const topPts = eEdge.pts;
+      const topYs = eEdge.ys.map((y) => y - 0.26);   // 연석 바깥면 하단과 접합
+      const botPts = [], botYs = [];
+      for (let i = 0; i < P.pts.length; i++) {
+        const p = P.pts[i];
+        const off = side * (hw + AP_BATTER);
+        const bx = p.x + p.rx * off, bz = p.z + p.rz * off;
+        const gB = getGroundHeight(bx, bz);
+        botPts.push([bx, bz]);
+        botYs.push(Math.min(topYs[i] - 0.02, gB - AP_DROP));
+      }
+      gatePathGrp.add(apronMesh(topPts, topYs, botPts, botYs, side, M.concrete, `gate-path-apron-${side < 0 ? 'l' : 'r'}`));
+    }
     // 정문 안쪽 짧은 금속 볼라드(말뚝) 열 — 양측 2열 × 3기 (19729)
     if (P.bollards.length) {
       const cyl = new CylBatch();
