@@ -178,24 +178,21 @@ export function createEditorPanel(opts) {
   resetAllBtn.addEventListener('click', () => resetAll());
   copyBtn.addEventListener('click', copyJson);
 
-  // ── 반투명 강조 링 (편집 패널 열렸을 때만, 선택 건물만) ─────────────────────
+  // ── 반투명 강조 링 (편집 패널 열렸을 때만, 선택 건물만 — 청록 바닥 링) ─────
   const hlRoot = new THREE.Group();
   hlRoot.name = 'editor-highlight';
   hlRoot.visible = false;
   if (scene) scene.add(hlRoot);
-  const HL_GEOM = new THREE.TorusGeometry(1, 0.022, 8, 72);
+  const HL_GEOM = new THREE.TorusGeometry(1, 0.011, 8, 72);
   const hlMat = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee, transparent: true, opacity: 0.55,
-    depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    color: 0x22d3ee, transparent: true, opacity: 0.62,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   });
   const ringH = new THREE.Mesh(HL_GEOM, hlMat);
   ringH.rotation.x = -Math.PI / 2;
   ringH.renderOrder = 998;
   ringH.frustumCulled = false;
-  const ringV = new THREE.Mesh(HL_GEOM, hlMat);
-  ringV.renderOrder = 999;
-  ringV.frustumCulled = false;
-  hlRoot.add(ringH, ringV);
+  hlRoot.add(ringH);
 
   // ── 건물 루트 그룹 조회·적용 ─────────────────────────────────────────────────
   function findRoot(id) {
@@ -432,14 +429,12 @@ export function createEditorPanel(opts) {
     const m = measure(obj);
     const r = Math.max(4.5, Math.max(m.sx, m.sz) * 0.5 + 1.6);
     ringH.position.set(m.cx, m.gy + 0.35, m.cz);
-    ringV.position.set(m.cx, (m.minY + m.maxY) * 0.5, m.cz);
     ringH.scale.set(r, r, r);
-    ringV.scale.set(r, r, r);
     hlRoot.visible = true;
   }
   function update(camera) {
+    // 바닥 링은 카메라와 무관하게 고정 — update 훅은 호환용으로 유지한다.
     if (!open || !hlRoot.visible || !camera) return;
-    ringV.lookAt(camera.position);
   }
 
   // ── 카메라 포커스 (건물 선택 시 — 650ms 부드럽게) ───────────────────────────
