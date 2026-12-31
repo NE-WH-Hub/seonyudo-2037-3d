@@ -27,7 +27,9 @@ export function buildBuildings(M, layout) {
   group.add(buildCheckpoint(L.checkpoint, M));
   group.add(buildTimeGarden(L.timeGarden, M));
   group.add(buildWaterPurification(L.waterPurification, M));
-  group.add(buildGreenhouses(L.waterPurification, M));
+  // 유리 온실 2동 — 편집 가능한 독립 그룹으로 (래퍼 'building-greenhouses' 는 mergeStatic 이 하위까지 병합하며 지우므로
+  // 각 온실 루트 'building-greenhouse-0/1' 을 최상위 자식으로 둔다. 기하·좌표·병합 결과는 동일)
+  for (const gh of buildGreenhouses(L.waterPurification, M).children.slice()) group.add(gh);
   group.add(buildCafeteria(L.cafeteria, M));
   group.add(buildRestroom(L.restroom, M));
   group.add(buildCircularSpaces(L.circularSpaces, M));
