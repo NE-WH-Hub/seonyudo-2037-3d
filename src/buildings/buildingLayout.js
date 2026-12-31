@@ -188,14 +188,17 @@ export function layoutGreenPillars() {
 }
 
 // ── 3. 선유정 (전통 정자 · 화강암 기단 + 12 목조 기둥 + 기와지붕) ──────────────
+// 2026-12-31 (v3.8.2): 사용자 편집 JSON dy +1.1 반영 — 기단 상면 = 중심 지반 + 0.10 + dy(1.1) = y 15.00.
+//   기단 하면은 새 위치 지반(최저 모서리 − 0.8 m)에 다시 정착시켜 부유 0 · 매립 유지.
 export function layoutSeonyujeong() {
   const A = ANCHORS.island.seonyujeong, S = ANCHORS.stage3.seonyujeong;
   const frame = blFrame(A.center.slice(), A.rot);
   const rect = blRectInfo(frame, A.size[0], A.size[1]);
   const groundY = rect.groundCenterY;
+  const dy = A.dy || 0;
   const podiumW = S.podiumSize[0], podiumD = S.podiumSize[1];
   const podiumRect = blRectInfo(frame, podiumW, podiumD);
-  const podiumTopY = groundY + S.podiumTopOffset;
+  const podiumTopY = groundY + S.podiumTopOffset + dy;
   const podiumBaseY = podiumRect.minCornerGroundY - S.podiumEmbed;
   const columns = [];
   for (let i = 0; i < S.colU.length; i++) {
@@ -212,12 +215,20 @@ export function layoutSeonyujeong() {
   const ridgeY = eaveY + S.roofRise;
   const eaveHalfU = S.colU[S.colU.length - 1] + S.columnRadius + S.eaveOverU;
   const eaveHalfV = S.colV[S.colV.length - 1] + S.columnRadius + S.eaveOverV;
+  // 계단 착지 지반 — 기단 로컬 −v 쪽 계단 바로 앞. 기단 상면이 지면보다 높으면 계단 디딤 수를 늘려 지면까지 내린다.
+  const stairFoot = frame.uv(0, -podiumD / 2 - 0.63);
+  const stairGroundY = blSample(stairFoot[0], stairFoot[1]).groundY;
+  const stairRise = podiumTopY - stairGroundY;
+  const stairSteps = stairRise > 0.3 ? Math.max(2, Math.ceil(stairRise / 0.16)) : 2;   // ≤0.3 m 이면 기존 2단(0.12 m 간격) 그대로
+  const stairTread = 0.42;
+  const stairFootV = -podiumD / 2 - 0.21 - (stairSteps - 1) * stairTread - 0.21;
   return {
     id: 'seonyujeong', center: A.center.slice(), rot: A.rot, size: A.size.slice(), frame,
-    groundY, podiumW, podiumD, podiumTopY, podiumBaseY,
+    groundY, dy, podiumW, podiumD, podiumTopY, podiumBaseY,
     podiumMinGroundY: podiumRect.minCornerGroundY,
     podiumEmbedded: podiumBaseY <= podiumRect.minCornerGroundY - S.podiumEmbed + BL_EPS,
     podiumTopAboveGround: podiumTopY - podiumRect.maxCornerGroundY,
+    stairGroundY, stairRise, stairSteps, stairTread, stairFootV,
     columns, columnCount: columns.length,
     columnHeight: S.columnHeight, eaveY, ridgeY, eaveHalfU, eaveHalfV, ridgeHalf: S.ridgeHalf,
     roofRise: S.roofRise, rect, podiumRect,
@@ -304,7 +315,8 @@ export function layoutCheckpoint() {
 // ── 6. 시간의 정원 & 수생식물원 (41×41.4 · 격벽 수반 + 수면) ─────────────────
 export function layoutTimeGarden() {
   const A = ANCHORS.island.timeGarden, S = ANCHORS.stage3.timeGarden;
-  const frame = blFrame(A.center.slice(), 0);
+  const rot = A.rot || 0;
+  const frame = blFrame(A.center.slice(), rot);
   const W = A.size[0], D = A.size[1];
   const rect = blRectInfo(frame, W, D);
   const groundY = rect.groundCenterY;                  // 13.80
@@ -340,7 +352,7 @@ export function layoutTimeGarden() {
     };
   });
   return {
-    id: 'timeGarden', center: A.center.slice(), rot: 0, size: [W, D], frame,
+    id: 'timeGarden', center: A.center.slice(), rot, size: [W, D], frame,
     groundY, topY, baseY, waterY, curbH: S.curbH, curbT: S.curbT,
     basinDepthNominal: S.basinDepthNominal, rect,
     walls: wallList, wallCount: wallList.length,
@@ -354,7 +366,8 @@ export function layoutTimeGarden() {
 // ── 7. 수질정화원 (26×43.5 → 2분할 수반) + 유리 온실 2동 ─────────────────────
 export function layoutWaterPurification() {
   const A = ANCHORS.island.waterPurificationGarden, S = ANCHORS.stage3.waterPurification;
-  const frame = blFrame(A.center.slice(), 0);
+  const rot = A.rot || 0;
+  const frame = blFrame(A.center.slice(), rot);
   const W = A.size[0], D = A.size[1];
   const rect = blRectInfo(frame, W, D);
   const groundY = rect.groundCenterY;
@@ -386,10 +399,11 @@ export function layoutWaterPurification() {
     };
   });
 
-  // 유리 온실 2동 — anchors.island.greenhouses (centers 2 · rot 1.009 · size [9, 24])
+  // 유리 온실 2동 — anchors.island.greenhouses (centers 2 · rot 공통 + rots[동별] · size [8, 22])
   const GH = ANCHORS.island.greenhouses, GS = ANCHORS.stage3.greenhouses;
+  const ghRots = GH.rots || GH.centers.map(() => GH.rot);
   const greenhouses = GH.centers.map((c, gi) => {
-    const fr = blFrame(c.slice(), GH.rot);
+    const fr = blFrame(c.slice(), ghRots[gi]);
     const r = blRectInfo(fr, GS.size[0], GS.size[1]);
     const baseY = Math.min(r.minCornerGroundY, r.groundCenterY) - GS.embed;
     const floorY = r.groundCenterY + GS.floorOffset;
@@ -407,7 +421,7 @@ export function layoutWaterPurification() {
       }
     }
     return {
-      id: `greenhouse_${gi}`, center: c.slice(), rot: GH.rot, size: GS.size.slice(), frame: fr,
+      id: `greenhouse_${gi}`, center: c.slice(), rot: ghRots[gi], size: GS.size.slice(), frame: fr,
       groundY: r.groundCenterY, minCornerGroundY: r.minCornerGroundY, baseY, floorY, eaveY, ridgeY,
       rect: r, posts, postCount: posts.length,
       allPostsEmbedded: posts.every((p) => p.baseY <= p.groundY - GS.embed + BL_EPS),
@@ -418,7 +432,7 @@ export function layoutWaterPurification() {
   });
 
   return {
-    id: 'waterPurification', center: A.center.slice(), rot: 0, size: [W, D], frame,
+    id: 'waterPurification', center: A.center.slice(), rot, size: [W, D], frame,
     groundY, topY, waterY, curbH: S.curbH, curbT: S.curbT, basinDepthNominal: S.basinDepthNominal,
     walls, wallCount: walls.length, rect,
     allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
@@ -429,6 +443,10 @@ export function layoutWaterPurification() {
 }
 
 // ── 8. 카페테리아 나루 (남서 수변 사면 테라스 건물) ───────────────────────────
+// 2026-12-31 (v3.8.2): 새 위치(−57.0, −91.5 · rot −27°) 지반 실측 기준으로 높이 재정착.
+//   · 풋프린트 네 모서리 지반: 12.564 / 13.257 / 13.800 / 13.800 (중심 13.800)
+//   · 기초 하면 baseY = 최저 모서리 − embed(0.5) = 12.064 → 부유 0
+//   · 바닥 상면 floorY = 최고 모서리 + 0.5 = 14.30 (floorEL 16.80) → 지반에 묻히지 않음(플린스 0.5 m 노출)
 export function layoutCafeteria() {
   const A = ANCHORS.island.cafeteria, S = ANCHORS.stage3.cafeteria;
   const frame = blFrame(A.center.slice(), A.rot);
@@ -443,6 +461,8 @@ export function layoutCafeteria() {
     rect, minCornerGroundY: rect.minCornerGroundY, maxCornerGroundY: rect.maxCornerGroundY,
     allZoneA: rect.allZoneA,
     baseEmbedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+    baseEmbedDepth: rect.minCornerGroundY - baseY,
+    floorAboveMaxGround: floorY - rect.maxCornerGroundY,
     roofAboveMaxGround: roofTopY - rect.maxCornerGroundY,
     visibleFacadeHeight: roofTopY - rect.minCornerGroundY,
     embeddedRatioNote: '사면 테라스 건물 — 북측(상방)은 사면에 매립, 남측은 기둥/기초벽',
@@ -604,10 +624,11 @@ export function buildBuildingsSummary() {
     },
     seonyujeong: {
       center: L.seonyujeong.center, rot: L.seonyujeong.rot, size: L.seonyujeong.size,
-      groundY: r3(L.seonyujeong.groundY), podiumW: L.seonyujeong.podiumW, podiumD: L.seonyujeong.podiumD,
+      groundY: r3(L.seonyujeong.groundY), dy: L.seonyujeong.dy, podiumW: L.seonyujeong.podiumW, podiumD: L.seonyujeong.podiumD,
       podiumTopY: r3(L.seonyujeong.podiumTopY), podiumBaseY: r3(L.seonyujeong.podiumBaseY),
       podiumMinGroundY: r3(L.seonyujeong.podiumMinGroundY), podiumEmbedded: L.seonyujeong.podiumEmbedded,
-      podiumTopAboveGround: r3(L.seonyujeong.podiumTopAboveGround),
+      podiumTopAboveGround: r3(L.seonyujeong.podiumTopAboveGround), stairGroundY: r3(L.seonyujeong.stairGroundY),
+      stairRise: r3(L.seonyujeong.stairRise), stairSteps: L.seonyujeong.stairSteps, stairFootV: r3(L.seonyujeong.stairFootV),
       columnCount: L.seonyujeong.columnCount, columnHeight: L.seonyujeong.columnHeight,
       eaveY: r3(L.seonyujeong.eaveY), ridgeY: r3(L.seonyujeong.ridgeY),
       columns: L.seonyujeong.columns.map((c) => ({ x: r3(c.x), z: r3(c.z), baseY: r3(c.baseY), topY: r3(c.topY) })),
@@ -636,14 +657,14 @@ export function buildBuildingsSummary() {
       windowBands: L.checkpoint.windowBands.map((b) => ({ y0: r3(b.y0), y1: r3(b.y1) })),
     },
     timeGarden: {
-      center: L.timeGarden.center, size: L.timeGarden.size, groundY: r3(L.timeGarden.groundY), topY: r3(L.timeGarden.topY), baseY: r3(L.timeGarden.baseY), waterY: r3(L.timeGarden.waterY),
+      center: L.timeGarden.center, rot: L.timeGarden.rot, size: L.timeGarden.size, groundY: r3(L.timeGarden.groundY), topY: r3(L.timeGarden.topY), baseY: r3(L.timeGarden.baseY), waterY: r3(L.timeGarden.waterY),
       curbH: L.timeGarden.curbH, curbT: L.timeGarden.curbT, basinDepthNominal: L.timeGarden.basinDepthNominal,
       wallCount: L.timeGarden.wallCount, walls: L.timeGarden.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY) })),
       allZoneA: L.timeGarden.allZoneA, allPlateau: L.timeGarden.allPlateau,
       waterAboveGround: L.timeGarden.waterAboveGround, waterBelowCurb: L.timeGarden.waterBelowCurb, baseEmbedded: L.timeGarden.baseEmbedded,
     },
     waterPurification: {
-      center: L.waterPurification.center, size: L.waterPurification.size, groundY: r3(L.waterPurification.groundY), topY: r3(L.waterPurification.topY), waterY: r3(L.waterPurification.waterY),
+      center: L.waterPurification.center, rot: L.waterPurification.rot, size: L.waterPurification.size, groundY: r3(L.waterPurification.groundY), topY: r3(L.waterPurification.topY), waterY: r3(L.waterPurification.waterY),
       curbH: L.waterPurification.curbH, curbT: L.waterPurification.curbT, basinDepthNominal: L.waterPurification.basinDepthNominal,
       wallCount: L.waterPurification.wallCount, wallsEmbedded: L.waterPurification.wallsEmbedded,
       walls: L.waterPurification.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY) })),
@@ -663,6 +684,7 @@ export function buildBuildingsSummary() {
       floorEL: L.cafeteria.floorEL, floorY: r3(L.cafeteria.floorY), baseY: r3(L.cafeteria.baseY), wallTopY: r3(L.cafeteria.wallTopY), roofTopY: r3(L.cafeteria.roofTopY),
       minCornerGroundY: r3(L.cafeteria.minCornerGroundY), maxCornerGroundY: r3(L.cafeteria.maxCornerGroundY),
       allZoneA: L.cafeteria.allZoneA, baseEmbedded: L.cafeteria.baseEmbedded,
+      baseEmbedDepth: r3(L.cafeteria.baseEmbedDepth), floorAboveMaxGround: r3(L.cafeteria.floorAboveMaxGround),
       roofAboveMaxGround: r3(L.cafeteria.roofAboveMaxGround), visibleFacadeHeight: r3(L.cafeteria.visibleFacadeHeight),
     },
     restroom: {

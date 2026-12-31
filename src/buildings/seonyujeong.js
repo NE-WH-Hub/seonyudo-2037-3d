@@ -68,9 +68,21 @@ export function buildSeonyujeong(L, M) {
   const podH = topY - baseY;
   addBox(g, M.graniteDark, pw, podH, pd, 0, baseY + podH / 2, 0, { tile: 2.2, name: 'sj-podium' });
   addBox(g, M.granite, pw + 0.5, 0.12, pd + 0.5, 0, topY - 0.06, 0, { tile: 2.2, name: 'sj-podium-cap' });
-  // 계단 (북측 −v 에서 기단 위로)
-  for (let k = 0; k < 2; k++) {
-    addBox(g, M.granite, 3.2, 0.12, 0.42, 0, topY - 0.06 - (k + 1) * 0.12, -pd / 2 - 0.21 - k * 0.4, { tile: 2.0, name: 'sj-step' });
+  // 계단 (로컬 −v 에서 기단 위로) — 기단 상면이 지면보다 높으면(사용자 dy +1.1) 디딤을 늘려 지면까지 내린다
+  const nSteps = L.stairSteps || 2;
+  if (nSteps === 2) {
+    for (let k = 0; k < 2; k++) {
+      addBox(g, M.granite, 3.2, 0.12, 0.42, 0, topY - 0.06 - (k + 1) * 0.12, -pd / 2 - 0.21 - k * 0.4, { tile: 2.0, name: 'sj-step' });
+    }
+  } else {
+    const sRise = (topY - (L.stairGroundY != null ? L.stairGroundY : topY - 0.24)) / nSteps;
+    const sTread = L.stairTread || 0.42;
+    const sBase = (L.stairGroundY != null ? L.stairGroundY : topY - 0.24) - 0.06;   // 지면 아래 6 cm 매립
+    for (let k = 0; k < nSteps; k++) {
+      const stepTop = topY - (k + 1) * sRise;
+      const h = stepTop - sBase;
+      addBox(g, M.granite, 3.2, h, sTread, 0, sBase + h / 2, -pd / 2 - 0.21 - k * sTread, { tile: 2.0, name: 'sj-step' });
+    }
   }
 
   // 2) 목조 기둥 12개 + 주초석

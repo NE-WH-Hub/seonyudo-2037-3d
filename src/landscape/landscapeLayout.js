@@ -390,9 +390,10 @@ function layoutProps(rand) {
   const obsUV = ob.uv;
   const storyF = lsFrame(IS.storyHall.center, IS.storyHall.rot);
   const pillarF = lsFrame(IS.greenPillarGarden.center, IS.greenPillarGarden.rot);
-  const timeF = lsFrame(IS.timeGarden.center, 0);
-  const purF = lsFrame(IS.waterPurificationGarden.center, 0);
+  const timeF = lsFrame(IS.timeGarden.center, IS.timeGarden.rot || 0);
+  const purF = lsFrame(IS.waterPurificationGarden.center, IS.waterPurificationGarden.rot || 0);
   const visF = lsFrame(IS.visitorCenter.center, L3.managementOffice.rot);
+  const seonyF = lsFrame(IS.seonyujeong.center, IS.seonyujeong.rot || 0);
   const cpF = lsFrame(ANCHORS.checkpoint.center, ANCHORS.checkpoint.rot);
   const madF = lsFrame(IS.seonyuMadang.center, IS.seonyuMadang.rot);
   const apronTop = yFromEL(16.30) + L3.storyHall.apron.topOffset;
@@ -412,7 +413,7 @@ function layoutProps(rand) {
   // 시간의 정원 남·북 가장자리 (커브 밖 2.2 m)
   for (const [u, v, ry] of [[-12, 23.2, Math.PI], [0, 23.2, Math.PI], [12, 23.2, Math.PI], [-12, -23.2, 0], [10, -23.2, 0]]) {
     const p = timeF.uv(u, v);
-    addBench(p[0], p[1], ry, null, 'time-garden');
+    addBench(p[0], p[1], ry + timeF.rot, null, 'time-garden');
   }
   // 이야기관 동측 앞마당 (코르텐 벽 바깥)
   for (const [u, v, ry] of [[-12, 19.6, Math.PI], [12, 19.6, Math.PI]]) {
@@ -421,10 +422,10 @@ function layoutProps(rand) {
   }
   // 수질정화원 서측 / 관리사무소 남측 / 검문소 진입 앞 / 선유마당
   {
-    let p = purF.uv(-16.2, 6); addBench(p[0], p[1], Math.PI / 2, null, 'purification');
-    p = purF.uv(-16.2, -8); addBench(p[0], p[1], Math.PI / 2, null, 'purification');
-    p = visF.uv(-4, 12.0); addBench(p[0], p[1], Math.PI, null, 'management');
-    p = visF.uv(6, 12.0); addBench(p[0], p[1], Math.PI, null, 'management');
+    let p = purF.uv(-16.2, 6); addBench(p[0], p[1], Math.PI / 2 + purF.rot, null, 'purification');
+    p = purF.uv(-16.2, -8); addBench(p[0], p[1], Math.PI / 2 + purF.rot, null, 'purification');
+    p = visF.uv(-4, 12.0); addBench(p[0], p[1], Math.PI + visF.rot, null, 'management');
+    p = visF.uv(6, 12.0); addBench(p[0], p[1], Math.PI + visF.rot, null, 'management');
     p = madF.uv(-4, 11.0); addBench(p[0], p[1], Math.PI + madF.rot, null, 'madang');
     p = madF.uv(5, 11.0); addBench(p[0], p[1], Math.PI + madF.rot, null, 'madang');
   }
@@ -489,10 +490,10 @@ function layoutProps(rand) {
   {
     let p = storyF.uv(-6.0, 9.4); addSign(p[0], p[1], storyF.rot + Math.PI, '선유도이야기관', 'Story Hall · PV 72 · Corten Wall', apronTop);
     p = pillarF.uv(0, 16.9); addSign(p[0], p[1], pillarF.rot + Math.PI, '녹색기둥의 정원', 'Green Pillar Garden · 6×6');
-    p = timeF.uv(0, 22.8); addSign(p[0], p[1], 0, '시간의 정원 · 수생식물원', 'Time Garden & Aquatic Plants');
-    p = purF.uv(0, -23.2); addSign(p[0], p[1], 0, '수질정화원 · 유리 온실', 'Water Purification Garden');
-    p = visF.uv(0, 10.6); addSign(p[0], p[1], 0, '관리사무소', 'Management Office');
-    addSign(94.0, 3.6, 0, '선유정', 'Seonyujeong Pavilion');
+    p = timeF.uv(0, 22.8); addSign(p[0], p[1], timeF.rot, '시간의 정원 · 수생식물원', 'Time Garden & Aquatic Plants');
+    p = purF.uv(0, -23.2); addSign(p[0], p[1], purF.rot, '수질정화원 · 유리 온실', 'Water Purification Garden');
+    p = visF.uv(0, 10.6); addSign(p[0], p[1], visF.rot, '관리사무소', 'Management Office');
+    p = seonyF.uv(0, -17.6); addSign(p[0], p[1], seonyF.rot, '선유정', 'Seonyujeong Pavilion');
     addSign(288.5, 118.0, 2.2, '조류관찰대', 'Bird Observatory');
   }
 

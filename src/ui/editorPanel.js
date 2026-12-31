@@ -5,14 +5,15 @@
 //   있고, 편집 오버라이드 없이 항상 그 값 그대로 빌드된다 (verify_stage2 단언 불변).
 // · 각 건물 루트 그룹(makeRoot: position=(center x, 0, center z), rotation.y=rot)의 기준값을 userData 에서 읽어
 //   Δx·Δz·Δy·yaw 오프셋만 더한다. 모든 오프셋이 0 이면 기존 좌표·회전과 100% 동일(부동소수점까지 같은 값).
-// · localStorage 자동 저장/복원 키: seonyudo2037.buildings.overrides.v1 (?resetEdit=1 이면 초기화)
-//   구버전 다리 편집 키(seonyudo2037.editor.overrides.v2 / v1)는 로드 시 삭제·무시한다.
+// · localStorage 자동 저장/복원 키: seonyudo2037.buildings.overrides.v2 (?resetEdit=1 이면 초기화)
+//   v3.8.2 — 기본값에 사용자 편집 6곳이 구워졌으므로 키를 v2 로 승격. 로드 시 구버전 v1(같은 오프셋이
+//   한 번 더 적용되어 이중 이동되는 것 방지)과 다리 편집 키(seonyudo2037.editor.overrides.v2 / v1)는 삭제·무시한다.
 // · ☰ 메뉴 HUD 와 상호 배타(onOpenChange) · 건물 선택 시 카메라 650ms 포커스 · 청록 반투명 강조 링 표시
 
 import * as THREE from 'three';
 
-export const EDITOR_STORAGE_KEY = 'seonyudo2037.buildings.overrides.v1';
-export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.editor.overrides.v2', 'seonyudo2037.editor.overrides.v1'];
+export const EDITOR_STORAGE_KEY = 'seonyudo2037.buildings.overrides.v2';
+export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.buildings.overrides.v1', 'seonyudo2037.editor.overrides.v2', 'seonyudo2037.editor.overrides.v1'];
 
 export const BUILDING_FIELDS = [
   { key: 'dx', label: 'Δx (동+)', min: -40, max: 40, step: 0.5, def: 0, unit: 'm', digits: 1 },

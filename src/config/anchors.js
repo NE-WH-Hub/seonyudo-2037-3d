@@ -6,6 +6,15 @@
 // 2026-12-30: 사용자 요청 "선유교 다리는 항공기준 수평하게 맞춰줘" — 아치 교차각 7° → 0°(일직선).
 //   남측 접근(south→north) 축과 아치 주경간·북측 목재교(→전망대 남단 서측 접합부)가 항공 탑다운에서 일직선.
 //   archSpringSouth/North 는 종전부터 0° 축(archCenter ± 60·u_approach) 값 그대로.
+// 2026-12-31 (v3.8.2): 사용자가 🛠️ 건물 편집 패널에서 맞춰 내보낸 JSON 6곳을 영구 기본값으로 반영.
+//   · seonyujeong  : center (94.0,−14.0)→(84.5,−33.5) · rot 0→+150°(2.617993878) · dy +1.1(기단 상면 +1.2 m)
+//   · managementOffice : rot 0→−31°(−0.541052068) (center 160.5,113.4 그대로) — stage3.managementOffice.rot
+//   · timeGarden   : rot 0→+57°(0.994837674)
+//   · waterPurificationGarden : rot 0→−32°(−0.558505361)
+//   · greenhouse_0 : center (210.6,104.1)→(207.1,91.6) · rot 1.009→+91°(2.597249619) — rots[0]
+//   · cafeteria    : center (−49.0,−109.0)→(−57.0,−91.5) · rot 0→−27°(−0.471238898) · floorEL 11.30→16.80
+//     (새 위치 지반 실측: 최저 모서리 y 12.564 → 기초 −0.5 매립 y 12.064, 최고 모서리 y 13.800 → 바닥 +0.5 y 14.30)
+//   · 회전 규약: rot = three rotation.y(rad) = 이전 rot + yawDeg·π/180 (makeRoot 와 동일).
 
 export const ANCHORS = Object.freeze({
   "origin": [0.0, 0.0],
@@ -117,11 +126,11 @@ export const ANCHORS = Object.freeze({
   },
   "island": {
     "storyHall": { "name": "이야기관", "center": [88.6, 34.7], "size": [52.0, 15.0], "rot": 1.014 },
-    "seonyujeong": { "name": "선유정", "center": [94.0, -14.0], "size": [18.0, 18.0], "rot": 0.0 },
-    "cafeteria": { "name": "카페테리아나루", "center": [-49.0, -109.0], "size": [28.0, 22.0], "rot": 0.0 },
+    "seonyujeong": { "name": "선유정", "center": [84.5, -33.5], "size": [18.0, 18.0], "rot": 2.6179938779914944, "dy": 1.1 },
+    "cafeteria": { "name": "카페테리아나루", "center": [-57.0, -91.5], "size": [28.0, 22.0], "rot": -0.47123889803846897 },
     "visitorCenter": { "name": "관리사무소(방문자 안내소)", "center": [160.5, 113.4] },
     "greenPillarGarden": { "name": "녹색기둥의 정원", "center": [57.9, 29.1], "size": [32.0, 30.0], "rot": -0.576 },
-    "greenhouses": { "name": "유리 온실 2동", "centers": [[210.6, 104.1], [219.9, 89.5]], "rot": 1.009 },
+    "greenhouses": { "name": "유리 온실 2동", "centers": [[207.1, 91.6], [219.9, 89.5]], "rot": 1.009, "rots": [2.5972496193141293, 1.009] },
     "circularSpaces": {
       "name": "원형공간 4개",
       "items": [
@@ -132,8 +141,8 @@ export const ANCHORS = Object.freeze({
       ]
     },
     "seonyuMadang": { "name": "선유마당 광장", "center": [-102.0, -80.5], "size": [24.0, 19.0], "rot": 0.35 },
-    "timeGarden": { "name": "시간의정원/수생식물원", "center": [13.0, -4.6], "size": [41.0, 41.4] },
-    "waterPurificationGarden": { "name": "수질정화원", "center": [187.2, 76.6], "size": [26.0, 43.5] }
+    "timeGarden": { "name": "시간의정원/수생식물원", "center": [13.0, -4.6], "size": [41.0, 41.4], "rot": 0.9948376736367679 },
+    "waterPurificationGarden": { "name": "수질정화원", "center": [187.2, 76.6], "size": [26.0, 43.5], "rot": -0.5585053606381855 }
   },
   "stage3": {
     "storyHall": {
@@ -163,11 +172,11 @@ export const ANCHORS = Object.freeze({
       "ceilingDrop": 0.23
     },
     "managementOffice": {
-      "size": [26.0, 16.0], "rot": 0.0, "floor1EL": 16.40, "roofEL": 20.20, "coreEL": 23.29,
+      "size": [26.0, 16.0], "rot": -0.5410520681182421, "floor1EL": 16.40, "roofEL": 20.20, "coreEL": 23.29,
       "coreSize": [8.0, 6.0], "embed": 0.45, "parapet": 0.38, "slabT": 0.32, "floorOffset": 0.10
     },
     "cafeteria": {
-      "size": [24.0, 15.0], "floorEL": 11.30, "wallH": 4.0, "embed": 0.5,
+      "size": [24.0, 15.0], "floorEL": 16.80, "floorAboveMaxGround": 0.5, "wallH": 4.0, "embed": 0.5,
       "roofOverhang": 1.3, "slabT": 0.38
     },
     "greenhouses": {
