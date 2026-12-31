@@ -444,8 +444,8 @@ export function buildZones37Layout(ctx) {
   // ── 추가 함수: 교목 ─────────────────────────────────────────────────────────
   const treeTypes = ['zelkova', 'maple', 'pine'];
   // 모델 배합 — 경량 모델 위주로 배치해 삼각형 예산을 지킨다(고해상 기존 shrub_a/b/fern 은 소량).
-  const MIX_SHRUB = ['shrub_d', 'shrub_c', 'shrub_d', 'shrub_c', 'nettle', 'weed', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'weed', 'moss', 'shrub_c', 'nettle', 'shrub_d', 'moss', 'shrub_c', 'weed', 'shrub_d', 'nettle', 'shrub_c', 'moss', 'shrub_d', 'weed', 'shrub_c', 'nettle', 'shrub_d', 'fern'];
-  const MIX_GRASS = ['grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_c', 'grass_a', 'grass_b'];
+  const MIX_SHRUB = ['shrub_d', 'shrub_c', 'shrub_d', 'shrub_c', 'nettle', 'weed', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'weed', 'moss', 'shrub_c', 'nettle', 'shrub_d', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'shrub_c', 'nettle', 'weed', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'weed', 'moss', 'shrub_c', 'nettle', 'shrub_d', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'shrub_c', 'nettle', 'weed', 'moss', 'shrub_d', 'shrub_c', 'shrub_d', 'weed', 'moss', 'shrub_c', 'nettle', 'shrub_d', 'moss', 'fern'];
+  const MIX_GRASS = ['grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_b', 'grass_c'];
   const MIX_FLOWER = ['flower_a', 'flower_b', 'flower_d', 'dandelion', 'flower_c', 'flower_a', 'flower_d', 'dandelion', 'flower_b', 'flower_a'];
   function addTree(zone, x, z, type, rand, opt) {
     const o = opt || {};
@@ -901,7 +901,7 @@ export function buildZones37Layout(ctx) {
       out.parasols.push({ id: nid('z37parasol_'), x: z3(p[0]), z: z3(p[1]), y: z3(deckTop), rotY: z3(rand() * 6.28), color: (pn % 2 ? '#b9583f' : '#ece2c8'), zone: 'Z5' });
       note('Z5', 'decor'); pn++;
       const t = fCAF.uv(uv[0] + 0.15, uv[1] + 0.25);
-      out.tables.push({ id: nid('z37table_'), model: pn <= 4 ? 'picnic_set' : 'picnic_table', x: z3(t[0]), z: z3(t[1]), y: z3(deckTop), rotY: z3(LB.cafeteria.rot + (pn * 0.7) % 3.0), zone: 'Z5' });
+      out.tables.push({ id: nid('z37table_'), model: 'picnic_table', x: z3(t[0]), z: z3(t[1]), y: z3(deckTop), rotY: z3(LB.cafeteria.rot + (pn * 0.7) % 3.0), zone: 'Z5' });
       note('Z5', 'decor');
     }
     addBench('Z5', ...fCAF.uv(-10.4, -8.3), LB.cafeteria.rot, 'cafe-terrace', { y: deckTop });
