@@ -249,8 +249,8 @@ export function buildZones37Layout(ctx) {
     let a = tmap.get(k); if (!a) { a = []; tmap.set(k, a); }
     a.push({ x, z, hw, id });
   };
-  for (const t of trails.trails) for (const s of t.stations) tadd(s.x, s.z, s.hw, t.id);
-  for (const e of (trails.clearanceExtras || [])) for (const s of e.stations) tadd(s.x, s.z, e.hw, e.id);
+  for (const t of trails.trails) { const hw = t.hw; for (const s of t.stations) tadd(s.x, s.z, hw == null ? s.hw : hw, t.id); }
+  for (const e of (trails.clearanceExtras || [])) { const hw = e.hw; for (const s of e.stations) tadd(s.x, s.z, hw == null ? s.hw : hw, e.id); }
   function trailClear(x, z) {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     let best = Infinity, id = null;
@@ -496,10 +496,10 @@ export function buildZones37Layout(ctx) {
     const zoneId = getZoneAt(x, z);
     if (zoneId !== 'A_seonyudo') return false;
     const field = getFieldAt(x, z, zoneId);
-    if (field < 4.55 || field > 5.6) return false;               // 호안 밴드 바깥 사면 발치(지반 0.70~0.85)
+    if (field < 4.55 || field > 5.75) return false;              // 호안 밴드 바깥 사면 발치(지반 0.70~0.90)
     const g = getGroundHeight(x, z);
     if (g < 0.70 || g > 0.95) return false;
-    if (trailClear(x, z).d < 1.25) return false;
+    if (trailClear(x, z).d < 0.75) return false;
     if (streamClear(x, z) < 3.0) return false;
     if (inFoot(x, z, 1.5)) return false;
     if (onPavement(x, z, 0.6)) return false;
@@ -612,7 +612,7 @@ export function buildZones37Layout(ctx) {
   }
   function relocate(gap, o, x, z) {
     // 지정 자리가 회랑·화단에 걸리면 가까운 유효 자리를 찾는다(반경 0.4→3.6 m · 12방위)
-    const maxR = o.search == null ? 3.6 : o.search;
+    const maxR = o.search == null ? 4.4 : o.search;
     for (let r = 0.4; r <= maxR + 1e-9; r += 0.4) {
       for (let a = 0; a < 12; a++) {
         const ang = (a / 12) * Math.PI * 2 + r * 0.7;
@@ -709,7 +709,7 @@ export function buildZones37Layout(ctx) {
     ];
     for (const [px, pz, pr] of patches) {
       let placed = 0;
-      for (let t = 0; t < 150 && placed < 24; t++) {
+      for (let t = 0; t < 190 && placed < 28; t++) {
         const a = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * pr;
         const x = px + Math.cos(a) * rr, z = pz + Math.sin(a) * rr;
         if (addReed('Z1', x, z, rand, { hMin: 1.35, hMax: 2.55, spacing: 0.9, minField: 5.4, trailGap: 0.7 })) placed++;
@@ -723,7 +723,7 @@ export function buildZones37Layout(ctx) {
     {
       let n = 0;
       for (let t = 0; t < 400 && n < 6; t++) {
-        const p = shorePoint(rand, 4.72, 4.95, (ex, ez) => ex < -232);
+        const p = shorePoint(rand, 4.85, 5.25, (ex, ez) => ex < -232);
         if (p && addWillow('Z1', p[0], p[1], n, rand)) n++;
       }
     }
@@ -742,8 +742,8 @@ export function buildZones37Layout(ctx) {
       addLamp('Z1', -293.5, -112.0, {});
       addLamp('Z1', -318.0, -70.0, {});
       addBin('Z1', -297.5, -114.5, {});
-      addDecal('Z1', 'mud', -320.0, -140.0, 0.3, 30, 17, { lift: 0.028 });
-      addDecal('Z1', 'meadow', -300.0, -80.0, 0.1, 24, 14, { lift: 0.022 });
+      addDecal('Z1', 'mud', -320.0, -140.0, 0.3, 21, 11.5, { lift: 0.028 });
+      addDecal('Z1', 'meadow', -300.0, -80.0, 0.1, 17, 9.5, { lift: 0.022 });
     }
   }
 
@@ -795,9 +795,9 @@ export function buildZones37Layout(ctx) {
     }
     for (const c of circles) {
       // 극장·교실 주변 관목 띠 + 들꽃 + 초본
-      scatterModel('shrubs', 'shrubs', gShrubs, 'Z3', ['shrub_d', 'shrub_c', 'fern', 'shrub_a', 'nettle', 'weed', 'shrub_b'], c.name === 'theater' ? 26 : 16, 260, ringMask(c, c.r + 1.6, c.r + 6.5), rand, { minField: 6.0, spacing: 1.4, trailGap: 0.65, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.4], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
-      scatterModel('flowers', 'flowers', gFlowers, 'Z3', ['flower_a', 'flower_d', 'flower_b', 'dandelion', 'flower_c'], c.name === 'theater' ? 30 : 20, 220, ringMask(c, c.r + 1.7, c.r + 6.0), rand, { minField: 6.0, spacing: 0.85, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
-      scatterModel('grass', 'grass', gGrass, 'Z3', ['grass_b', 'grass_a', 'grass_c'], c.name === 'theater' ? 40 : 24, 300, ringMask(c, c.r + 1.5, c.r + 6.5), rand, { minField: 6.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8], grass_c: [1.0, 1.5] } });
+      scatterModel('shrubs', 'shrubs', gShrubs, 'Z3', MIX_SHRUB, c.name === 'theater' ? 18 : 12, 260, ringMask(c, c.r + 1.6, c.r + 6.5), rand, { minField: 6.0, spacing: 1.4, trailGap: 0.65, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.4], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
+      scatterModel('flowers', 'flowers', gFlowers, 'Z3', MIX_FLOWER, c.name === 'theater' ? 20 : 14, 220, ringMask(c, c.r + 1.7, c.r + 6.0), rand, { minField: 6.0, spacing: 0.85, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
+      scatterModel('grass', 'grass', gGrass, 'Z3', MIX_GRASS, c.name === 'theater' ? 27 : 17, 300, ringMask(c, c.r + 1.5, c.r + 6.5), rand, { minField: 6.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8], grass_c: [1.0, 1.5] } });
       // 원형 극장 객석 뒤 사면(동·남쪽) 교목: 바람막이 숲
       if (c.name === 'theater' || c.name === 'class' || c.name === 'play') {
         let n = 0;
@@ -919,15 +919,21 @@ export function buildZones37Layout(ctx) {
     addSign('Z5', ...fCAF.uv(13.6, 9.6), LB.cafeteria.rot, '카페테리아 나루', 'Cafeteria Naru · Riverside Terrace');
     addBin('Z5', ...fCAF.uv(-12.8, 9.4), {});
     addBin('Z5', ...fCAF.uv(12.8, 6.0), {});
-    for (const uv of [[-9.0, -6.3], [0.0, -6.5], [9.0, -6.3]]) { const p = fCAF.uv(uv[0], uv[1]); addLamp('Z5', p[0], p[1], { y: deckTop, trailGap: 0, streamGap: 0, footMargin: 0 }); }
+    for (const uv of [[-9.4, -8.2], [0.0, -8.4], [9.4, -8.2]]) { const p = fCAF.uv(uv[0], uv[1]); addLamp('Z5', p[0], p[1], { y: deckTop, trailGap: 0, streamGap: 0, footMargin: 0 }); }
     // 카페 주변 교목
-    scatterTrees('Z5', 10, 200, (rnd) => { const a = rnd() * 6.283, rr = 17 + rnd() * 15; return [-57 + Math.cos(a) * rr, -91.5 + Math.sin(a) * rr * 0.8]; }, 'random', rand, { minField: 8.0 });
+    scatterTrees('Z5', 10, 260, (rnd) => {
+      const a = rnd() * 6.283, rr = 17 + rnd() * 15;
+      const x = -57 + Math.cos(a) * rr, z = -91.5 + Math.sin(a) * rr * 0.8;
+      const uv = fCAF.inv(x, z);
+      if (uv[1] < -7.5 && Math.abs(uv[0]) < 17 && uv[1] > -30) return null;     // 테라스 강쪽 전면 시야는 열어 둠
+      return [x, z];
+    }, 'random', rand, { minField: 8.0 });
     // ② 북측 강변 수양버들·갈대 밀집
     {
       const northFilter = (ex, ez) => (ez < -25 && ex > -170 && ex < 135 && ez > -190);
       let wn = 0;
       for (let t = 0; t < 600 && wn < 8; t++) {
-        const p = shorePoint(rand, 4.72, 4.95, northFilter);
+        const p = shorePoint(rand, 4.85, 5.25, northFilter);
         if (p && addWillow('Z5', p[0], p[1], 30 + wn, rand)) wn++;
       }
       // 북측 호안 갈대 — 호안 밴드 바깥 사면 발치(field 5.2~11) 를 따라
@@ -1017,7 +1023,7 @@ export function buildZones37Layout(ctx) {
     scatterTrees('Z6', 14, 300, (rnd) => { const a = rnd() * 6.283, rr = 30 + rnd() * 16; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, 'random', rand, { minField: 8.5 });
     // 정원 수조 가장자리 이끼·담쟁이 돌 (수조 상단 벽 위)
     for (let k = 0; k < 20; k++) {
-      const side = k % 4, t = (Math.floor(k / 4) / 4 - 0.5 + 0.125) * 2;  // −0.375..0.375
+      const side = k % 4, t = (Math.floor(k / 4) + 0.5) / 5 - 0.5;   // −0.4..0.4 (5개씩 고르게)
       let u, v;
       if (side === 0) { u = t * (LB.timeGarden.size[0] - 2); v = -LB.timeGarden.size[1] / 2 + 0.62; }
       else if (side === 1) { u = t * (LB.timeGarden.size[0] - 2); v = LB.timeGarden.size[1] / 2 - 0.62; }
@@ -1142,7 +1148,7 @@ export function buildZones37Layout(ctx) {
       addPotted('Z7', ...fSJ.uv(-8.4, sj.stairFootV - 1.2), 'pot_clay', 1.2);
       addPotted('Z7', ...fSJ.uv(8.4, sj.stairFootV - 1.2), 'pot_clay', 1.2);
       // 숲바닥 낙엽·이끼 데칼 + 관목·초본·바위
-      addDecal('Z7', 'leaves', sj.center[0] + 2.0, sj.center[1] - 14.0, 0.4, 20, 15, { lift: 0.03 });
+      addDecal('Z7', 'leaves', sj.center[0] + 3.0, sj.center[1] - 15.5, 0.4, 13, 9.5, { lift: 0.03 });
       const maskSJ = (rnd) => { const a = rnd() * 6.283, rr = 12.5 + rnd() * 21; return [sj.center[0] + Math.cos(a) * rr, sj.center[1] + Math.sin(a) * rr * 0.9]; };
       scatterModel('shrubs', 'shrubs', gShrubs, 'Z7', MIX_SHRUB, 22, 320, maskSJ, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.3], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], moss: [1.0, 1.8], nettle: [0.8, 1.4] } });
       scatterModel('grass', 'grass', gGrass, 'Z7', MIX_GRASS, 30, 300, maskSJ, rand, { minField: 7.5, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.7] } });
@@ -1193,13 +1199,7 @@ export function buildZones37Layout(ctx) {
           gRocks.add(x, z); note('Z8', 'rocks');
         }
       }
-      // 샘 → 정원 벽 사이 미끄럼돌(표류수 물길) 5개
-      for (let k = 0; k < 5; k++) {
-        const t = k / 4;
-        const x = 185.8 + (183.9 - 185.8) * t + (k % 2 ? 0.25 : -0.2), z = 50.3 + (45.6 - 50.3) * t;
-        out.rocks.push({ id: nid('z37rocks_'), model: 'stone', x: z3(x), z: z3(z), y: z3(getGroundHeight(x, z) - 0.02), groundY: z3(getGroundHeight(x, z)), scale: +(0.45 + 0.08 * k).toFixed(3), rotY: z3(k * 0.7), sink: 0.02, zone: 'Z8', kind: 'spill' });
-        note('Z8', 'rocks');
-      }
+      // (v3.7) 샘→정원 벽 사이 미끄럼돌은 riverLoop 산책로 회랑과 겹쳐 제외 — 샘 둘레 큰 바위가 원천을 감싼다
       // 계류 둑 갈대·부들 (bank 0.15~2.4 m)
       let rd = 0;
       for (let t = 0; t < 900 && rd < 126; t++) {
@@ -1246,8 +1246,8 @@ export function buildZones37Layout(ctx) {
         }
       }
       // 계류 둔덕 흙·풀 데칼
-      addDecal('Z8', 'mud', 150.0, 50.0, 0.2, 24, 13, { lift: 0.024 });
-      addDecal('Z8', 'meadow', 133.0, 44.0, -0.3, 19, 11, { lift: 0.022 });
+      addDecal('Z8', 'mud', 151.5, 49.5, 0.2, 17, 8.5, { lift: 0.024 });
+      addDecal('Z8', 'meadow', 133.0, 44.0, -0.3, 14, 7.5, { lift: 0.022 });
       // 계류 벤치 2기 (둑 바깥, 계류를 바라봄) + 안내판
       addBench('Z8', 157.5, 57.5, 2.6, 'eco-stream');
       addBench('Z8', 139.0, 61.5, -0.25, 'eco-stream');
@@ -1429,14 +1429,14 @@ export function buildZones37Layout(ctx) {
       const bh = LB.birdHide;
       const bhFilter = (ex, ez) => Math.hypot(ex - 294.4, ez - 111.6) < 46 && ex > 218;
       const maskBH = (rnd) => {
-        const p = shorePoint(rnd, 5.3, 15.0, bhFilter);
+        const p = shorePoint(rnd, 5.3, 22.0, bhFilter);
         if (p) return p;
         const a = rnd() * 6.283, rr = 6.5 + rnd() * 16;
         return [bh.center[0] + Math.cos(a) * rr * 0.85, bh.center[1] + Math.sin(a) * rr];
       };
       let rn = 0;
-      for (let t = 0; t < 1100 && rn < 112; t++) {
-        const p = shorePoint(rand, 5.3, 15.5, bhFilter);
+      for (let t = 0; t < 1400 && rn < 112; t++) {
+        const p = shorePoint(rand, 5.3, 24.0, bhFilter);
         if (p && addReed('Z9', p[0], p[1], rand, { minField: 5.3, trailGap: 0.65, hMin: 1.15, hMax: 2.3, spacing: 0.92 })) rn++;
       }
       scatterModel('grass', 'grass', gGrass, 'Z9', MIX_GRASS, 44, 480, maskBH, rand, { minField: 5.6, trailGap: 0.55, spacing: 0.8, scales: { grass_a: [1.0, 1.8], grass_b: [1.1, 2.0], grass_c: [1.1, 2.0] } });

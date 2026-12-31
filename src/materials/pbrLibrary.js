@@ -141,11 +141,11 @@ export function createStage3Materials(textures, envTexture) {
     poolWaterLarge: poolWater({ repeat: 5, color: '#3f717a' }),
     poolWaterShallow: poolWater({ repeat: 3, color: '#568a80', opacity: 0.82 }),
     // ── v3.7 추가 CC0 PBR 재질 (새 텍스처 5세트 활용) ──
-    pebble: pbr(textures, 'pebble', { color: '#f0ebe0', normalScale: 1.0 }),
+    pebble: pbr(textures, 'pebble', { color: '#ded7c8', normalScale: 1.0 }),
     pebbleDark: pbr(textures, 'pebble', { color: '#a89c8a', normalScale: 1.1 }),
-    mud: pbr(textures, 'mud', { color: '#d8ccb4', normalScale: 1.0 }),
-    leaves: pbr(textures, 'leaves', { color: '#e6dcc4', normalScale: 1.0 }),
-    meadow: pbr(textures, 'meadow', { color: '#dfeecb', normalScale: 0.9 }),
+    mud: pbr(textures, 'mud', { color: '#b7ac97', normalScale: 1.0 }),
+    leaves: pbr(textures, 'leaves', { color: '#cfc3a6', normalScale: 1.0 }),
+    meadow: pbr(textures, 'meadow', { color: '#cfe2b2', normalScale: 0.9 }),
     rockmoss: pbr(textures, 'rockmoss', { color: '#e8eadc', normalScale: 1.1 }),
     // 계류·연못 물 (얕은 물결 노멀맵)
     streamWater: poolWater({ repeat: 2, color: '#4b8078', opacity: 0.88 }),
