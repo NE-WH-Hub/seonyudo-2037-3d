@@ -174,18 +174,27 @@ function grsBuild() {
     if (i > 0) gMaxActual = Math.max(gMaxActual, Math.abs((yAt(d) - yAt(D[i - 1])) / Math.max(1e-9, d - D[i - 1])));
   }
 
+  // ── 차도 리본(아스팔트 다각형) 경계 — 왼쪽 가장자리 0→N−1 + 끝 단면 + 오른쪽 가장자리 N−1→0 + 입구 단면 ──
   const PX = new Float64Array(N), PZ = new Float64Array(N), PD = new Float64Array(N), PHW = new Float64Array(N), PY = new Float64Array(N);
-  let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+  const LGX = new Float64Array(N), LGZ = new Float64Array(N), RGX = new Float64Array(N), RGZ = new Float64Array(N);
+  const BX = [], BZ = [];
   for (let i = 0; i < N; i++) {
     PX[i] = pts[i].x; PZ[i] = pts[i].z; PD[i] = pts[i].d; PHW[i] = pts[i].hw; PY[i] = pts[i].y;
-    if (pts[i].x < bx0) bx0 = pts[i].x; if (pts[i].x > bx1) bx1 = pts[i].x;
-    if (pts[i].z < bz0) bz0 = pts[i].z; if (pts[i].z > bz1) bz1 = pts[i].z;
+    LGX[i] = pts[i].left[0]; LGZ[i] = pts[i].left[1]; RGX[i] = pts[i].right[0]; RGZ[i] = pts[i].right[1];
+    BX.push(LGX[i]); BZ.push(LGZ[i]);
+  }
+  for (let i = N - 1; i >= 0; i--) { BX.push(RGX[i]); BZ.push(RGZ[i]); }
+  const BN = BX.length;
+  let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+  for (let i = 0; i < BN; i++) {
+    if (BX[i] < bx0) bx0 = BX[i]; if (BX[i] > bx1) bx1 = BX[i];
+    if (BZ[i] < bz0) bz0 = BZ[i]; if (BZ[i] > bz1) bz1 = BZ[i];
   }
   const maxY = Math.max(...PY);
-  const bankMargin = (Math.max(0, maxY - BK.capY) + (maxY - parkTop) + 1.5) / Math.max(0.05, BK.slope) + halfW + curb + BK.shoulderW + BK.roundW + 2.0;
+  const bankMargin = (Math.min(maxY - BK.under, BK.capY + 0.2) - (parkTop - 0.5)) / Math.max(0.05, BK.slope) + curb + BK.shoulderW + BK.roundW + 2.5;
   bx0 -= bankMargin; bx1 += bankMargin; bz0 -= bankMargin; bz1 += bankMargin;
 
-  // 점 → 중심선 최근접(호장 d · 횡거리 r)
+  // 점 → 중심선 최근접(호장 d · 횡거리 r) — 보고·진단용
   function nearest(x, z) {
     let bestD2 = Infinity, bd = 0, br = 0;
     for (let i = 0; i < N - 1; i++) {
@@ -193,8 +202,7 @@ function grsBuild() {
       const l2 = ex * ex + ez * ez;
       let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const qx = ax + ex * t, qz = az + ez * t;
-      const dx = x - qx, dz = z - qz;
+      const dx = x - (ax + ex * t), dz = z - (az + ez * t);
       const d2 = dx * dx + dz * dz;
       if (d2 < bestD2) {
         bestD2 = d2;
@@ -206,98 +214,109 @@ function grsBuild() {
     return { d: bd, r: br };
   }
 
-  // 지반 융합 목표 높이(절대 y) — 단일 벤치면.
-  //  · 차도 아래(연석 안쪽)는 상면 − underUnder(0.16) 로 깊게: 곡선 안쪽에서 최근접 호장이 조금 뒤로 밀려도 지형이 아스팔트를 뚫지 않는다
-  //  · 연석 바깥 어깨(폭 shoulderW)까지는 상면 − under(0.04) 로 평평 — 잔디가 연석 옆면 아래에 맞물린다
-  //  · 그 바깥은 roundW 완화 + slope(36%) 잔디 성토 법면으로 자연 지형까지 하강
-  //  · 성토 정상(21.55) 위로는 올리지 않는다 (G8 정상 불변)
-  // 반환: 기준면 높이 1개(성토· 절토 양쪽에서 이 높이를 클램프 기준으로 쓴다 — heightQuery 참조)
-  function bankTarget(x, z) {
-    if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return null;
-    const q = nearest(x, z);
-    const d = grsClamp(q.d, 0, L);
-    const ar = Math.abs(q.r);
-    // d 위치의 hw·y 보간
-    let i = 0;
-    while (i < N - 2 && PD[i + 1] < d) i++;
-    const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
-    const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
-    const y = PY[i] + (PY[i + 1] - PY[i]) * f;
-    const rIn = hw + curb;
-    const r0 = rIn + BK.shoulderW;
-    let t;
-    if (ar <= rIn - 0.06) t = y - BK.underUnder;
-    else if (ar <= rIn + 0.10) {
-      const k = (ar - (rIn - 0.06)) / 0.16;                 // 연석 바깥면 아래에서 어깨로 올라오는 짧은 턱
-      t = y - BK.underUnder + (BK.underUnder - BK.under) * k;
-    } else if (ar <= r0 + 0.10) t = y - BK.under;
-    else {
-      const s = ar - (r0 + 0.10);
-      const u = Math.min(1, s / BK.roundW);
-      const drop = s <= BK.roundW
-        ? BK.slope * BK.roundW * (u * u * u - (u * u * u * u) / 2)
-        : BK.slope * (BK.roundW / 2 + (s - BK.roundW));
-      t = y - BK.under - drop;
+  function inRoad(x, z) {
+    let c = false;
+    for (let i = 0, j = BN - 1; i < BN; j = i++) {
+      const zi = BZ[i], zj = BZ[j];
+      if (((zi > z) !== (zj > z)) && (x < (BX[j] - BX[i]) * (z - zi) / (zj - zi) + BX[i])) c = !c;
     }
-    if (t > BK.capY) t = BK.capY;
-    if (t <= parkTop - 0.5) return null;      // 충분히 낮으면 자연 지형이 이긴다
-    return t;
+    return c;
   }
-
-  // v3.7.2 절토·성토 공용 지반 프로파일 — 점의 [성토 기준면 down, 절토 기준면 up] 과 어깨 끝 반경 정보를 돌려준다.
-  //  heightQuery 는 terrain = clamp(자연 지형, down, up) 로 쓴다:
-  //   · natural ≤ down  → 성토 법면(잔디)
-  //   · natural ≥ up    → 절토 법면(오르막 쪽 깎인 잔디 비탈, cutSlope 55%) — 종전에는 자연 성토면이 차도를 뚫고 나왔다
-  //   · 그 사이          → 자연 지형 그대로
-  function bankProfile(x, z) {
+  function boundaryDist(x, z) {
+    let best = Infinity;
+    for (let i = 0; i < BN; i++) {
+      const j = (i + 1) % BN;
+      const ax = BX[i], az = BZ[i], ex = BX[j] - ax, ez = BZ[j] - az;
+      const l2 = ex * ex + ez * ez;
+      let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = x - (ax + ex * t), dz = z - (az + ez * t);
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) best = d2;
+    }
+    return Math.sqrt(best);
+  }
+  // 가장 가까운 횡단면(왼쪽 가장자리 → 오른쪽 가장자리 선분) — 플레어로 기울어진 단면까지 그대로 따라간다
+  function nearestCross(x, z) {
+    let best = Infinity, bi = 0, bt = 0;
+    for (let i = 0; i < N; i++) {
+      const ax = LGX[i], az = LGZ[i], ex = RGX[i] - ax, ez = RGZ[i] - az;
+      const l2 = ex * ex + ez * ez;
+      let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = x - (ax + ex * t), dz = z - (az + ez * t);
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; bi = i; bt = t; }
+    }
+    return { i: bi, t: bt, dist: Math.sqrt(best) };
+  }
+  // 리본 정보: 부호 있는 바깥거리 e(안쪽 음수) · 최근접 단면 i · 보수적 노면 높이 y(이웃 단면 최솟값)
+  function ribbon(x, z) {
     if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return null;
-    const q = nearest(x, z);
-    const d = grsClamp(q.d, 0, L);
-    const ar = Math.abs(q.r);
-    let i = 0;
-    while (i < N - 2 && PD[i + 1] < d) i++;
-    const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
-    const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
-    const y = PY[i] + (PY[i + 1] - PY[i]) * f;
-    const rIn = hw + curb;
-    const r0 = rIn + BK.shoulderW;
+    const inside = inRoad(x, z);
+    const dist = boundaryDist(x, z);
+    const nc = nearestCross(x, z);
+    const i0 = Math.max(0, nc.i - 1), i1 = Math.min(N - 1, nc.i + 1);
+    let yMin = PY[nc.i];
+    if (PY[i0] < yMin) yMin = PY[i0];
+    if (PY[i1] < yMin) yMin = PY[i1];
+    // 최근접 단면 높이와 이웃 최솟값의 중간 — 실제 리본 높이보다 최대 0.04 m 낮게(보수적) 잡아 노면 뚫림을 막는다
+    const y = 0.5 * (PY[nc.i] + yMin);
+    return { e: inside ? -dist : dist, i: nc.i, t: nc.t, y };
+  }
+  const slopeDrop = (s) => {
+    if (s <= 0) return 0;
+    const u = Math.min(1, s / BK.roundW);
+    return s <= BK.roundW
+      ? BK.slope * BK.roundW * (u * u * u - (u * u * u * u) / 2)
+      : BK.slope * (BK.roundW / 2 + (s - BK.roundW));
+  };
+
+  // v3.7.2 절토·성토 공용 지반 프로파일 — 차도 리본 경계에서의 바깥거리 e 로 정의한다:
+  //   e ≤ 0        아스팔트 아래           → 노면 − underUnder(0.16)  (지형이 노면을 뚫지 않도록 깊게)
+  //   0 < e ≤ curb 연석 아래               → 노면 − underUnder → −under 로 상승 (연석 메시에 가려진다)
+  //   e ≤ curb+shoulderW 어깨              → 노면 − under(0.04) 평평 — 잔디가 연석 옆면 아래에 맞물린다
+  //   그 바깥                              → roundW 완화 + slope(36%) 성토 잔디 법면(하강) / cutSlope(55%) 절토 잔디 비탈(상승)
+  //   성토 정상(21.55) 위로는 올리지 않는다 (G8 정상 불변)
+  //  heightQuery 는 terrain = clamp(자연 지형, down, up) 로 쓴다.
+  function bankProfile(x, z) {
+    const rb = ribbon(x, z);
+    if (!rb) return null;
+    const e = rb.e, y = rb.y;
+    const e0 = curb + BK.shoulderW;
     let base;
-    if (ar <= rIn - 0.06) base = y - BK.underUnder;
-    else if (ar <= rIn + 0.10) {
-      const k = (ar - (rIn - 0.06)) / 0.16;
-      base = y - BK.underUnder + (BK.underUnder - BK.under) * k;
-    } else base = y - BK.under;
+    if (e <= 0) base = y - BK.underUnder;
+    else if (e <= curb) base = y - BK.underUnder + (BK.underUnder - BK.under) * (e / curb);
+    else base = y - BK.under;
     let down, up;
-    if (ar <= r0 + 0.10) { down = base; up = base; }
+    if (e <= e0) { down = base; up = base; }
     else {
-      const s = ar - (r0 + 0.10);
-      const u = Math.min(1, s / BK.roundW);
-      const drop = s <= BK.roundW
-        ? BK.slope * BK.roundW * (u * u * u - (u * u * u * u) / 2)
-        : BK.slope * (BK.roundW / 2 + (s - BK.roundW));
-      down = base - drop;
+      const s = e - e0;
+      down = base - slopeDrop(s);
       up = base + BK.cutSlope * s;
     }
     if (down > BK.capY) down = BK.capY;
     if (up > BK.capY) up = BK.capY;
     if (up <= parkTop - 0.5) return null;
-    return { down, up, d, r: q.r, base, hw, y };
+    return { down, up, e, y, i: rb.i, base };
+  }
+  function bankTarget(x, z) {
+    const bp = bankProfile(x, z);
+    return bp ? bp.down : null;
   }
 
   // v3.7.2 지형 메시 세분화용 — 차도·잔디 법면 영향권이면 짧은 최대 모서리(1.8 m)를 돌려준다.
   //  (거친 삼각형 하나가 차도 위를 가로지르면 그 평면이 아스팔트를 뚫고 올라온다 — terrainCore detailEdgeFn)
   function detailEdge(x, z) {
     if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return Infinity;
-    const q = nearest(x, z);
-    const d = grsClamp(q.d, 0, L);
-    let i = 0;
-    while (i < N - 2 && PD[i + 1] < d) i++;
-    const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
-    const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
-    const y = PY[i] + (PY[i + 1] - PY[i]) * f;
+    const nc = nearestCross(x, z);
+    const i0 = Math.max(0, nc.i - 1), i1 = Math.min(N - 1, nc.i + 1);
+    let y = PY[nc.i];
+    if (PY[i0] < y) y = PY[i0];
+    if (PY[i1] < y) y = PY[i1];
     const fillH = Math.max(0, Math.min(y - BK.under, BK.capY + 0.2) - (parkTop - 0.2));
-    const rLim = hw + curb + BK.shoulderW + 0.10 + BK.roundW + 0.8 + Math.min(8.5, fillH / BK.slope) + 0.6;
-    return Math.abs(q.r) <= rLim ? 1.8 : Infinity;
+    const eLim = curb + BK.shoulderW + BK.roundW + 0.8 + Math.min(8.5, fillH / BK.slope) + 0.6;
+    return nc.dist <= eLim ? 1.8 : Infinity;
   }
 
   return {

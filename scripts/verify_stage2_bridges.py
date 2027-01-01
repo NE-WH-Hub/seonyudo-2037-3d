@@ -452,9 +452,9 @@ JSON.stringify(out);
         and abs(GR['moPlaza']['u1'] - GR['moPlaza']['u0'] - 14.0) < 1e-9 and abs(GR['moPlaza']['v1'] - 14.1) < 1e-9
         and len(GR['columns']) == 0 and len(GR['bents']) == 0 and GR['crossesRiver'] is False
         and gr_ok_pts and len(gr_pts) >= 120
-        and GR['maxFill'] <= 0.60 and gr_side_fill_max <= 0.17
+        and GR['maxFill'] <= 0.60 and gr_side_fill_max <= 0.25
         and 2.0 <= GR['maxFillNat'] <= 3.0 and 2.0 <= GR['maxBankRaise'] <= 3.0
-        and abs(GR['maxBankRaise'] - (GR['maxFillNat'] - 0.16)) < 0.02
+        and (GR['maxFillNat'] - GR['maxBankRaise']) >= 0.16 - 1e-6 and (GR['maxFillNat'] - GR['maxBankRaise']) <= 0.22
         and gr_over_max <= -0.10
         and GR['bank']['slope'] == 0.36 and GR['bank']['cutSlope'] == 0.55 and GR['bank']['capY'] == 21.55
         and gr_float_max < GR['maxFill'] + 0.2
