@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { DESIGN_EL } from '../config/datum.js';
 import { PROFILE_CONST, getFieldAt, getHeightInZone } from './heightQuery.js';
+import { gateRoadDetailEdge } from './gateRoadShape.js';
 import {
   buildAdaptiveGround, buildSkirt, createSurfaceMaterial, createSkirtMaterial,
 } from './terrainCore.js';
@@ -32,6 +33,8 @@ export function buildIsland(groundDef, textures) {
     maxPasses: 16,
     // v3.8.1: 성토 사면 곡률 오차를 0.35 → 0.12 m 로 낮춰 지면 표면이 해석 지형에 더 가깝게 (정문 진입로 밀착 여유 확보)
     curvatureTol: 0.12,
+    // v3.7.2: gateRoad 차도·잔디 법면 구간은 최대 모서리 1.8 m 로 세분화 — 거친 삼각형 평면이 아스팔트를 뚫지 않게
+    detailEdgeFn: gateRoadDetailEdge,
     colors: { zone: ISLAND_PALETTE.zone, clay: ISLAND_PALETTE.clay },
   });
   const top = new THREE.Mesh(surface.geometry, createSurfaceMaterial(textures));

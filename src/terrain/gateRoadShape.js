@@ -284,13 +284,29 @@ function grsBuild() {
     return { down, up, d, r: q.r, base, hw, y };
   }
 
+  // v3.7.2 지형 메시 세분화용 — 차도·잔디 법면 영향권이면 짧은 최대 모서리(1.8 m)를 돌려준다.
+  //  (거친 삼각형 하나가 차도 위를 가로지르면 그 평면이 아스팔트를 뚫고 올라온다 — terrainCore detailEdgeFn)
+  function detailEdge(x, z) {
+    if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return Infinity;
+    const q = nearest(x, z);
+    const d = grsClamp(q.d, 0, L);
+    let i = 0;
+    while (i < N - 2 && PD[i + 1] < d) i++;
+    const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
+    const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
+    const y = PY[i] + (PY[i + 1] - PY[i]) * f;
+    const fillH = Math.max(0, Math.min(y - BK.under, BK.capY + 0.2) - (parkTop - 0.2));
+    const rLim = hw + curb + BK.shoulderW + 0.10 + BK.roundW + 0.8 + Math.min(8.5, fillH / BK.slope) + 0.6;
+    return Math.abs(q.r) <= rLim ? 1.8 : Infinity;
+  }
+
   return {
     mouth, openA, openB, roadEnd, ctrl, pts, len: L, N,
     halfW, mouthHalf, hws: hwAt, curb,
     y0, yEnd, yLand, parkTop, crestY, gMax, gFlat, Dflat, aEase, cEase, bSag,
     gMaxActual, yAt, gradeAt, flareLen, corrL, corrR, flareW,
     bank: { shoulderW: BK.shoulderW, slope: BK.slope, roundW: BK.roundW, under: BK.under, underUnder: BK.underUnder, cutSlope: BK.cutSlope, capY: BK.capY },
-    bankTarget, bankProfile, nearest,
+    bankTarget, bankProfile, nearest, detailEdge,
   };
 }
 
@@ -307,4 +323,9 @@ export function gateRoadBankTarget(x, z) {
 // heightQuery 용 — 절토·성토 공용 프로파일 { down, up } 또는 null
 export function gateRoadBankProfile(x, z) {
   return getGateRoadShape().bankProfile(x, z);
+}
+
+// island 지형 메시 세분화용 — 영향권이면 최대 모서리 길이(1.8 m), 밖이면 Infinity
+export function gateRoadDetailEdge(x, z) {
+  return getGateRoadShape().detailEdge(x, z);
 }

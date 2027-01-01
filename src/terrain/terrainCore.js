@@ -105,6 +105,7 @@ export function buildAdaptiveGround(def, opts) {
     maxPasses = 12,
     curvatureTol = 0.35,
     edgeLenOverride = {},
+    detailEdgeFn = null,           // (x,z) → 국소 최대 모서리 길이(Infinity = 제한 없음). v3.7.2 gateRoad 법면 세분화
     onPass = null,
   } = opts;
   const spec = getProfileSpec(def.profile);
@@ -207,6 +208,7 @@ export function buildAdaptiveGround(def, opts) {
     // 2) 상세 구역(사면·제방)의 최대 모서리 길이 제한 — 중점 기준
     const lim = (ia in edgeLenOverride) ? edgeLenOverride[ia] : maxEdge;
     if (inDetailZone(def.profile, fm) && len > lim) return 0.5;
+    if (detailEdgeFn) { const dl = detailEdgeFn(mx, mz); if (len > dl) return 0.5; }
 
     // 3) 곡률(높이 비선형성) 검사 — 큰 삼각형이 사면을 가로지르는 경우 분할
     const hm = heightAt(mx, mz, fm);
