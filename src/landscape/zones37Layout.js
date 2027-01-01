@@ -156,6 +156,8 @@ export function buildZones37Layout(ctx) {
     { name: 'timeGarden', f: fTG, hu: 20.5, hv: 20.7 },
     { name: 'waterPurification', f: fWP, hu: 13.0, hv: 21.75 },
     { name: 'greenhouse0', f: fGH, hu: 6.8, hv: 13.4 },
+    // v3.7.1: 확장 온실 남서 포털 앞마당(파르테르·진입축) — 식생 산포에서 비워 둔다 (로컬 u −10.5…11.5 · v −20…−13)
+    { name: 'greenhouseForecourt', f: fGH, hu: 11.0, hv: 3.5, vOff: -16.5 },
     { name: 'cafeteria', f: fCAF, hu: 12.0, hv: 7.5 },
     { name: 'cafeTerrace', f: fCAF, hu: 11.5, hv: 3.5, vOff: -11.0 },
     { name: 'restroom', f: fRM, hu: 4.5, hv: 3.0 },
