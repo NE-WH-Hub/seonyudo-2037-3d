@@ -241,7 +241,15 @@ function buildGreenhouse(L, gi, M) {
         addBox(g, qd, 0.07, 0.07, lLen, cA + sgn * (LT.halfW + 0.04), topY + 0.02, lMid, { tile: 1.6, name: 'gh-lantern-rail' });
       }
       addBox(g, qd, 0.12, 0.07, lLen + 0.2, cA, topY + 0.10, lMid, { tile: 1.6, name: 'gh-lantern-ridge' });
-      for (const sv of [-1, 1]) addBox(g, qd, LT.halfW * 2 + 0.2, LT.rise + 0.1, 0.06, cA, ridgeY + LT.rise / 2, sv < 0 ? lv0 : lv1, { tile: 1.6, name: 'gh-lantern-end' });
+      // 천창 양끝 — 통유리 + 슬림 다크 스틸 틀 (종전 통판은 검은 상자처럼 보여서 유리로 교체)
+      for (const sv of [-1, 1]) {
+        const ev = sv < 0 ? lv0 : lv1;
+        const eg = addBox(g, glass, LT.halfW * 2, LT.rise, 0.04, cA, ridgeY + LT.rise / 2, ev, { name: 'gh-lantern-end-glass' });
+        eg.renderOrder = 2;
+        addBox(g, qd, LT.halfW * 2 + 0.06, 0.06, 0.08, cA, ridgeY + 0.03, ev, { tile: 1.6, name: 'gh-lantern-end-sill' });
+        addBox(g, qd, LT.halfW * 2 + 0.06, 0.06, 0.08, cA, topY - 0.02, ev, { tile: 1.6, name: 'gh-lantern-end-head' });
+        for (const sgn of [-1, 1]) addBox(g, qd, 0.05, LT.rise, 0.07, cA + sgn * LT.halfW, ridgeY + LT.rise / 2, ev, { tile: 1.6, name: 'gh-lantern-end-post' });
+      }
     }
   }
 

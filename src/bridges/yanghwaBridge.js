@@ -823,7 +823,7 @@ export function buildYanghwaBridge(matLib) {
         const h = Math.max(0.32, ld.y - (gmin - 0.45));
         lbatch.add(cx, ld.y - h / 2, cz, ld.d1 - ld.d0 + 0.02, h, hw * 2, yaw);
       }
-      const lm = lbatch.build('gate-walk-mid-landings', M.granite);
+      const lm = lbatch.build('gate-walk-mid-landings', M.graniteDark);
       if (lm) gateWalkGrp.add(lm);
     }
     // 2) 평탄면 보행로 — 보도블록(화강암) 리본 · 폭 5.0 m · landY 13.86 · 0.35 두께
