@@ -7,7 +7,7 @@
 
 import { yFromEL, elFromY, WATER_Y, DESIGN_EL } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
-import { gateRoadBankTarget } from './gateRoadShape.js';
+import { gateRoadBankProfile } from './gateRoadShape.js';
 
 export const ZONE_RIVER = 'river';
 
@@ -103,8 +103,11 @@ function islandFillExtra(x, z, baseH, withBank = true) {
     if (info.frac > 0) extra = (EMB_CREST_Y - yT) * info.frac * Math.min(1, shore);
   }
   if (withBank) {
-    const bt = gateRoadBankTarget(x, z);
-    if (bt != null && bt > baseH + extra) extra = bt - baseH;
+    const bp = gateRoadBankProfile(x, z);
+    if (bp != null) {
+      const nat = baseH + extra;
+      extra = Math.min(Math.max(nat, bp.down), bp.up) - baseH;   // 성토(≤ down) · 절토(≥ up) · 그 사이는 자연 지형
+    }
   }
   return extra;
 }
@@ -416,7 +419,8 @@ export function getGateRoadBankInfo(x, z) {
   if (getZoneAt(x, z) !== 'A_seonyudo') return null;
   const nat = getNaturalGroundHeight(x, z);
   const fused = getGroundHeight(x, z);
-  return { naturalY: nat, fusedY: fused, targetY: gateRoadBankTarget(x, z), raise: fused - nat };
+  const bp = gateRoadBankProfile(x, z);
+  return { naturalY: nat, fusedY: fused, targetY: bp ? bp.down : null, cutCapY: bp ? bp.up : null, raise: fused - nat };
 }
 
 export function getElevation(x, z) {

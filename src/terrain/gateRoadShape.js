@@ -156,7 +156,7 @@ function grsBuild() {
   const flareW = (d) => { const t = grsClamp(1 - d / flareLen, 0, 1); return t * t; };
 
   // ── 지반 융합 벤치(잔디 성토 법면) ────────────────────────────────────────
-  const BK = Object.assign({ shoulderW: 0.45, slope: 0.36, roundW: 1.0, under: 0.04, capY: crestY }, GR.bank || {});
+  const BK = Object.assign({ shoulderW: 0.45, slope: 0.36, roundW: 1.0, under: 0.04, underUnder: 0.16, cutSlope: 0.55, capY: crestY }, GR.bank || {});
 
   const pts = [];
   let gMaxActual = 0;
@@ -206,10 +206,12 @@ function grsBuild() {
     return { d: bd, r: br };
   }
 
-  // 지반 융합 목표 높이(절대 y). 영향권 밖이면 null.
-  //  · 차도 어깨 폭(r0 = hw + 연석 + shoulderW)까지는 차도 상면 − under 로 평평
-  //  · 그 바깥은 roundW 완화 + slope(36%) 잔디 법면으로 자연 지형까지 하강
+  // 지반 융합 목표 높이(절대 y) — 단일 벤치면.
+  //  · 차도 아래(연석 안쪽)는 상면 − underUnder(0.16) 로 깊게: 곡선 안쪽에서 최근접 호장이 조금 뒤로 밀려도 지형이 아스팔트를 뚫지 않는다
+  //  · 연석 바깥 어깨(폭 shoulderW)까지는 상면 − under(0.04) 로 평평 — 잔디가 연석 옆면 아래에 맞물린다
+  //  · 그 바깥은 roundW 완화 + slope(36%) 잔디 성토 법면으로 자연 지형까지 하강
   //  · 성토 정상(21.55) 위로는 올리지 않는다 (G8 정상 불변)
+  // 반환: 기준면 높이 1개(성토· 절토 양쪽에서 이 높이를 클램프 기준으로 쓴다 — heightQuery 참조)
   function bankTarget(x, z) {
     if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return null;
     const q = nearest(x, z);
@@ -221,11 +223,16 @@ function grsBuild() {
     const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
     const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
     const y = PY[i] + (PY[i + 1] - PY[i]) * f;
-    const r0 = hw + curb + BK.shoulderW;
+    const rIn = hw + curb;
+    const r0 = rIn + BK.shoulderW;
     let t;
-    if (ar <= r0) t = y - BK.under;
+    if (ar <= rIn - 0.06) t = y - BK.underUnder;
+    else if (ar <= rIn + 0.10) {
+      const k = (ar - (rIn - 0.06)) / 0.16;                 // 연석 바깥면 아래에서 어깨로 올라오는 짧은 턱
+      t = y - BK.underUnder + (BK.underUnder - BK.under) * k;
+    } else if (ar <= r0 + 0.10) t = y - BK.under;
     else {
-      const s = ar - r0;
+      const s = ar - (r0 + 0.10);
       const u = Math.min(1, s / BK.roundW);
       const drop = s <= BK.roundW
         ? BK.slope * BK.roundW * (u * u * u - (u * u * u * u) / 2)
@@ -237,13 +244,53 @@ function grsBuild() {
     return t;
   }
 
+  // v3.7.2 절토·성토 공용 지반 프로파일 — 점의 [성토 기준면 down, 절토 기준면 up] 과 어깨 끝 반경 정보를 돌려준다.
+  //  heightQuery 는 terrain = clamp(자연 지형, down, up) 로 쓴다:
+  //   · natural ≤ down  → 성토 법면(잔디)
+  //   · natural ≥ up    → 절토 법면(오르막 쪽 깎인 잔디 비탈, cutSlope 55%) — 종전에는 자연 성토면이 차도를 뚫고 나왔다
+  //   · 그 사이          → 자연 지형 그대로
+  function bankProfile(x, z) {
+    if (x < bx0 || x > bx1 || z < bz0 || z > bz1) return null;
+    const q = nearest(x, z);
+    const d = grsClamp(q.d, 0, L);
+    const ar = Math.abs(q.r);
+    let i = 0;
+    while (i < N - 2 && PD[i + 1] < d) i++;
+    const f = grsClamp((d - PD[i]) / Math.max(1e-9, PD[i + 1] - PD[i]), 0, 1);
+    const hw = PHW[i] + (PHW[i + 1] - PHW[i]) * f;
+    const y = PY[i] + (PY[i + 1] - PY[i]) * f;
+    const rIn = hw + curb;
+    const r0 = rIn + BK.shoulderW;
+    let base;
+    if (ar <= rIn - 0.06) base = y - BK.underUnder;
+    else if (ar <= rIn + 0.10) {
+      const k = (ar - (rIn - 0.06)) / 0.16;
+      base = y - BK.underUnder + (BK.underUnder - BK.under) * k;
+    } else base = y - BK.under;
+    let down, up;
+    if (ar <= r0 + 0.10) { down = base; up = base; }
+    else {
+      const s = ar - (r0 + 0.10);
+      const u = Math.min(1, s / BK.roundW);
+      const drop = s <= BK.roundW
+        ? BK.slope * BK.roundW * (u * u * u - (u * u * u * u) / 2)
+        : BK.slope * (BK.roundW / 2 + (s - BK.roundW));
+      down = base - drop;
+      up = base + BK.cutSlope * s;
+    }
+    if (down > BK.capY) down = BK.capY;
+    if (up > BK.capY) up = BK.capY;
+    if (up <= parkTop - 0.5) return null;
+    return { down, up, d, r: q.r, base, hw, y };
+  }
+
   return {
     mouth, openA, openB, roadEnd, ctrl, pts, len: L, N,
     halfW, mouthHalf, hws: hwAt, curb,
     y0, yEnd, yLand, parkTop, crestY, gMax, gFlat, Dflat, aEase, cEase, bSag,
     gMaxActual, yAt, gradeAt, flareLen, corrL, corrR, flareW,
-    bank: { shoulderW: BK.shoulderW, slope: BK.slope, roundW: BK.roundW, under: BK.under, capY: BK.capY },
-    bankTarget, nearest,
+    bank: { shoulderW: BK.shoulderW, slope: BK.slope, roundW: BK.roundW, under: BK.under, underUnder: BK.underUnder, cutSlope: BK.cutSlope, capY: BK.capY },
+    bankTarget, bankProfile, nearest,
   };
 }
 
@@ -255,4 +302,9 @@ export function getGateRoadShape() {
 // heightQuery 용 — 지반 융합 목표 높이(절대 y) 또는 null
 export function gateRoadBankTarget(x, z) {
   return getGateRoadShape().bankTarget(x, z);
+}
+
+// heightQuery 용 — 절토·성토 공용 프로파일 { down, up } 또는 null
+export function gateRoadBankProfile(x, z) {
+  return getGateRoadShape().bankProfile(x, z);
 }

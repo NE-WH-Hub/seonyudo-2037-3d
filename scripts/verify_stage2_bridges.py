@@ -147,6 +147,8 @@ const out = {{
     gateWalkStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateWalk.startS, ANCHORS.yanghwaBridge.gateWalk.startLat),
     // v3.9: gateRoad·gateWalk 는 자체 pts(left·right·hw·y·gC) 보유 — floatProbe: 가장자리 지반 대비 부양(≤0 이면 매립·밀착)
     gateRoadFloatProbe: yb.gateRoad.pts.map(p => Math.round((p.y - 0.30 - Math.max(p.gL, p.gR)) * 1000) / 1000),
+    // v3.7.2: 차도 노면 아래 지형 침범 검사(음수 = 지형이 노면 아래)
+    gateRoadTerrainOverProbe: yb.gateRoad.pts.map(p => Math.round((p.gC - p.y) * 1000) / 1000),
     gateWalkLandProbe: yb.gateWalk.pts.filter(p => p.d >= yb.gateWalk.stairEndD).map(p => Math.round((yb.gateWalk.landY - p.g) * 1000) / 1000),
     pocketEdgeSamples: yb.pockets.map(pk => [pk.s0, pk.s1, (pk.s1 + pk.s2) / 2, pk.s2, pk.s3].map(s => ({{ s: s, edge: pk.edge(s) }}))),
     eastSouthZone: yb.east.southZone, eastNorthZone: yb.east.northZone,
@@ -382,6 +384,7 @@ JSON.stringify(out);
     gr_ok_pts = all(math.isfinite(p['y']) and math.isfinite(p['gC']) and math.isfinite(p['x']) and math.isfinite(p['z']) and math.isfinite(p['fill']) for p in gr_pts)
     gr_float_probe = YB['gateRoadFloatProbe']          # pts: y − 0.30(슬래브) − max(gL,gR)
     gr_float_max = max(gr_float_probe)
+    gr_over_max = max(YB['gateRoadTerrainOverProbe'])        # 지형 − 노면 최대(음수 = 지형이 항상 노면 아래)
     gw_land_probe = YB['gateWalkLandProbe']            # 평탄면 보행로: landY − 지반
     gw_pts_all = GW['pts']
     gw_land_ok = all(-1e-6 <= v <= 0.16 + 1e-6 for v in gw_land_probe) and max(gw_land_probe) > 0.15 and len(gw_land_probe) > 50
@@ -449,17 +452,18 @@ JSON.stringify(out);
         and abs(GR['moPlaza']['u1'] - GR['moPlaza']['u0'] - 14.0) < 1e-9 and abs(GR['moPlaza']['v1'] - 14.1) < 1e-9
         and len(GR['columns']) == 0 and len(GR['bents']) == 0 and GR['crossesRiver'] is False
         and gr_ok_pts and len(gr_pts) >= 120
-        and GR['maxFill'] <= 0.60 and gr_side_fill_max <= 0.06
+        and GR['maxFill'] <= 0.60 and gr_side_fill_max <= 0.17
         and 2.0 <= GR['maxFillNat'] <= 3.0 and 2.0 <= GR['maxBankRaise'] <= 3.0
-        and abs(GR['maxBankRaise'] - GR['maxFillNat'] + 0.04) < 0.05
-        and GR['bank']['slope'] == 0.36 and GR['bank']['capY'] == 21.55
+        and abs(GR['maxBankRaise'] - (GR['maxFillNat'] - 0.16)) < 0.02
+        and gr_over_max <= -0.10
+        and GR['bank']['slope'] == 0.36 and GR['bank']['cutSlope'] == 0.55 and GR['bank']['capY'] == 21.55
         and gr_float_max < GR['maxFill'] + 0.2
         and all(p['hw'] >= 2.5 - 1e-9 for p in gr_pts) and gr_pts[0]['hw'] == 4.4 and gr_pts[-1]['hw'] == 2.5,
         f"start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 낙차 {GR['drop']:.3f} m · 평균 경사 {GR['grade']*100:.2f}% (최대 {GR['maxGrade']*100:.2f}% @ d {gr_prof['flatStart']-gr_prof['sagLen']:.0f}…) "
         f"· 완화 상 {gr_prof['topEase']:.0f} m / 하 {gr_prof['sagLen']:.0f} m · d {gr_prof['flatStart']:.0f} m 착지 y {gr_prof['yLand']:.2f} → 평탄 {gr_prof['flatLen']:.1f} m(구배 {gr_flat_grade_max*100:.2f}%) "
         f"· 폭 {GR['width']} m(출구 {GR['mouthWidth']:.2f} m · 플레어 {GR['flareLen']:.0f} m) · 첫 단면 개구부 일치 오차 L {gr_d0_left_err*1000:.1f} mm / R {gr_d0_right_err*1000:.1f} mm "
         f"· 최대 성토높이(융합 지형 대비) {GR['maxFill']:.2f} m(d={GR['maxFillD']:.1f}) · 자연 지형 대비 최대 {GR['maxFillNat']:.2f} m(d={GR['maxFillNatD']:.1f}, 잔디 법면 36% 가 부담) "
-        f"· 기둥 0기·벤트 0기 · 슬래브 하면−지반 최대 {gr_float_max:+.2f} m")
+        f"· 절토·성토 클램프(지형−노면 최대 {gr_over_max:+.2f} m · 성토 정상 21.55 캡) · 기둥 0기·벤트 0기 · 슬래브 하면−지반 최대 {gr_float_max:+.2f} m")
     # 도보(gateWalk) — 확장 인도 출구 → 성토 사면 화강암 계단 → 수질정화원·관리사무소 사이 보도블록 보행로
     gw_dx, gw_dz = GW['end'][0] - GW['start'][0], GW['end'][1] - GW['start'][1]
     gw_len = math.hypot(gw_dx, gw_dz)
