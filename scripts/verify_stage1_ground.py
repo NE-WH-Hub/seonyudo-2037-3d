@@ -175,6 +175,7 @@ def main():
     anchors_src = read('src/config/anchors.js')
     anchors = extract_json_object(anchors_src, 'const ANCHORS = Object.freeze(')
     hq_src = read('src/terrain/heightQuery.js')
+    grs_src = read('src/terrain/gateRoadShape.js')
 
     G = {g['id']: g for g in grounds_data['grounds']}
     R = {k: unique_ring(v['points']) for k, v in G.items()}
@@ -503,10 +504,12 @@ def main():
         datum_js = strip_esm(datum_src)
         anchors_js = strip_esm(anchors_src)
         hq_js = strip_esm(hq_src)
+        grs_js = strip_esm(grs_src)
         js = f"""
 const GROUNDS = {json.dumps(grounds_data, ensure_ascii=False)};
 {datum_js}
 {anchors_js}
+{grs_js}
 {hq_js}
 const __probes = {json.dumps(probes, ensure_ascii=False)};
 const out = {{}};

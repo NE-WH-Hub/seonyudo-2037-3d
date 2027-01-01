@@ -727,54 +727,47 @@ export function buildYanghwaBridge(matLib) {
   }
   group.add(gateFrontGrp);
 
-  // ── 4b) 차도(gateRoad · v3.9) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza) ──
-  //      아스팔트 5 m(출구 8.8 m) + 양측 연석 + 흰 가장자리선·노란 중심선 + 성토 사면 에이프런(지반까지 밀착, 교각 0기)
+  // ── 4b) 차도(gateRoad · v3.9 → v3.7.2) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza) ──
+  //      · 아스팔트 5 m(출구 개구부 폭 8.81 m) + 양측 연석 + 흰 가장자리선·노란 중심선
+  //      · v3.7.2 입구 플레어: 첫 단면이 개구부선(outerLat)에 일치 — 연석·도색이 플레어 가장자리(중심→가장자리 연장선)를 따라간다
+  //      · v3.7.2 성토: 콘크리트 에이프런 폐기 — 지형 융합 잔디 법면(heightQuery gateRoad 벤치)이 연석 바깥 어깨까지 올라온다
   const gateRoadGrp = new THREE.Group();
   gateRoadGrp.name = 'yanghwa-gate-road';
   {
     const R = L.gateRoad;
-    const n = R.pts.length;
     const ys = R.pts.map((p) => p.y);
     const leftPts = R.pts.map((p) => p.left);
     const rightPts = R.pts.map((p) => p.right);
     const curb = R.curb, curbH = R.curbH;
     // 1) 아스팔트 노면 슬래브 (0.30 두께)
     gateRoadGrp.add(solidRibbonMesh(leftPts, rightPts, ys, ys, 0.30, M.asphalt, 'gate-road-asphalt'));
-    // 2) 양측 연석 (노면 가장자리 밖 curb 폭 · curbH 높이)
-    const edgeLine = (sgn, extra) => R.pts.map((p) => [p.x + sgn * p.rx * (p.hw + extra), p.z + sgn * p.rz * (p.hw + extra)]);
+    // 2) 양측 연석 (노면 가장자리 밖 curb 폭 · curbH 높이) — 플레어 구간에서도 가장자리 연장선을 따라간다
+    const edgeAt = (p, sgn, extra) => {
+      const E = sgn < 0 ? p.left : p.right;
+      const d = Math.hypot(E[0] - p.x, E[1] - p.z) || 1;
+      const k = (d + extra) / d;
+      return [p.x + (E[0] - p.x) * k, p.z + (E[1] - p.z) * k];
+    };
     const ysCurb = ys.map((y) => y + curbH);
     for (const sgn of [-1, 1]) {
-      const a = edgeLine(sgn, 0.0), b = edgeLine(sgn, curb);
+      const a = R.pts.map((p) => edgeAt(p, sgn, 0.0)), b = R.pts.map((p) => edgeAt(p, sgn, curb));
       const th = R.pts.map((p, i) => Math.max(0.30, (ys[i] + curbH) - Math.min(p.gL, p.gR, p.gC) + 0.45));
       gateRoadGrp.add(solidRibbonMesh(sgn < 0 ? a : b, sgn < 0 ? b : a, ysCurb, ysCurb, th, M.concreteCap, `gate-road-curb-${sgn < 0 ? 'l' : 'r'}`));
     }
-    // 3) 차선 도색 — 흰 가장자리선(양측, 폭 0.15) · 노란 중심선(폭 0.15)
-    const paintStrip = (o0, o1, mat, name) => {
-      const pA = R.pts.map((p) => [p.x + p.rx * o0(p), p.z + p.rz * o0(p)]);
-      const pB = R.pts.map((p) => [p.x + p.rx * o1(p), p.z + p.rz * o1(p)]);
+    // 3) 차선 도색 — 흰 가장자리선(양측, 폭 0.15 m: 가장자리 안쪽 0.27…0.42) · 노란 중심선(폭 0.15)
+    const paintEdge = (sgn, insetA, insetB, mat, name) => {
+      const pA = R.pts.map((p) => edgeAt(p, sgn, -insetA));
+      const pB = R.pts.map((p) => edgeAt(p, sgn, -insetB));
       const yP = R.pts.map((p) => p.y + 0.012);
       gateRoadGrp.add(stripMesh(pA, pB, yP, yP, mat, name));
     };
-    paintStrip((p) => -(p.hw - 0.42), (p) => -(p.hw - 0.27), M.paintWhite, 'gate-road-edge-line-l');
-    paintStrip((p) => (p.hw - 0.27), (p) => (p.hw - 0.42), M.paintWhite, 'gate-road-edge-line-r');
-    paintStrip((p) => -0.075, (p) => 0.075, M.paintYellow, 'gate-road-center-line');
-    // 4) 양측 성토 사면 에이프런 — 연석 바깥 아래에서 지반까지 (높이에 비례한 사면 폭: batter·fill, 최소 apronMin)
-    for (const sgn of [-1, 1]) {
-      const topPts = [], topYs = [], botPts = [], botYs = [];
-      for (let i = 0; i < n; i++) {
-        const p = R.pts[i];
-        const offTop = p.hw + curb;
-        const fill = Math.max(0, p.y - Math.min(p.gL, p.gR, p.gC));
-        const out = Math.max(R.apronMin, R.batter * fill);
-        const tx = p.x + sgn * p.rx * offTop, tz = p.z + sgn * p.rz * offTop;
-        const bx = p.x + sgn * p.rx * (offTop + out), bz = p.z + sgn * p.rz * (offTop + out);
-        const gB = getGroundHeight(bx, bz);
-        topPts.push([tx, tz]);
-        topYs.push(p.y + curbH - 0.02);
-        botPts.push([bx, bz]);
-        botYs.push(Math.min(p.y - 0.30, gB - 0.45));
-      }
-      gateRoadGrp.add(apronMesh(topPts, topYs, botPts, botYs, sgn, M.concrete, `gate-road-apron-${sgn < 0 ? 'l' : 'r'}`));
+    paintEdge(-1, 0.42, 0.27, M.paintWhite, 'gate-road-edge-line-l');
+    paintEdge(1, 0.27, 0.42, M.paintWhite, 'gate-road-edge-line-r');
+    {
+      const pA = R.pts.map((p) => [p.x - p.rx * 0.075, p.z - p.rz * 0.075]);
+      const pB = R.pts.map((p) => [p.x + p.rx * 0.075, p.z + p.rz * 0.075]);
+      const yP = R.pts.map((p) => p.y + 0.012);
+      gateRoadGrp.add(stripMesh(pA, pB, yP, yP, M.paintYellow, 'gate-road-center-line'));
     }
   }
   group.add(gateRoadGrp);

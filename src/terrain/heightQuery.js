@@ -7,6 +7,7 @@
 
 import { yFromEL, elFromY, WATER_Y, DESIGN_EL } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
+import { gateRoadBankTarget } from './gateRoadShape.js';
 
 export const ZONE_RIVER = 'river';
 
@@ -89,23 +90,31 @@ export function isCheckpointPad(x, z) {
 }
 
 // 섬 상부 기준 높이(baseH)에 더할 성토 높이 — 호안 사면 비율(shore)에 비례해 수면·산책로로 자연스럽게 이어짐
-function islandFillExtra(x, z, baseH) {
+// v3.7.2: gateRoad 지반 융합 벤치(차도 성토 = 잔디 법면)도 같은 단일 진실 소스에서 합산한다.
+//   · 벤치는 공원 상부(shore≈1) 구간에만 정의되고, 성토 정상(21.55)을 넘지 않는다.
+function islandFillExtra(x, z, baseH, withBank = true) {
   const yW = yFromEL(DESIGN_EL.walkway);
   const yT = yFromEL(DESIGN_EL.parkTop);
   const shore = (baseH - yW) / (yT - yW);      // 0(산책로 y 0.70) → 1(공원 상부 y 13.80)
   if (shore <= 0) return 0;
-  if (isCheckpointPad(x, z)) return 0;
-  const info = getBridgeFillInfo(x, z);
-  if (info.frac <= 0) return 0;
-  return (EMB_CREST_Y - yT) * info.frac * Math.min(1, shore);
+  let extra = 0;
+  if (!isCheckpointPad(x, z)) {
+    const info = getBridgeFillInfo(x, z);
+    if (info.frac > 0) extra = (EMB_CREST_Y - yT) * info.frac * Math.min(1, shore);
+  }
+  if (withBank) {
+    const bt = gateRoadBankTarget(x, z);
+    if (bt != null && bt > baseH + extra) extra = bt - baseH;
+  }
+  return extra;
 }
 
 // HUD·검증용: 섬 상부에서 성토로 더해진 높이 (0 = 성토 영향 없음)
-export function getIslandFillExtra(x, z) {
+export function getIslandFillExtra(x, z, withBank = true) {
   if (getZoneAt(x, z) !== 'A_seonyudo') return 0;
   const def = state.byId.get('A_seonyudo');
   if (!def) return 0;
-  return islandFillExtra(x, z, heightForProfile('island', fieldOfDef(def, x, z)));
+  return islandFillExtra(x, z, heightForProfile('island', fieldOfDef(def, x, z)), withBank);
 }
 
 export const PROFILE_CONST = Object.freeze({
@@ -376,12 +385,12 @@ export function getHeightFromField(profile, field) {
 }
 
 // 구역 id 를 직접 지정해 높이 조회 (경계선 처리용)
-// 선유도(profile 'island')는 양화대교 교차부 성토 둔덕 높이를 같은 식으로 더한다.
-export function getHeightInZone(x, z, zoneId) {
+// 선유도(profile 'island')는 양화대교 교차부 성토 둔덕 + v3.7.2 gateRoad 잔디 성토 벤치 높이를 같은 식으로 더한다.
+export function getHeightInZone(x, z, zoneId, withBank = true) {
   const def = state.byId.get(zoneId);
   if (!def) return WATER_Y;
   const base = heightForProfile(def.profile, fieldOfDef(def, x, z));
-  if (def.profile === 'island') return base + islandFillExtra(x, z, base);
+  if (def.profile === 'island') return base + islandFillExtra(x, z, base, withBank);
   return base;
 }
 
@@ -391,6 +400,23 @@ export function getGroundHeight(x, z) {
   const zone = getZoneAt(x, z);
   if (zone === ZONE_RIVER) return WATER_Y;
   return getHeightInZone(x, z, zone);
+}
+
+// v3.7.2: gateRoad 지반 융합 벤치를 제외한 '자연 지형' 높이 (비교·보고용 — 검증 단일 진실 아님)
+export function getNaturalGroundHeight(x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return WATER_Y;
+  const zone = getZoneAt(x, z);
+  if (zone === ZONE_RIVER) return WATER_Y;
+  return getHeightInZone(x, z, zone, false);
+}
+
+// v3.7.2: gateRoad 벤치 진단 — 자연 지형 · 융합 지형 · 벤치 목표 · 성토 높이
+//  roadBank: 경사 법면이 실제로 지형을 올린 높이(0 = 영향 없음)
+export function getGateRoadBankInfo(x, z) {
+  if (getZoneAt(x, z) !== 'A_seonyudo') return null;
+  const nat = getNaturalGroundHeight(x, z);
+  const fused = getGroundHeight(x, z);
+  return { naturalY: nat, fusedY: fused, targetY: gateRoadBankTarget(x, z), raise: fused - nat };
 }
 
 export function getElevation(x, z) {

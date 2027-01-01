@@ -9,8 +9,9 @@ import {
 } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
 import {
-  getZoneAt, getGroundHeight, getFieldAt, ZONE_RIVER,
+  getZoneAt, getGroundHeight, getFieldAt, ZONE_RIVER, getNaturalGroundHeight,
 } from '../terrain/heightQuery.js';
+import { getGateRoadShape } from '../terrain/gateRoadShape.js';
 
 const DEG = Math.PI / 180;
 const EPS = 1e-6;
@@ -831,84 +832,67 @@ export function buildYanghwaLayout() {
     sidewalkWidthMin: Math.min(...gfSamples.map((s) => GF.outerLat - gfInnerLat(s) - GF.curb)),
   };
 
-  // ═══ v3.9 차도(gateRoad) — 확장 추가차선 남측 출구 → 성토 사면(EMBANKMENT) → 관리사무소 남측 앞마당(mo-plaza) ═══
-  //  · 사용자 첨부 사진의 노란 곡선을 그대로 옮긴 완만한 커브. 문(개구부 road: s 11.84…20.65)에서 시작해
-  //    성토 사면을 가로질러 내려가 평탄면(13.80)을 크게 돌아 관리사무소 남측 화강암 앞마당(mo-plaza) 외곽선에 접합한다.
-  //  · 종단: 출발면 = 인도 상면 walkY(22.08) → 앞마당 상면(groundY+0.10)+endLift(0.015) = 13.915 까지 **일정 경사**(≤12%).
-  //    지반보다 높은 구간은 성토 띠(아스팔트 아래 채움 + 양측 사면 에이프런)로 지반까지 닿게 마감 — 부유 틈 0 · 교각 0기.
-  //  · 횡단: 출구 폭 8.8 m(개구부) → taperLen(22 m) 에 걸쳐 폭 5.0 m(halfWidth 2.5) 로 좁아진다.
+  // ═══ v3.9 차도(gateRoad) → v3.7.2 재설계 — 확장 추가차선 남측 출구 → 성토 사면(EMBANKMENT) → 관리사무소 남측 앞마당(mo-plaza) ═══
+  //  · 형상원: src/terrain/gateRoadShape.js — heightQuery.js 의 지반 융합 잔디 벤치와 같은 중심선·종단·플레어를 공유한다(단일 진실 소스).
+  //  · 입구 플레어(v3.7.2): 첫 단면을 서측 인도 개구부선(outerLat, s 11.84…20.65)에 정확히 맞추고 — 종전에는 도로 축 수직 단면이
+  //    개구부와 47° 어긋나 한쪽이 흙에 끊겨 보였다 — flareLen 13 m 곡선으로 폭 5.0 m 차도에 매끄럽게 합류한다.
+  //  · 종단 S-커브(v3.7.2): 출발면 walkY 22.08 → 상단 완화곡선(topEase 6 m) → 최대 구배(≈15%) → 하단 완화곡선(sagLen 8 m) →
+  //    d 62 m(관리사무소 직선 구간 초입)에서 이미 지면(y 13.88 = 공원 상부 + 0.08)에 착지 → 이후 0.2% 로 앞마당 상면 13.915 접합.
+  //  · 성토: 차도가 지형 위로 뜨는 구간은 콘크리트 옹벽·에이프런 대신 지형 자체(heightQuery 의 gateRoad 벤치)가
+  //    연석 바깥 어깨까지 올라와 36% 잔디 법면으로 자연 지형에 녹아든다 — 부유 틈 0 · 교각 0기.
   const GR = Object.assign({
     halfWidth: 2.5, mouthHalf: 4.4, taperLen: 22.0, curb: 0.24, curbH: 0.12,
     endU: 4.0, endLift: 0.015, batter: 0.55, apronMin: 0.45, control: [],
   }, YB.gateRoad || {});
+  const GRS = getGateRoadShape();
   const roadOpen = gfOpenings.find((o) => o.id === 'road') || { s0: 11.84, s1: 20.65 };
-  const roadMouthA = west.at(roadOpen.s0, GF.outerLat);
-  const roadMouthB = west.at(roadOpen.s1, GF.outerLat);
-  const roadMouth = [(roadMouthA[0] + roadMouthB[0]) / 2, (roadMouthA[1] + roadMouthB[1]) / 2];
+  const roadMouthA = GRS.openA;
+  const roadMouthB = GRS.openB;
+  const roadMouth = GRS.mouth;
   // 관리사무소 로컬 프레임(managementOffice.js makeRoot(L.center, L.rot) 와 동일 규약) — 남측 앞마당은 v = D/2+0.1 … D/2+6.1
   const MOA = ANCHORS.island.visitorCenter, MOS = ANCHORS.stage3.managementOffice;
   const moC = Math.cos(MOS.rot), moS = Math.sin(MOS.rot);
   const moUV = (u, v) => [MOA.center[0] + u * moC + v * moS, MOA.center[1] - u * moS + v * moC];
   const moPlazaV0 = MOS.size[1] / 2 + 0.1, moPlazaV1 = MOS.size[1] / 2 + 6.1, moPlazaHalfU = 7.0;
   const roadEnd = moUV(GR.endU, moPlazaV1);
-  const grCtrl = [roadMouth].concat(GR.control.map((p) => [p[0], p[1]]), [roadEnd]);
-  const grCr = (p0, p1, p2, p3, t) => {
-    const t2 = t * t, t3 = t2 * t;
-    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-  };
-  const grXZ = [];
-  {
-    const extP = [grCtrl[0]].concat(grCtrl, [grCtrl[grCtrl.length - 1]]);
-    for (let i = 1; i < extP.length - 2; i++) {
-      for (let k = 0; k < 10; k++) {
-        const t = k / 10;
-        grXZ.push([grCr(extP[i - 1][0], extP[i][0], extP[i + 1][0], extP[i + 2][0], t), grCr(extP[i - 1][1], extP[i][1], extP[i + 1][1], extP[i + 2][1], t)]);
-      }
-    }
-    grXZ.push(grCtrl[grCtrl.length - 1]);
-  }
-  const grN = grXZ.length;
-  const grD = [0];
-  for (let i = 1; i < grN; i++) grD.push(grD[i - 1] + Math.hypot(grXZ[i][0] - grXZ[i - 1][0], grXZ[i][1] - grXZ[i - 1][1]));
-  const grLen = grD[grN - 1];
-  const grDir = [], grRight = [];
-  for (let i = 0; i < grN; i++) {
-    const a = grXZ[Math.max(0, i - 1)], b = grXZ[Math.min(grN - 1, i + 1)];
-    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
-    grDir.push([dx / L, dz / L]);
-    grRight.push([-dz / L, dx / L]);
-  }
-  const grY0 = walkY;
-  const grYEnd = plateauY + 0.10 + GR.endLift;   // 13.915 = 앞마당(mo-plaza) 상면 13.90 + 0.015
-  const grGrade = (grY0 - grYEnd) / grLen;
-  const grHw = (d) => {
-    const t = Math.max(0, Math.min(1, d / GR.taperLen));
-    const f = 1 - t * t * (3 - 2 * t);
-    return GR.halfWidth + (GR.mouthHalf - GR.halfWidth) * f;
-  };
+  const grCtrl = GRS.ctrl;
+  const grLen = GRS.len;
+  const grY0 = GRS.y0;
+  const grYEnd = GRS.yEnd;                       // 13.915 = 앞마당(mo-plaza) 상면 13.90 + 0.015
+  const grGrade = (grY0 - grYEnd) / grLen;       // 평균 구배(낙차/연장) — 종단은 S-커브(최대 GRS.gMax)
   const grPts = [];
-  let grMaxGrade = 0, grMaxFill = 0, grFillAt = 0;
-  for (let i = 0; i < grN; i++) {
-    const x = grXZ[i][0], z = grXZ[i][1], rx = grRight[i][0], rz = grRight[i][1];
-    const hw = grHw(grD[i]);
-    const y = grY0 - grGrade * grD[i];
-    const gC = getGroundHeight(x, z), gL = getGroundHeight(x - rx * hw, z - rz * hw), gR = getGroundHeight(x + rx * hw, z + rz * hw);
-    const fill = y - gC;
-    if (fill > grMaxFill) { grMaxFill = fill; grFillAt = grD[i]; }
+  let grMaxGrade = 0, grMaxFill = 0, grFillAt = 0, grMaxFillNat = 0, grFillNatAt = 0, grMaxBank = 0, grBankAt = 0;
+  for (const sp of GRS.pts) {
+    const { i, x, z, d, rx, rz, hw, y } = sp;
+    const gC = getGroundHeight(x, z), gL = getGroundHeight(sp.left[0], sp.left[1]), gR = getGroundHeight(sp.right[0], sp.right[1]);
+    const gCnat = getNaturalGroundHeight(x, z), gLnat = getNaturalGroundHeight(sp.left[0], sp.left[1]), gRnat = getNaturalGroundHeight(sp.right[0], sp.right[1]);
+    const fill = y - gC;                                  // 융합 지형 대비 차도면 높이(≈ 연석 리프트 0.04)
+    const fillNat = y - gCnat;                            // 자연 지형 대비(구 '성토 높이' — 이제 잔디 법면이 부담)
+    const bank = gC - gCnat;                              // 벤치가 실제로 올린 지형 높이
+    if (fill > grMaxFill) { grMaxFill = fill; grFillAt = d; }
+    if (fillNat > grMaxFillNat) { grMaxFillNat = fillNat; grFillNatAt = d; }
+    if (bank > grMaxBank) { grMaxBank = bank; grBankAt = d; }
     grPts.push({
-      i, x, z, d: grD[i], rx, rz, hw, y, gC, gL, gR, fill,
-      left: [x - rx * hw, z - rz * hw], right: [x + rx * hw, z + rz * hw],
+      i, x, z, d, rx, rz, hw, hwL: sp.hwL, hwR: sp.hwR, y, grade: sp.grade, gC, gL, gR, fill,
+      gCnat, gLnat, gRnat, fillNat, bank,
+      left: sp.left, right: sp.right,
     });
-    if (i > 0) grMaxGrade = Math.max(grMaxGrade, Math.abs((y - grPts[i - 1].y) / Math.max(1e-9, grD[i] - grD[i - 1])));
+    if (i > 0) grMaxGrade = Math.max(grMaxGrade, Math.abs((y - grPts[i - 1].y) / Math.max(1e-9, d - grPts[i - 1].d)));
   }
-  const grStart = grPts[0], grEndPt = grPts[grN - 1];
+  const grStart = grPts[0], grEndPt = grPts[grPts.length - 1];
   const gateRoad = {
     id: 'gateRoad', kind: 'ground-hugging-asphalt-road',
     halfWidth: GR.halfWidth, width: GR.halfWidth * 2, mouthHalf: GR.mouthHalf, mouthWidth: roadOpen.s1 - roadOpen.s0, taperLen: GR.taperLen,
     curb: GR.curb, curbH: GR.curbH, batter: GR.batter, apronMin: GR.apronMin,
     start: [grStart.x, grStart.z], end: [grEndPt.x, grEndPt.z], startY: grStart.y, endY: grEndPt.y,
     startD: 0, length: grLen, drop: grStart.y - grEndPt.y, grade: grGrade, maxGrade: grMaxGrade,
+    profile: {
+      topEase: GRS.aEase, sagLen: GRS.cEase, flatStart: GRS.Dflat, gMax: GRS.gMax, gFlat: GRS.gFlat, yLand: GRS.yLand,
+      flatGrade: GRS.gFlat, flatLen: grLen - GRS.Dflat,
+    },
+    flareLen: GRS.flareLen, bank: GRS.bank,
     maxFill: grMaxFill, maxFillD: grFillAt,
+    maxFillNat: grMaxFillNat, maxFillNatD: grFillNatAt, maxBankRaise: grMaxBank, maxBankRaiseD: grBankAt,
     mouthA: roadMouthA, mouthB: roadMouthB, endUV: [GR.endU, moPlazaV1], endY0: plateauY + 0.10,
     moPlaza: { u0: -moPlazaHalfU, u1: moPlazaHalfU, v0: moPlazaV0, v1: moPlazaV1, topY: plateauY + 0.10 },
     pts: grPts, control: grCtrl,
@@ -1208,6 +1192,8 @@ export function buildBridgeSummary() {
         length: rnd(yb.gateRoad.length), drop: rnd(yb.gateRoad.drop), grade: rnd(yb.gateRoad.grade, 4), maxGrade: rnd(yb.gateRoad.maxGrade, 4),
         halfWidth: yb.gateRoad.halfWidth, mouthHalf: yb.gateRoad.mouthHalf, mouthWidth: rnd(yb.gateRoad.mouthWidth, 2), width: yb.gateRoad.halfWidth * 2,
         maxFill: rnd(yb.gateRoad.maxFill), endUV: yb.gateRoad.endUV, moPlaza: yb.gateRoad.moPlaza,
+        flareLen: yb.gateRoad.flareLen, profile: yb.gateRoad.profile, bank: yb.gateRoad.bank,
+        maxFillNat: rnd(yb.gateRoad.maxFillNat), maxBankRaise: rnd(yb.gateRoad.maxBankRaise), maxBankRaiseD: rnd(yb.gateRoad.maxBankRaiseD),
         columns: yb.gateRoad.columns.length, bents: yb.gateRoad.bents.length, crossesRiver: yb.gateRoad.crossesRiver,
         pts: yb.gateRoad.pts.filter((_, i) => i % 5 === 0 || i === yb.gateRoad.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), y: rnd(p.y), gC: rnd(p.gC), d: rnd(p.d), hw: rnd(p.hw), fill: rnd(p.fill) })),
         left: yb.gateRoad.pts.filter((_, i) => i % 5 === 0 || i === yb.gateRoad.pts.length - 1).map((p) => p.left.map((v) => rnd(v, 2))),

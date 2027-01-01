@@ -1360,8 +1360,10 @@ export function buildZones37Layout(ctx) {
       addBin('Z9', ...fMO.uv(-11.2, 14.8), {});
       addBin('Z9', ...fMO.uv(3.4, 4.0), {});
       // 자전거 거치대 — 관리사무소 앞 광장 동쪽 가장자리
+      //   v3.7.2: 종전 자리 uv(10.4, 15.4)=(161.5, 132.0) 은 차도(gateRoad) 중심선 0.8 m 안 — 차도가 지면까지 내려오면서
+      //   아스팔트에 묻히게 되어, 차도·광장·산책로에서 모두 떨어진 동남쪽 잔디 가장자리 uv(9.2, 9.6)=(163.5, 126.4) 로 옮겼다.
       {
-        const p = fMO.uv(10.4, 15.4);
+        const p = fMO.uv(9.2, 9.6);
         out.bikeRacks.push({ id: nid('z37bike_'), x: z3(p[0]), z: z3(p[1]), y: z3(getGroundHeight(p[0], p[1])), rotY: z3(fMO.rot), hoops: 5, zone: 'Z9' });
         note('Z9', 'decor');
       }

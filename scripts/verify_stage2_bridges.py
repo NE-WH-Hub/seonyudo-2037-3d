@@ -84,6 +84,7 @@ def main():
 
     datum_src = strip_esm(read('src/config/datum.js'))
     anchors_src = strip_esm(read('src/config/anchors.js'))
+    grs_src = strip_esm(read('src/terrain/gateRoadShape.js'))
     hq_src = strip_esm(read('src/terrain/heightQuery.js'))
     bg_src = strip_esm(read('src/bridges/bridgeGeometry.js'))
 
@@ -91,6 +92,7 @@ def main():
 const GROUNDS = {json.dumps(grounds, ensure_ascii=False)};
 {datum_src}
 {anchors_src}
+{grs_src}
 {hq_src}
 {bg_src}
 configureGrounds(GROUNDS);
@@ -140,6 +142,7 @@ const out = {{
     cpAccessLatOut: yb.cpAccess.latOut,
     gateStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateFront.gate.s, yb.gateFront.fenceLat),
     gateRoadStartExpected: (function() {{ const o = yb.gateFront.openings.filter(function(q){{ return q.id === 'road'; }})[0]; return yb.west.at((o.s0 + o.s1) / 2, yb.gateFront.outerLat); }})(),
+    gateRoadOpenEnds: (function() {{ const o = yb.gateFront.openings.filter(function(q){{ return q.id === 'road'; }})[0]; return [yb.west.at(o.s0, yb.gateFront.outerLat), yb.west.at(o.s1, yb.gateFront.outerLat)]; }})(),
     gateRoadEndExpected: (function() {{ const MOS = ANCHORS.stage3.managementOffice, C = ANCHORS.island.visitorCenter.center; const c = Math.cos(MOS.rot), s = Math.sin(MOS.rot); const u = yb.gateRoad.endUV[0], v = yb.gateRoad.endUV[1]; return [C[0] + u * c + v * s, C[1] - u * s + v * c]; }})(),
     gateWalkStartExpected: yb.west.at(ANCHORS.yanghwaBridge.gateWalk.startS, ANCHORS.yanghwaBridge.gateWalk.startLat),
     // v3.9: gateRoad·gateWalk 는 자체 pts(left·right·hw·y·gC) 보유 — floatProbe: 가장자리 지반 대비 부양(≤0 이면 매립·밀착)
@@ -409,27 +412,54 @@ JSON.stringify(out);
         f"· 구간 {FA['fenceSections']} · 탄성봉 {len(FA['bollards'])}기 || 개구부 {[(o['id'], o['s0'], o['s1']) for o in FA['openings']]} "
         f"|| 철문 s {GATE['s0']:.2f}…{GATE['s1']:.2f} (폭 {GATE['width']}) || 간판 돌담 `{WALL['title']}` {WALL['width']}×{WALL['height']} m s {WALL['s0']:.2f}…{WALL['s1']:.2f} "
         f"|| 안내판 {FA['infoBoard']['s']} · 벤치 {FA['bench']['s']} · 버스정류장 {FA['busPole']['s']}")
-    # 차도(gateRoad) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza)
+    # 차도(gateRoad) — v3.9 → v3.7.2 재설계: 입구 플레어 + 종단 S-커브(하단 지면 평탄 착지) + 지형 융합 잔디 법면
     gr_start_exp = YB['gateRoadStartExpected']
     gr_end_exp = YB['gateRoadEndExpected']
-    chk('S5', '차도(gateRoad · v3.9 · v3.7.1 성토 사면 34 m 완만화 반영) — 확장 추가차선 출구(s 11.84…20.65 개구부) → 성토 사면 밀착(성토 띠 + 양측 에이프런, 부유 틈 0·교각 0기) → 관리사무소 남측 앞마당(mo-plaza) 접합 · 폭 5.0 m(출구 8.8 m) · 일정 경사 ≤12%',
+    gr_open = YB['gateRoadOpenEnds']               # [s 11.84(북) 끝, s 20.65(남) 끝] at outerLat
+    gr_prof = GR['profile']
+    gr_pts_sorted = sorted(gr_pts, key=lambda p: p['d'])
+    gr_flat = [p for p in gr_pts if p['d'] >= gr_prof['flatStart'] - 1e-6]
+    gr_flat_grade_max = max(
+        abs((gr_pts_sorted[i + 1]['y'] - gr_pts_sorted[i]['y']) / max(1e-9, gr_pts_sorted[i + 1]['d'] - gr_pts_sorted[i]['d']))
+        for i in range(len(gr_pts_sorted) - 1) if gr_pts_sorted[i]['d'] >= gr_prof['flatStart'] - 1e-6)
+    gr_mono = all(gr_pts_sorted[i + 1]['y'] <= gr_pts_sorted[i]['y'] + 1e-9 for i in range(len(gr_pts_sorted) - 1) if gr_pts_sorted[i + 1]['d'] <= gr_prof['flatStart'] + 1e-6)
+    gr_desc_ranges = [p for p in gr_pts_sorted if p['d'] <= gr_prof['flatStart'] + 1e-6]
+    gr_side_fill_max = max(p['fill'] for p in gr_pts if p['d'] >= 7.0)      # 성토 정상(total 21.55) 구간 밖 — 융합 지형 대비 차도면 높이(연석 리프트)
+    gr_mouth_w = math.hypot(GR['mouthA'][0] - GR['mouthB'][0], GR['mouthA'][1] - GR['mouthB'][1])
+    gr_d0 = sorted(gr_pts, key=lambda p: p['d'])[0]
+    gr_d0_left_err = math.hypot(gr_d0['left'][0] - gr_open[1][0], gr_d0['left'][1] - gr_open[1][1])
+    gr_d0_right_err = math.hypot(gr_d0['right'][0] - gr_open[0][0], gr_d0['right'][1] - gr_open[0][1])
+    chk('S5', '차도(gateRoad · v3.9 → v3.7.2 재설계) — 확장 추가차선 출구 개구부(s 11.84…20.65)에 첫 단면을 정확히 맞춘 곡선 플레어(13 m) → 종단 S-커브(상단 완화 6 m · 최대 구배 ≤16% · 하단 완화 8 m) → d 62 m 에서 지면+0.08(y 13.88) 평탄 착지(구간 0.2%) → 관리사무소 남측 앞마당(mo-plaza) 접합 · 지형 융합 잔디 법면(36% — 콘크리트 성토벽 0) · 폭 5.0 m(출구 8.81 m) · 교각 0기',
         math.hypot(GR['start'][0] - gr_start_exp[0], GR['start'][1] - gr_start_exp[1]) < 0.05
         and math.hypot(GR['end'][0] - gr_end_exp[0], GR['end'][1] - gr_end_exp[1]) < 0.05
         and abs(GR['startY'] - FA['walkY']) < 1e-6
         and abs(GR['endY'] - (DAT['parkTopY'] + 0.10 + 0.015)) < 1e-6 and abs(GR['endY'] - GR['moPlaza']['topY'] - 0.015) < 1e-6
         and 75.0 <= GR['length'] <= 85.0 and GR['drop'] >= 8.0
-        and GR['grade'] <= 0.12 and GR['maxGrade'] <= 0.12 and abs(GR['grade'] - GR['maxGrade']) < 1e-4
+        and GR['grade'] <= 0.12 and GR['maxGrade'] <= 0.16 and abs(GR['grade'] - GR['maxGrade']) > 0.01
+        and abs(GR['maxGrade'] - gr_prof['gMax']) <= 0.002 and 0.13 <= gr_prof['gMax'] <= 0.16
+        and 3.0 <= gr_prof['topEase'] <= 10.0 and 5.0 <= gr_prof['sagLen'] <= 14.0 and 55.0 <= gr_prof['flatStart'] <= 68.0
+        and abs(gr_prof['yLand'] - (DAT['parkTopY'] + 0.08)) < 1e-6
+        and gr_mono and len(gr_flat) >= 20
+        and all(DAT['parkTopY'] + 0.04 <= p['y'] <= DAT['parkTopY'] + 0.115 + 1e-6 for p in gr_flat)
+        and gr_flat_grade_max <= 0.005
         and GR['halfWidth'] == 2.5 and abs(GR['width'] - 5.0) < 1e-9 and GR['mouthHalf'] == 4.4
-        and abs(GR['mouthWidth'] - (OPEN['road']['s1'] - OPEN['road']['s0'])) < 1e-6
+        and abs(GR['mouthWidth'] - (OPEN['road']['s1'] - OPEN['road']['s0'])) < 1e-6 and abs(gr_mouth_w - GR['mouthWidth']) < 0.01
+        and GR['flareLen'] == 13.0
+        and gr_d0_left_err < 0.01 and gr_d0_right_err < 0.01
         and abs(GR['moPlaza']['u1'] - GR['moPlaza']['u0'] - 14.0) < 1e-9 and abs(GR['moPlaza']['v1'] - 14.1) < 1e-9
         and len(GR['columns']) == 0 and len(GR['bents']) == 0 and GR['crossesRiver'] is False
-        and gr_ok_pts and len(gr_pts) >= 80
-        and GR['maxFill'] <= 5.0 and GR['maxFill'] >= 3.5
+        and gr_ok_pts and len(gr_pts) >= 120
+        and GR['maxFill'] <= 0.60 and gr_side_fill_max <= 0.06
+        and 2.0 <= GR['maxFillNat'] <= 3.0 and 2.0 <= GR['maxBankRaise'] <= 3.0
+        and abs(GR['maxBankRaise'] - GR['maxFillNat'] + 0.04) < 0.05
+        and GR['bank']['slope'] == 0.36 and GR['bank']['capY'] == 21.55
         and gr_float_max < GR['maxFill'] + 0.2
         and all(p['hw'] >= 2.5 - 1e-9 for p in gr_pts) and gr_pts[0]['hw'] == 4.4 and gr_pts[-1]['hw'] == 2.5,
-        f"start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 낙차 {GR['drop']:.3f} m · 경사 {GR['grade']*100:.2f}% (최대 {GR['maxGrade']*100:.2f}%) "
-        f"· 폭 {GR['width']} m(출구 {GR['mouthWidth']:.2f} m) · 최대 성토높이 {GR['maxFill']:.2f} m(d={GR['maxFillD']:.1f}) · 기둥 0기·벤트 0기 "
-        f"· 슬래브 하면−지반 최대 {gr_float_max:+.2f} m(음수 = 매립)")
+        f"start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 낙차 {GR['drop']:.3f} m · 평균 경사 {GR['grade']*100:.2f}% (최대 {GR['maxGrade']*100:.2f}% @ d {gr_prof['flatStart']-gr_prof['sagLen']:.0f}…) "
+        f"· 완화 상 {gr_prof['topEase']:.0f} m / 하 {gr_prof['sagLen']:.0f} m · d {gr_prof['flatStart']:.0f} m 착지 y {gr_prof['yLand']:.2f} → 평탄 {gr_prof['flatLen']:.1f} m(구배 {gr_flat_grade_max*100:.2f}%) "
+        f"· 폭 {GR['width']} m(출구 {GR['mouthWidth']:.2f} m · 플레어 {GR['flareLen']:.0f} m) · 첫 단면 개구부 일치 오차 L {gr_d0_left_err*1000:.1f} mm / R {gr_d0_right_err*1000:.1f} mm "
+        f"· 최대 성토높이(융합 지형 대비) {GR['maxFill']:.2f} m(d={GR['maxFillD']:.1f}) · 자연 지형 대비 최대 {GR['maxFillNat']:.2f} m(d={GR['maxFillNatD']:.1f}, 잔디 법면 36% 가 부담) "
+        f"· 기둥 0기·벤트 0기 · 슬래브 하면−지반 최대 {gr_float_max:+.2f} m")
     # 도보(gateWalk) — 확장 인도 출구 → 성토 사면 화강암 계단 → 수질정화원·관리사무소 사이 보도블록 보행로
     gw_dx, gw_dz = GW['end'][0] - GW['start'][0], GW['end'][1] - GW['start'][1]
     gw_len = math.hypot(gw_dx, gw_dz)

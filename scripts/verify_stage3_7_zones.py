@@ -97,7 +97,7 @@ def seg_dist(px, pz, ax, az, bx, bz):
 def build_dump():
     grounds = json.loads(read('src/data/grounds.json'))
     js = "const GROUNDS = %s;\n" % json.dumps(grounds)
-    for f in ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/heightQuery.js', 'src/bridges/bridgeGeometry.js',
+    for f in ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/gateRoadShape.js', 'src/terrain/heightQuery.js', 'src/bridges/bridgeGeometry.js',
               'src/buildings/buildingLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trailsLayout.js',
               'src/landscape/zones37Layout.js', 'src/landscape/landscapeLayout.js']:
         js += strip_esm(read(f)) + '\n'

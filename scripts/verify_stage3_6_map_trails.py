@@ -153,6 +153,7 @@ def main():
         "const GROUNDS = %s;\n" % json.dumps(grounds)
         + strip_esm(read('src/config/datum.js')) + '\n'
         + strip_esm(read('src/config/anchors.js')) + '\n'
+        + strip_esm(read('src/terrain/gateRoadShape.js')) + '\n'
         + strip_esm(read('src/terrain/heightQuery.js')) + '\n'
         + strip_esm(read('src/bridges/bridgeGeometry.js')) + '\n'
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
