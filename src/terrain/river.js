@@ -108,6 +108,13 @@ export function buildRiver() {
     waterY: WATER_Y, bedY: RIVER_BED_Y,
     update(time) { uniforms.uTime.value = time; },
     setGrid(on) { uniforms.uGrid.value = on ? 1 : 0; },
+    // v4.0: 시간대(아침/낮/노을/밤) 수면 색조 — environment 가 보간한 색을 그대로 받는다
+    setTone(tone) {
+      if (!tone) return;
+      if (tone.deep) uniforms.uDeep.value.copy(tone.deep);
+      if (tone.shallow) uniforms.uShallow.value.copy(tone.shallow);
+      if (tone.sky) uniforms.uSky.value.copy(tone.sky);
+    },
   };
   return group;
 }

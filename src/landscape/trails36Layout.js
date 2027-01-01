@@ -181,7 +181,7 @@ export function buildTrails36Layout(ctx) {
   for (const [lid, p, label] of tgLandings) {
     // v3.7.4: 둘레 산책로 표본 간격(1 m)에서 개구 반경 1.32 m 는 가장자리 표본(1.89 m)까지 남겨 패드(1.56 m) 밖으로 쐐기 틈이 보였다
     //  → 개구 반경 1.0 m(제거 표본 ≤ 0.91 m · 남는 첫 표본 ≈ 1.06~1.40 m)로 조이고, 패드 1.56 m 가 절단면을 완전히 덮는다.
-    gapCircles.push({ id: 'tg_' + lid, kind: 'deck', x: r2(p[0]), z: r2(p[1]), r: 1.0, padR: 1.56, trailIds: ['timeRing'] });
+    gapCircles.push({ id: 'tg_' + lid, kind: 'deck', x: r2(p[0]), z: r2(p[1]), r: 1.0, padR: 1.56, clip: true, trailIds: ['timeRing'] });
     extraJunctions.push({ kind: 'deck', label, x: r2(p[0]), z: r2(p[1]), r: 1.56, trailIds: ['timeRing'] });
   }
 

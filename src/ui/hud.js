@@ -1,24 +1,36 @@
-// 선유도 v2 — 1단계 뼈대 검수 HUD (작고 깔끔하게)
+// 선유도 v2 — 1단계 뼈대 검수 HUD (작고 깔끔하게) + 4단계 체험 메뉴(모드·계절·시간대·미니맵)
 // 카메라 프리셋 · 가이드 토글 4개 · 현재 좌표/EL/지반 표시
-// 좌상단 ☰ 메뉴 캡슐로 접기/펼치기 — 모바일(≤768px)은 기본 접힘
+// 좌상단 ☰ 메뉴 캡슐로 접기/펼치기 — 모바일(≤768px)은 기본 접힘 · 옆에 🚶 걷기/조망 간편 토글 캡슐
 
-export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange, onOpenChange }) {
+export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverChange, onOpenChange, experience }) {
+  const ex = experience || null;
+  const modeHtml = ex ? `
+      <div class="hud-sec">모드</div>
+      <div class="hud-grid" data-role="modes"></div>
+      <div class="hud-sec">계절</div>
+      <div class="hud-chips" data-role="seasons"></div>
+      <div class="hud-sec">시간대</div>
+      <div class="hud-chips" data-role="times"></div>` : '';
+  const viewHtml = ex && ex.views ? `
+      <div class="hud-sec">화면</div>
+      <div class="hud-chips" data-role="views"></div>` : '';
   root.innerHTML = `
     <div class="hud-toprow">
       <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
+      ${ex ? '<button type="button" class="hud-toggle hud-quick" data-role="modeToggle" aria-pressed="false" title="걷기 / 조망 전환">🚶 걷기</button>' : ''}
     </div>
-    <section class="hud-card" id="hud-card" aria-label="선유도 v2 3단계 검수 HUD">
+    <section class="hud-card" id="hud-card" aria-label="선유도 v2 검수 HUD">
       <header class="hud-head">
         <div class="hud-headrow">
-          <div class="hud-title">선유도 v2 <span>3단계 · CC0 PBR 건물·조경</span></div>
+          <div class="hud-title">선유도 v2 <span>4단계 · 체험</span></div>
           <button type="button" class="hud-close" data-role="close" aria-label="메뉴 접기">✕</button>
         </div>
         <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
-      </header>
+      </header>${modeHtml}
       <div class="hud-sec">카메라</div>
       <div class="hud-grid" data-role="presets"></div>
       <div class="hud-sec">가이드</div>
-      <div class="hud-chips" data-role="toggles"></div>
+      <div class="hud-chips" data-role="toggles"></div>${viewHtml}
       <div class="hud-readout">
         <div><b>X</b> <span data-role="x">+0.0</span> <b>Z</b> <span data-role="z">+0.0</span></div>
         <div><b>EL</b> <span data-role="el">+16.30</span> · <b>y</b> <span data-role="y">+13.80</span></div>
@@ -32,6 +44,10 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   const toggleWrap = $('[data-role="toggles"]');
   const presetBtns = new Map();
   const toggleBtns = new Map();
+  const modeBtns = new Map();
+  const seasonBtns = new Map();
+  const timeBtns = new Map();
+  const viewBtns = new Map();
 
   for (const p of presets) {
     const b = document.createElement('button');
@@ -53,6 +69,57 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     toggleWrap.appendChild(b);
     toggleBtns.set(t.id, b);
   }
+  if (ex) {
+    const modeWrap = $('[data-role="modes"]');
+    for (const m of ex.modes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hud-btn';
+      b.dataset.mode = m.id;
+      b.textContent = m.label;
+      b.addEventListener('click', () => ex.onMode && ex.onMode(m.id));
+      modeWrap.appendChild(b);
+      modeBtns.set(m.id, b);
+    }
+    const seasonWrap = $('[data-role="seasons"]');
+    for (const s of ex.seasons) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hud-chip';
+      b.dataset.season = s.id;
+      b.textContent = s.label;
+      b.addEventListener('click', () => ex.onSeason && ex.onSeason(s.id));
+      seasonWrap.appendChild(b);
+      seasonBtns.set(s.id, b);
+    }
+    const timeWrap = $('[data-role="times"]');
+    for (const t of ex.times) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hud-chip';
+      b.dataset.time = t.id;
+      b.textContent = t.label;
+      b.addEventListener('click', () => ex.onTime && ex.onTime(t.id));
+      timeWrap.appendChild(b);
+      timeBtns.set(t.id, b);
+    }
+    if (ex.views) {
+      const viewWrap = $('[data-role="views"]');
+      for (const v of ex.views) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip';
+        b.dataset.view = v.id;
+        b.textContent = v.label;
+        b.addEventListener('click', () => ex.onView && ex.onView(v.id));
+        viewWrap.appendChild(b);
+        viewBtns.set(v.id, b);
+      }
+    }
+  }
+  const quickBtn = root.querySelector('[data-role="modeToggle"]');
+  if (quickBtn && ex) quickBtn.addEventListener('click', () => ex.onMode && ex.onMode(ex.getMode ? (ex.getMode() === 'walk' ? 'orbit' : 'walk') : 'walk'));
+
   // ── 접기/펼치기 (팝업) ──────────────────────────────────────────────
   const card = root.querySelector('.hud-card');
   const toggleBtn = root.querySelector('[data-role="toggle"]');
@@ -85,7 +152,7 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       if (!downPt || downPt.id !== e.pointerId) return;
       const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
       downPt = null;
-      if (open && mobileQuery.matches && moved < 10) setOpen(false);
+      if (open && mobileQuery.matches && moved < 10 && !document.body.classList.contains('sy-walk')) setOpen(false);
     });
     canvas.addEventListener('pointercancel', () => { downPt = null; });
   }
@@ -106,6 +173,25 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
         btn.classList.toggle('active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       }
+    },
+    setMode(id) {
+      for (const [mid, btn] of modeBtns) btn.classList.toggle('active', mid === id);
+      if (quickBtn) {
+        const walk = id === 'walk';
+        quickBtn.textContent = walk ? '👁 조망' : '🚶 걷기';
+        quickBtn.setAttribute('aria-pressed', walk ? 'true' : 'false');
+        quickBtn.classList.toggle('active', walk);
+      }
+    },
+    setSeason(id) {
+      for (const [sid, btn] of seasonBtns) btn.classList.toggle('active', sid === id);
+    },
+    setTimeOfDay(id) {
+      for (const [tid, btn] of timeBtns) btn.classList.toggle('active', tid === id);
+    },
+    setView(id, on) {
+      const btn = viewBtns.get(id);
+      if (btn) { btn.classList.toggle('active', !!on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     },
     setReadout(r) {
       $('[data-role="x"]').textContent = fmt(r.x);

@@ -57,21 +57,25 @@ function leafTint(h) {
 }
 
 // ── 절차적 알파 컷아웃 텍스처 (자체 생성 · 외부 에셋 0) ─────────────────────────
-function makeCanvasTex(w, h, draw) {
+function makeCanvasTex(w, h, draw, pal) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
-  draw(g, w, h);
+  draw(g, w, h, pal);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   t.needsUpdate = true;
+  // v4.0: 4계절 팔레트로 같은 캔버스를 다시 그릴 수 있게 그리기 함수를 붙여 둔다 (텍스처 재할당 없음 → 메모리 불변)
+  t.userData.seasonCanvas = { draw: (p) => { draw(g, w, h, p); t.needsUpdate = true; } };
   return t;
 }
 
 // 활엽수 잎 클러스터 카드 — 작은 잎사귀들이 중심 밀도 높게 흩어진 알파 컷아웃
-function makeLeafClusterTexture(seed) {
-  return makeCanvasTex(256, 256, (g, W, H) => {
+function makeLeafClusterTexture(seed, pal) {
+  const P = Object.assign({ hue0: 86, hueSpan: 28, sat0: 30, satSpan: 18, lit0: 24, litSpan: 20, rim: 8 }, pal || {});
+  return makeCanvasTex(256, 256, (g, W, H, pl) => {
+    const Q = pl ? Object.assign({}, P, pl) : P;
     const rnd = vMulberry32(seed);
     g.clearRect(0, 0, W, H);
     const N = 230;
@@ -82,9 +86,9 @@ function makeLeafClusterTexture(seed) {
       const cy = H * 0.5 + Math.sin(a) * rad * 0.92;
       const sz = 8 + rnd() * 12;
       const rot = rnd() * Math.PI * 2;
-      const hue = 86 + rnd() * 28;
-      const sat = 30 + rnd() * 18;
-      const lit = 24 + rnd() * 20 + (1 - rad / (0.47 * W)) * 8;
+      const hue = Q.hue0 + rnd() * Q.hueSpan;
+      const sat = Q.sat0 + rnd() * Q.satSpan;
+      const lit = Q.lit0 + rnd() * Q.litSpan + (1 - rad / (0.47 * W)) * Q.rim;
       g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
       g.beginPath();
       g.ellipse(cx, cy, sz, sz * (0.4 + rnd() * 0.18), rot, 0, Math.PI * 2);
@@ -94,8 +98,10 @@ function makeLeafClusterTexture(seed) {
 }
 
 // 소나무 바늘 다발 카드 — 바늘 모양 방사형 스프릭
-function makeNeedleSprigTexture(seed) {
-  return makeCanvasTex(256, 256, (g, W, H) => {
+function makeNeedleSprigTexture(seed, pal) {
+  const P = Object.assign({ hue0: 128, hueSpan: 24, sat0: 34, satSpan: 14, lit0: 18, litSpan: 16 }, pal || {});
+  return makeCanvasTex(256, 256, (g, W, H, pl) => {
+    const Q = pl ? Object.assign({}, P, pl) : P;
     const rnd = vMulberry32(seed);
     g.clearRect(0, 0, W, H);
     const cx = W * 0.5, cy = H * 0.5;
@@ -105,9 +111,9 @@ function makeNeedleSprigTexture(seed) {
       const len = W * (0.20 + rnd() * 0.24);
       const ox = cx + Math.cos(a) * len * 0.42, oy = cy + Math.sin(a) * len * 0.42;
       const spread = 0.30 + rnd() * 0.22;
-      const hue = 128 + rnd() * 24;
-      const lit = 18 + rnd() * 16;
-      g.strokeStyle = `hsl(${hue.toFixed(0)}, ${34 + rnd() * 14}%, ${lit.toFixed(0)}%)`;
+      const hue = Q.hue0 + rnd() * Q.hueSpan;
+      const lit = Q.lit0 + rnd() * Q.litSpan;
+      g.strokeStyle = `hsl(${hue.toFixed(0)}, ${Q.sat0 + rnd() * Q.satSpan}%, ${lit.toFixed(0)}%)`;
       g.lineWidth = 1.7 + rnd() * 1.4;
       g.lineCap = 'round';
       for (let n = -2; n <= 2; n++) {
@@ -123,15 +129,17 @@ function makeNeedleSprigTexture(seed) {
 }
 
 // 수양버들 드레이프 카드 — 위에서 아래로 늘어진 가는 가지와 잎
-function makeWillowDrapeTexture(seed) {
-  return makeCanvasTex(128, 256, (g, W, H) => {
+function makeWillowDrapeTexture(seed, pal) {
+  const P = Object.assign({ hue0: 80, hueSpan: 22, sat0: 34, satSpan: 14, lit0: 24, litSpan: 18, strokeHue: 76, strokeSat: 32, strokeLit: 26 }, pal || {});
+  return makeCanvasTex(128, 256, (g, W, H, pl) => {
+    const Q = pl ? Object.assign({}, P, pl) : P;
     const rnd = vMulberry32(seed);
     g.clearRect(0, 0, W, H);
     const strands = 7;
     for (let s = 0; s < strands; s++) {
       const x0 = W * (0.08 + 0.84 * (s + 0.5) / strands) + (rnd() - 0.5) * 6;
       let x = x0;
-      g.strokeStyle = `hsl(${76 + rnd() * 16}, ${32 + rnd() * 10}%, ${26 + rnd() * 12}%)`;
+      g.strokeStyle = `hsl(${Q.strokeHue + rnd() * 16}, ${Q.strokeSat + rnd() * 10}%, ${Q.strokeLit + rnd() * 12}%)`;
       g.lineWidth = 1.7;
       g.beginPath();
       g.moveTo(x, 0);
@@ -146,7 +154,7 @@ function makeWillowDrapeTexture(seed) {
         const yy = t * H * 0.98;
         const px = x0 + Math.sin(t * 9.0 + s) * 5.0 + (rnd() - 0.5) * 7;
         const sz = 4.5 + rnd() * 5.0;
-        g.fillStyle = `hsl(${80 + rnd() * 22}, ${34 + rnd() * 14}%, ${24 + rnd() * 18}%)`;
+        g.fillStyle = `hsl(${Q.hue0 + rnd() * Q.hueSpan}, ${Q.sat0 + rnd() * Q.satSpan}%, ${Q.lit0 + rnd() * Q.litSpan}%)`;
         g.beginPath();
         g.ellipse(px, yy, sz * 0.5, sz * 1.75, (rnd() - 0.5) * 0.7, 0, Math.PI * 2);
         g.fill();

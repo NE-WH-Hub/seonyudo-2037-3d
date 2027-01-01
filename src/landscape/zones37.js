@@ -254,39 +254,43 @@ function buildAquatics(Z, M) {
 }
 
 // ── 기둥 담쟁이 (절차적 알파 잎 카드 텍스처) ──────────────────────────────────
-function makeIvyTexture() {
+function makeIvyTexture(pal) {
+  const P = Object.assign({ hue0: 88, hueSpan: 44, sat0: 30, satSpan: 20, lit0: 20, litSpan: 20, strokeH: 80, strokeS: 28, strokeL: 26 }, pal || {});
   const c = document.createElement('canvas');
   c.width = 256; c.height = 384;
   const g = c.getContext('2d');
-  const rnd = h32(3701);
-  g.clearRect(0, 0, 256, 384);
-  // 줄기(가느다란 덩굴선) 3~4줄
-  for (let s = 0; s < 4; s++) {
-    let x = 38 + s * 60 + rnd() * 16, y = 384;
-    g.strokeStyle = 'rgba(70,84,48,0.9)';
-    g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(x, y);
-    while (y > 0) { x += (rnd() - 0.5) * 22; y -= 18 + rnd() * 14; g.lineTo(Math.max(12, Math.min(244, x)), y); }
-    g.stroke();
+  function draw(pl) {
+    const Q = pl ? Object.assign({}, P, pl) : P;
+    const rnd = h32(3701);
+    g.clearRect(0, 0, 256, 384);
+    for (let s = 0; s < 4; s++) {
+      let x = 38 + s * 60 + rnd() * 16, y = 384;
+      g.strokeStyle = `hsla(${Q.strokeH}, ${Q.strokeS}%, ${Q.strokeL}%, 0.9)`;
+      g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(x, y);
+      while (y > 0) { x += (rnd() - 0.5) * 22; y -= 18 + rnd() * 14; g.lineTo(Math.max(12, Math.min(244, x)), y); }
+      g.stroke();
+    }
+    for (let k = 0; k < 230; k++) {
+      const cx = 14 + rnd() * 228, cy = 10 + rnd() * 364;
+      const rx = 9 + rnd() * 12, ry = rx * (0.78 + rnd() * 0.45);
+      const rot = rnd() * Math.PI * 2;
+      const hue = Q.hue0 + rnd() * Q.hueSpan;
+      const sat = Q.sat0 + rnd() * Q.satSpan;
+      const lit = Q.lit0 + rnd() * Q.litSpan;
+      g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = `hsla(${(hue + 12).toFixed(0)}, 30%, ${(lit + 14).toFixed(0)}%, 0.55)`;
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(cx - Math.cos(rot) * rx * 0.8, cy - Math.sin(rot) * rx * 0.8); g.lineTo(cx + Math.cos(rot) * rx * 0.8, cy + Math.sin(rot) * rx * 0.8); g.stroke();
+    }
   }
-  // 잎사귀 220장 (심장형에 가까운 타원 + 잎맥)
-  for (let k = 0; k < 230; k++) {
-    const cx = 14 + rnd() * 228, cy = 10 + rnd() * 364;
-    const rx = 9 + rnd() * 12, ry = rx * (0.78 + rnd() * 0.45);
-    const rot = rnd() * Math.PI * 2;
-    const hue = 88 + rnd() * 44;
-    const sat = 30 + rnd() * 20;
-    const lit = 20 + rnd() * 20;
-    g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
-    g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = `hsla(${(hue + 12).toFixed(0)}, 30%, ${(lit + 14).toFixed(0)}%, 0.55)`;
-    g.lineWidth = 1;
-    g.beginPath(); g.moveTo(cx - Math.cos(rot) * rx * 0.8, cy - Math.sin(rot) * rx * 0.8); g.lineTo(cx + Math.cos(rot) * rx * 0.8, cy + Math.sin(rot) * rx * 0.8); g.stroke();
-  }
+  draw(null);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   t.needsUpdate = true;
+  t.userData.seasonCanvas = { draw: (p) => { draw(p); t.needsUpdate = true; } };
   return t;
 }
 

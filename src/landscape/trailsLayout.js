@@ -409,16 +409,17 @@ function buildTrail(def, pav) {
   let cur = null;
   for (const st of stations) {
     let kindGap = null;
+    let gapCircleHit = null;
     if (pointInPoly(st.x, st.z, pav.walk)) kindGap = 'walkway';
     else if (pointInPoly(st.x, st.z, pav.plaza)) kindGap = 'plaza';
     else if (pav.gapCircles) {
       for (const gc of pav.gapCircles) {
-        if ((gc.trailIds || []).indexOf(def.id) >= 0 && Math.hypot(st.x - gc.x, st.z - gc.z) < gc.r) { kindGap = gc.kind; break; }
+        if ((gc.trailIds || []).indexOf(def.id) >= 0 && Math.hypot(st.x - gc.x, st.z - gc.z) < gc.r) { kindGap = gc.kind; gapCircleHit = gc; break; }
       }
     }
     if (kindGap) {
       if (cur && cur.kind === kindGap) { cur.b = st.i; }
-      else { if (cur) gaps.push(cur); cur = { a: st.i, b: st.i, kind: kindGap }; }
+      else { if (cur) gaps.push(cur); cur = { a: st.i, b: st.i, kind: kindGap, gc: gapCircleHit }; }
     } else if (cur) { gaps.push(cur); cur = null; }
   }
   if (cur) gaps.push(cur);
@@ -426,6 +427,29 @@ function buildTrail(def, pav) {
   if (closed && gaps.length >= 2 && gaps[0].a === 0 && gaps[gaps.length - 1].b === m - 1) {
     const last = gaps.pop();
     gaps[0].a = last.a;
+  }
+  // v4.0 (룩뎁 마감): 시간의 정원 둘레 산책로(timeRing) 개구부 끝 표본을 접합 패드 중심 쪽으로 당겨(반경 R_cut)
+  //   패드(1.56 m) 밖으로 남던 리본 모서리 쐐기 잔디 틈을 없앤다. 표본 수·호장(s)·개구부 수는 그대로.
+  for (const g of gaps) {
+    const gc = g.gc;
+    if (!gc || !gc.clip) continue;
+    const rc = Math.sqrt(Math.max(0.01, gc.padR * gc.padR - hw * hw)) - 0.03;
+    const snap = (idx) => {
+      if (idx < 0 || idx >= stations.length) return;
+      const st = stations[idx];
+      const ox = st.x, oz = st.z;
+      const dx = ox - gc.x, dz = oz - gc.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (Math.abs(d - rc) < 1e-6) return;
+      const nx = gc.x + (dx / d) * rc, nz = gc.z + (dz / d) * rc;
+      // 기존 좌우 에지에서 법선을 복원해 새 중심에 다시 건다
+      const enx = (st.lx - ox) / hw, enz = (st.lz - oz) / hw;
+      st.x = nx; st.z = nz;
+      st.lx = nx + enx * hw; st.lz = nz + enz * hw;
+      st.rx = nx - enx * hw; st.rz = nz - enz * hw;
+    };
+    snap(g.a - 1);
+    snap(g.b + 1);
   }
   // 리본 구간(개구부 제외)
   const segments = [];

@@ -30,6 +30,12 @@ import { createSurfaceMaterial } from '../terrain/terrainCore.js';
 import { buildBuildings, buildBuildingsLayout, buildBuildingsSummary } from '../buildings/index.js';
 import { buildLandscape } from '../landscape/index.js';
 import { buildTrails } from '../landscape/trails.js';
+import { buildSeonyugyoLayout } from '../bridges/bridgeGeometry.js';
+import { createAtmosphere } from '../experience/atmosphere.js';
+import { createWalker } from '../experience/walker.js';
+import { createMinimap } from '../experience/minimap.js';
+import { getWalkSurface, getWalkHeight, WALK_LIMITS } from '../experience/walkSurface.js';
+import { PLACES, getPlace, DEFAULT_WALK_SPAWN } from '../experience/places.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -277,6 +283,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       // v3.7: 전 구역(9개 구역) 실사 전수 조사 + 빈 공간 일괄 채우기 공개 훅
       window.__SY_ZONES37 = land.summary.zones37 ? Object.assign({ ready: true, version: 'v3.7' }, land.summary.zones37, { zone37Count: land.summary.zone37Count }) : null;
       stage3.ready = true;
+      initExperience(land, land.layout, land.timeGardenWest, terrainMat);
       window.__SY_STAGE3 = {
         ready: true,
         assets: assets.stats,
@@ -288,6 +295,67 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     } catch (e) {
       window.__SY_ERRORS.push('stage3: ' + (e && e.message ? e.message : e));
       stage3.error = String(e && e.message ? e.message : e);
+    }
+  }
+
+  // ── 4단계 체험 초기화 (3단계 조경·재질이 준비된 뒤 호출) ─────────────────────
+  function initExperience(land, layoutResult, tgwBuild, terrainMat) {
+    const tgw = land.timeGardenWest;
+    const L = layoutResult;
+    // 야간 불빛 위치: 가로등(기존 16 + 3.7 23기) · 석등(기존 2 + 확장 4) · 선유교 경관등
+    const lightSources = [];
+    for (const l of ((L.props && L.props.lamps) || [])) lightSources.push({ x: l.x, y: l.y + 3.62, z: l.z, color: [1.0, 0.86, 0.60] });
+    for (const l of ((L.zones37 && L.zones37.lamps) || [])) lightSources.push({ x: l.x, y: l.y + 3.62, z: l.z, color: [1.0, 0.86, 0.60] });
+    for (const l of ((L.zones37 && L.zones37.stoneLanterns) || [])) lightSources.push({ x: l.x, y: l.y + 1.52, z: l.z, color: [1.0, 0.82, 0.55] });
+    for (const p of ((tgw && tgw.lightPoints) || [])) lightSources.push({ x: p[0], y: p[1], z: p[2], color: [1.0, 0.83, 0.56] });
+    const pm = land.picnicMeadow;
+    for (const p of ((pm && pm.lightPoints) || [])) lightSources.push({ x: p[0], y: p[1], z: p[2], color: [1.0, 0.85, 0.60] });
+    try {
+      const SG = buildSeonyugyoLayout();
+      for (let i = 0; i < SG.archWalkSamples.length; i += 5) {
+        const s = SG.archWalkSamples[i];
+        lightSources.push({ x: s.x, y: s.y + 0.98, z: s.z, color: [1.0, 0.90, 0.72] });
+      }
+      const addSegLights = (a, b, y0, y1, step) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const n = Math.max(1, Math.round(len / step));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          lightSources.push({ x: a[0] + (b[0] - a[0]) * t, y: y0 + (y1 - y0) * t + 0.98, z: a[1] + (b[1] - a[1]) * t, color: [1.0, 0.90, 0.72] });
+        }
+      };
+      addSegLights(SG.existingBridge.start, SG.existingBridge.end, SG.existingBridge.y, SG.existingBridge.y, 9);
+      addSegLights(SG.southApproach.start, SG.southApproach.end, SG.southApproach.y, SG.southApproach.y, 9);
+      addSegLights(SG.northBridge.start, SG.northBridge.end, SG.northBridge.startY, SG.northBridge.endY, 8);
+    } catch (e) { window.__SY_ERRORS.push('experience-lights: ' + (e && e.message ? e.message : e)); }
+    try {
+      atmosphere = createAtmosphere({
+        scene, env, matLib: stage3.matLib, matLibM: stage3.matLib ? stage3.matLib.M : null,
+        landscape: { group: land.group, timeGardenWest: tgw },
+        picnicMeadow: pm,
+        terrainMat,
+        lightSources,
+      });
+      // env 가 river 수면 색조를 직접 받도록
+      env.setWaterToneSink((tone) => river.userData.setTone(tone));
+      exp.season = atmosphere.state.season; exp.timeOfDay = atmosphere.state.timeOfDay;
+      if (hud) { hud.setSeason(exp.season); hud.setTimeOfDay(exp.timeOfDay); }
+      applyPendingHash();
+    } catch (e) {
+      window.__SY_ERRORS.push('experience: ' + (e && e.message ? e.message : e));
+    }
+  }
+  function applyPendingHash() {
+    const pd = exp.pending;
+    if (!pd) return;
+    if (pd.season) setSeason(pd.season, true);
+    if (pd.time) setTimeOfDay(pd.time, true);
+    if (pd.clean) document.body.classList.toggle('clean-view', !!pd.clean);
+    if (pd.minimap != null) toggleMinimap(pd.minimap);
+    if (pd.walk) {
+      setExpMode('walk');
+      walker.teleport(pd.walk.x, pd.walk.z, pd.walk.yawDeg, pd.walk.fromY);
+      updateReadout(pd.walk.x, pd.walk.z);
     }
   }
 
@@ -309,6 +377,9 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   let activePreset = null;
   let camTween = null;
   let pointerOverHud = false;
+  // ── 4단계 체험 상태 ──────────────────────────────────────────────────────
+  let atmosphere = null, walker = null, minimap = null;
+  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, pending: null };
 
   function applyColorMode() {
     const zone = state.zoneColor;
@@ -403,6 +474,49 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     hud.setReadout(describePoint(x, z));
   }
 
+  // ── 4단계: 체험 제어 함수 (모드·계절·시간대·미니맵·빠른 이동) ──────────────────
+  function setExpMode(mode) {
+    if (!walker) return exp.mode;
+    const m = walker.setMode(mode === 'walk' ? 'walk' : 'orbit');
+    exp.mode = m;
+    if (hud) hud.setMode(m);
+    return m;
+  }
+  function setSeason(key, instant) {
+    if (!atmosphere) { exp.pending = Object.assign({}, exp.pending, { season: key }); return false; }
+    const ok = atmosphere.setSeason(key, instant !== false);
+    if (ok) { exp.season = key; if (hud) hud.setSeason(key); }
+    return ok;
+  }
+  function setTimeOfDay(key, instant) {
+    if (!atmosphere) { exp.pending = Object.assign({}, exp.pending, { time: key }); return false; }
+    const ok = atmosphere.setTimeOfDay(key, instant !== false);
+    if (ok) { exp.timeOfDay = key; if (hud) hud.setTimeOfDay(key); }
+    return ok;
+  }
+  function travelTo(id) {
+    const p = getPlace(id);
+    if (!p) return false;
+    if (exp.mode === 'walk' && walker) {
+      walker.teleport(p.walk.x, p.walk.z, p.walk.yawDeg, p.walk.fromY);
+      updateReadout(p.walk.x, p.walk.z);
+      return true;
+    }
+    // 조망 모드: 부드럽게 비행
+    flyToView({ position: p.view.position, target: p.view.target, fov: p.view.fov, dur: 950 });
+    updateReadout(p.view.target[0], p.view.target[2]);
+    return true;
+  }
+  function toggleMinimap(v) {
+    if (!minimap) return exp.minimap;
+    const on = v == null ? !exp.minimap : !!v;
+    exp.minimap = on;
+    minimap.setVisible(on);
+    if (hud) hud.setView('minimap', on);
+    return on;
+  }
+  function onWalkerMode(m) { exp.mode = m; if (hud) hud.setMode(m); }
+
   hud = createHud({
     root: hudRoot,
     presets: CAMERA_PRESETS.map((p) => ({ id: p.id, label: p.label })),
@@ -412,6 +526,17 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       { id: 'markers', label: '검수 핀' },
       { id: 'zoneColor', label: '구역색' },
     ],
+    experience: {
+      modes: [{ id: 'orbit', label: '조망' }, { id: 'walk', label: '걷기' }],
+      seasons: [{ id: 'spring', label: '봄' }, { id: 'summer', label: '여름' }, { id: 'autumn', label: '가을' }, { id: 'winter', label: '겨울' }],
+      times: [{ id: 'morning', label: '아침' }, { id: 'day', label: '낮' }, { id: 'sunset', label: '노을' }, { id: 'night', label: '밤' }],
+      views: [{ id: 'minimap', label: '미니맵' }],
+      onMode: (m) => setExpMode(m),
+      onSeason: (k) => setSeason(k),
+      onTime: (k) => setTimeOfDay(k),
+      onView: (k) => { if (k === 'minimap') toggleMinimap(); },
+      getMode: () => exp.mode,
+    },
     onPreset: (id) => setPreset(id, false),
     onToggle: (id) => toggle(id),
     onHoverChange: (v) => { pointerOverHud = v; },
@@ -431,6 +556,20 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     flyTo: (view) => flyToView(view),
     onOpenChange: (isOpen) => { if (isOpen && hud) hud.setOpen(false); },
   });
+
+  // ── 4단계: 1인칭 걷기 컨트롤러 · 미니맵 ─────────────────────────────────────
+  walker = createWalker({
+    camera, domElement: renderer.domElement, controls,
+    getSurface: getWalkSurface,
+    spawn: DEFAULT_WALK_SPAWN,
+    onModeChange: onWalkerMode,
+  });
+  minimap = createMinimap({
+    root: document.body,
+    onTravel: (id) => travelTo(id),
+    onToggle: (on) => { exp.minimap = on; if (hud) hud.setView('minimap', on); },
+  });
+  hud.setMode('orbit'); hud.setSeason('summer'); hud.setTimeOfDay('day'); hud.setView('minimap', true);
 
   // ── Pointer readout (raycast) ───────────────────────────────────────────
   const raycaster = new THREE.Raycaster();
@@ -487,6 +626,26 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         const hintEl = document.getElementById('hint');
         if (hudRootEl) hudRootEl.style.display = on ? 'none' : '';
         if (hintEl) hintEl.style.display = on ? 'none' : '';
+        document.body.classList.toggle('clean-view', on);
+        exp.pending = Object.assign({}, exp.pending, { clean: on });
+        applied = true;
+      } else if (key === 'season' && val) {
+        exp.pending = Object.assign({}, exp.pending, { season: val });
+        if (atmosphere) setSeason(val, true);
+        applied = true;
+      } else if (key === 'time' && val) {
+        exp.pending = Object.assign({}, exp.pending, { time: val });
+        if (atmosphere) setTimeOfDay(val, true);
+        applied = true;
+      } else if (key === 'minimap') {
+        const on = val !== '0';
+        exp.pending = Object.assign({}, exp.pending, { minimap: on });
+        if (minimap) toggleMinimap(on);
+        applied = true;
+      } else if (key === 'walk' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
+        const w = { x: n[0], z: n[1], yawDeg: Number.isFinite(n[2]) ? n[2] : 0 };
+        exp.pending = Object.assign({}, exp.pending, { walk: w });
+        if (walker) { setExpMode('walk'); walker.teleport(w.x, w.z, w.yawDeg, Number.isFinite(n[3]) ? n[3] : null); updateReadout(w.x, w.z); }
         applied = true;
       } else if (key === 'spawn' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
         const x = n[0], z = n[1], yaw = (Number.isFinite(n[2]) ? n[2] : 0) * Math.PI / 180;
@@ -559,9 +718,23 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         }
       });
     }
+    const expSnap = {
+      mode: exp.mode,
+      season: exp.season, timeOfDay: exp.timeOfDay,
+      atmosphere: atmosphere ? atmosphere.snapshot() : null,
+      walker: walker ? walker.snapshot() : null,
+      minimap: minimap ? minimap.snapshot() : null,
+      places: PLACES.map((p) => p.id),
+      tgw: (stage3.landscape && stage3.landscape.timeGardenWest) ? stage3.landscape.timeGardenWest.summary : null,
+      tgwFilteredZ37: (stage3.landscape && stage3.landscape.timeGardenWest) ? stage3.landscape.timeGardenWest.filteredZ37 : null,
+      picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
+    };
     return {
-      version: 'v2-stage3-buildings',
+      version: 'v2-stage4-experience',
+      stage: 'v2-stage3-buildings',
       ready: true,
+      experience: expSnap,
+      fps: +(1000 / (frameEma || 16)).toFixed(1),
       groundsUrl,
       datum: {
         unit: DATUM.unit, kEL: KEL, MWL_EL, HWL_EL, waterY: WATER_Y, riverBedY: RIVER_BED_Y,
@@ -639,6 +812,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
 
   // ── Loop ────────────────────────────────────────────────────────────────
   const clock = new THREE.Clock();
+  let prevT = 0;
+  const _expDir = new THREE.Vector3();
   let frames = 0;
   let lastFrameAt = performance.now();
   let frameEma = 16;
@@ -661,9 +836,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       }
     }
     const t = clock.getElapsedTime();
+    const dt = Math.min(0.05, Math.max(0.001, t - prevT));
+    prevT = t;
     river.userData.update(t);
     if (stage3.matLib) stage3.matLib.update(t);
-    env.update(camera, controls.target);
+    if (stage3.landscape && stage3.landscape.timeGardenWest && stage3.landscape.timeGardenWest.update) stage3.landscape.timeGardenWest.update(t);
+    if (stage3.landscape && stage3.landscape.picnicMeadow && stage3.landscape.picnicMeadow.update) stage3.landscape.picnicMeadow.update(t);
+    if (atmosphere) atmosphere.update(dt);
 
     if (camTween) {
       const k = Math.min(1, (now - camTween.t0) / camTween.dur);
@@ -672,10 +851,29 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, e);
       camera.fov = camTween.fromFov + (camTween.toFov - camTween.fromFov) * e;
       camera.updateProjectionMatrix();
-      if (k >= 1) { camTween = null; controls.enabled = true; }
+      if (k >= 1) { camTween = null; if (exp.mode !== 'walk') controls.enabled = true; }
     }
 
-    controls.update();
+    if (exp.mode === 'walk' && walker) {
+      if (camTween) { camTween = null; }
+      walker.update(dt, t);
+      env.update(camera, walker.targetPos(), dt);
+      if (frames % 12 === 0) updateReadout(walker.position.x, walker.position.z);
+    } else {
+      controls.update();
+      env.update(camera, controls.target, dt);
+    }
+    if (minimap) {
+      let mx, mz, myaw;
+      if (exp.mode === 'walk' && walker) {
+        mx = walker.position.x; mz = walker.position.z; myaw = walker.position.yaw;
+      } else {
+        mx = camera.position.x; mz = camera.position.z;
+        camera.getWorldDirection(_expDir);
+        myaw = Math.atan2(_expDir.x, -_expDir.z);
+      }
+      minimap.update({ x: mx, z: mz, yaw: myaw, mode: exp.mode }, now);
+    }
     if (editor) editor.update(camera);
     if (markers.visible) updateLabelScale(markers.userData.labels, camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight);
     renderer.render(scene, camera);
@@ -684,7 +882,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       const r = renderer.info.render;
       let triGround = 0;
       for (const m of groundMeshes) triGround += m.geometry.index ? m.geometry.index.count / 3 : 0;
-      hud.setStatsText(`draw calls ${r.calls} · frame tris ${(r.triangles / 1000).toFixed(1)}k · 지형 ${(triGround / 1000).toFixed(1)}k tris`);
+      hud.setStatsText(`draw calls ${r.calls} · frame tris ${(r.triangles / 1000).toFixed(1)}k · 지형 ${(triGround / 1000).toFixed(1)}k tris · ${Math.round(1000 / frameEma)}fps`);
     }
   }
   requestAnimationFrame(animate);
@@ -695,9 +893,52 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     applyPixelRatio();
   });
 
+  // ── 4단계 공개 훅 (검증·시연) ────────────────────────────────────────────────
+  window.__SY_EXPERIENCE = {
+    setMode: (m) => setExpMode(m),
+    toggleMode: () => setExpMode(exp.mode === 'walk' ? 'orbit' : 'walk'),
+    setSeason: (k, instant) => setSeason(k, instant),
+    setTimeOfDay: (k, instant) => setTimeOfDay(k, instant),
+    travel: (id) => travelTo(id),
+    toggleMinimap: (v) => toggleMinimap(v),
+    walkTeleport: (x, z, yawDeg, fromY) => (walker ? walker.teleport(x, z, yawDeg, fromY) : false),
+    key: (code, down) => { if (walker) walker.key(code, down); },
+    // 고정 스텝으로 걷기 이동을 즉시 시뮬레이션 (소프트웨어 렌더 환경의 검증용 — 실제 update 와 같은 함수 사용)
+    simulate: (seconds, step) => {
+      if (!walker || exp.mode !== 'walk') return null;
+      const st = step || 0.05;
+      const n = Math.max(1, Math.round((seconds || 1) / st));
+      const t0 = clock.getElapsedTime();
+      for (let i = 0; i < n; i++) walker.update(st, t0 + i * st);
+      updateReadout(walker.position.x, walker.position.z);
+      return walker.snapshot();
+    },
+    joystick: (x, y) => { if (walker) walker.setJoystick(x, y); },
+    releaseJoystick: () => { if (walker) walker.releaseJoystick(); },
+    look: (dx, dy) => { if (walker) walker.look(dx, dy); },
+    snapshot: () => ({
+      mode: exp.mode, season: exp.season, timeOfDay: exp.timeOfDay,
+      atmosphere: atmosphere ? atmosphere.snapshot() : null,
+      walker: walker ? walker.snapshot() : null,
+      minimap: minimap ? minimap.snapshot() : null,
+      places: PLACES.map((p) => ({ id: p.id, label: p.label, walk: p.walk })),
+      picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
+    }),
+    getSurface: (x, z, fromY) => getWalkSurface(x, z, fromY),
+    getHeight: (x, z, fromY) => getWalkHeight(x, z, fromY),
+    limits: WALK_LIMITS,
+    walker: () => walker,
+    minimap: () => minimap,
+    atmosphere: () => atmosphere,
+  };
+
   return {
     scene, camera, renderer, controls, env,
     setPreset, toggle, describePoint, applyHash, initStage3,
+    setExpMode, setSeason, setTimeOfDay, travelTo, toggleMinimap,
+    get walker() { return walker; },
+    get minimap() { return minimap; },
+    get atmosphere() { return atmosphere; },
     get stage3() { return stage3; },
     get frames() { return frames; },
   };
