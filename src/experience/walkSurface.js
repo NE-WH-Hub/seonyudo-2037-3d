@@ -98,90 +98,85 @@ export function resetWalkLayouts() { _L = null; }
 function collectCandidates(x, z, L) {
   const out = [];
 
-  // 0) 시간의 정원 서측 확장 지하 정원(timeGardenWest) — 통합 지하 바닥(9.20) · 서측 하강 계단 · 위층 보드워크(13.90)
-  //    · 연못/물움딩이/실개천 차단 · 디딤돌/목교 후보 · 시간의 정원과 단차 0 직결(통로 포함)
+  // 0) 시간의 정원 서측 직각 격자 지하 정원(timeGardenWest · v5.1) — uv(시간의 정원 로컬 축) 정렬 직사각형으로 판정
+  //    · 상부 목재 육교 2세그먼트(13.90: N arm u=6.2 · 크로스 데크 v=−51) · 중앙 계단(28단 · 중간 랜딩) · 서측 계단(30단)
+  //    · 통합 지하 바닥 9.20 · L자 반영 연못/남단 수조 차단 · 디딤돌 11 · 최소 목교(9.58) · 시간의 정원과 단차 0 직결(통로 포함)
   const TW = L.tgw;
   {
-    const inPit = inWestPit(x, z);
-    // 서측 하강 계단 (지상 13.80 → 지하 9.20 · +x 방향 하강)
-    {
-      const S = TW.stairs;
-      if (z >= S.z0 - 0.03 && z <= S.z1 + 0.03 && x >= S.topX - 0.05 && x <= S.bottomX + S.bottomPadLen + 0.05) {
-        let y;
-        const t = x - S.topX;
-        if (t <= 0) y = S.topY;
-        else {
-          let k = Math.floor(t / S.tread);
-          if (k < 0) k = 0; else if (k > S.steps - 1) k = S.steps - 1;
-          y = S.topY - (k + 1) * S.riser;
-          if (y < S.bottomY) y = S.bottomY;
-        }
-        out.push({ y, kind: 'tgwStair' });
+    const wuv = tgUV(x, z);
+    const wu = wuv[0], wv = wuv[1];
+    const inPit = inWestPit(x, z) || (wu >= -6.2 - 0.001 && wu <= 6.2 + 0.001 && wv <= -20.475 + 0.03 && wv >= -24.85 - 0.02);
+    // 상부 목재 육교(13.90)
+    for (let d = 0; d < TW.decks.length; d++) {
+      const dk = TW.decks[d];
+      if (wu >= dk.u0 - 0.03 && wu <= dk.u1 + 0.03 && wv >= dk.v0 - 0.03 && wv <= dk.v1 + 0.03) out.push({ y: dk.y, kind: 'tgwBoardwalk' });
+    }
+    // 서측 하강 계단 (u −30.5 → −20.9 · +u 동쪽으로 하강)
+    const SW = TW.westStair;
+    if (wv >= SW.v0 - 0.03 && wv <= SW.v1 + 0.03 && wu >= SW.topU - 0.05 && wu <= SW.bottomU + SW.bottomPadLen + 0.05) {
+      let y;
+      const t = wu - SW.topU;
+      if (t <= 0) y = SW.topY;
+      else {
+        let k = Math.floor(t / SW.tread);
+        if (k < 0) k = 0; else if (k > SW.steps - 1) k = SW.steps - 1;
+        y = SW.topY - (k + 1) * SW.riser;
+        if (y < SW.bottomY) y = SW.bottomY;
       }
+      out.push({ y, kind: 'tgwStair' });
+    }
+    // 중앙 계단 (크로스 데크 북쪽 가장자리 vTop → +v 방향 하강 · 2플라이트 × 14단 · 중간 랜딩 1.6 m)
+    const CS = TW.centralStair;
+    let centralY = null;
+    if (wu >= CS.u0 - 0.03 && wu <= CS.u1 + 0.03 && wv >= CS.vTop - 0.03 && wv <= CS.vPadEnd + 0.03) {
+      const dd = wv - CS.vTop;
+      let y;
+      if (dd <= 0) y = CS.topY;
+      else if (dd <= CS.flightRun) {
+        let k = Math.floor(dd / CS.tread);
+        if (k < 0) k = 0; else if (k > CS.stepsPerFlight - 1) k = CS.stepsPerFlight - 1;
+        y = CS.topY - (k + 1) * CS.riser;
+      } else if (dd <= CS.flightRun + CS.landingRun) y = CS.landingY;
+      else if (dd <= CS.run) {
+        let k = Math.floor((dd - CS.flightRun - CS.landingRun) / CS.tread);
+        if (k < 0) k = 0; else if (k > CS.stepsPerFlight - 1) k = CS.stepsPerFlight - 1;
+        y = CS.landingY - (k + 1) * CS.riser;
+      } else y = CS.bottomY;
+      centralY = y;
+      out.push({ y, kind: 'tgwCentralStair' });
     }
     if (inPit) {
       let tgwBlocked = false;
-      // 연못(회전 타원)
-      const P = TW.pond;
-      {
-        const dx = x - P.x, dz = z - P.z, co = Math.cos(P.rot || 0), si = Math.sin(P.rot || 0);
-        const lu = dx * co + dz * si, lv = -dx * si + dz * co;
-        if ((lu / (P.rx + 0.10)) * (lu / (P.rx + 0.10)) + (lv / (P.rz + 0.10)) * (lv / (P.rz + 0.10)) < 1.0) tgwBlocked = true;
-      }
-      // 폭포 물움딩이
-      const Sp = TW.splash;
-      if (Math.hypot(x - Sp.x, z - Sp.z) < Sp.r + 0.06) tgwBlocked = true;
-      // 계단식 실개천
-      for (let i = 0; i < TW.stream.length - 1; i++) {
-        const ax = TW.stream[i][0], az = TW.stream[i][1], bx = TW.stream[i + 1][0], bz = TW.stream[i + 1][1];
-        const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
-        let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
-        if (t < 0) t = 0; else if (t > 1) t = 1;
-        if (Math.hypot(x - (ax + ex * t), z - (az + ez * t)) < TW.streamHalfW + 0.06) tgwBlocked = true;
-      }
-      // 작은 목교 (실개천 횡단)
-      const BR = TW.bridge;
-      {
-        const dx = x - BR.center[0], dz = z - BR.center[1];
-        const c = Math.cos(BR.rot), sn = Math.sin(BR.rot);
-        const lu = dx * c + dz * sn, lv = -dx * sn + dz * c;
-        if (Math.abs(lu) <= BR.len / 2 + 0.05 && Math.abs(lv) <= BR.wid / 2 + 0.05) {
-          out.push({ y: BR.deckY, kind: 'tgwBridge' });
-          tgwBlocked = false;
+      // 중앙 계단·서측 계단의 고체 부분은 바닥으로 뚫고 지나갈 수 없다(단차 > 0.55 m)
+      if (centralY != null && centralY > TW.pit.floorY + 0.55) tgwBlocked = true;
+      if (wv >= SW.v0 - 0.03 && wv <= SW.v1 + 0.03 && wu >= SW.topU - 0.05 && wu <= SW.bottomU + SW.bottomPadLen + 0.05) {
+        const t2 = wu - SW.topU;
+        if (t2 > 0) {
+          let k2 = Math.floor(t2 / SW.tread); if (k2 > SW.steps - 1) k2 = SW.steps - 1;
+          const y2 = SW.topY - (k2 + 1) * SW.riser;
+          if (y2 > TW.pit.floorY + 0.55) tgwBlocked = true;
         }
       }
-      // 연못 디딤돌
+      // L자 반영 연못 (직사각 조합 · 0.08 여유)
+      for (let r = 0; r < TW.pondRects.length; r++) {
+        const pr = TW.pondRects[r];
+        if (wu > pr.u0 - 0.08 && wu < pr.u1 + 0.08 && wv > pr.v0 - 0.08 && wv < pr.v1 + 0.08) tgwBlocked = true;
+      }
+      // 남단 벽천 수조
+      const FB = TW.fountain;
+      if (wu > FB.u0 - 0.08 && wu < FB.u1 + 0.08 && wv > FB.v0 - 0.08 && wv < FB.v1 + 0.08) tgwBlocked = true;
+      // 최소 목재 다리 (긴 반영 연못 단면)
+      const BR = TW.bridge;
+      if (wu >= BR.u0 - 0.05 && wu <= BR.u1 + 0.05 && wv >= BR.v0 - 0.05 && wv <= BR.v1 + 0.05) {
+        out.push({ y: BR.deckY, kind: 'tgwBridge' });
+        tgwBlocked = false;
+      }
+      // 화강암 디딤돌 11
       for (let i = 0; i < TW.stepping.length; i++) {
         const st = TW.stepping[i];
-        if (Math.hypot(x - st.x, z - st.z) <= st.r + 0.16) {
-          out.push({ y: st.y, kind: 'tgwStepping' });
-          tgwBlocked = false;
-        }
+        if (Math.hypot(wu - st.u, wv - st.v) <= st.r + 0.16) { out.push({ y: st.y, kind: 'tgwStepping' }); tgwBlocked = false; }
       }
       if (!tgwBlocked) out.push({ y: TW.pit.floorY, kind: 'tgwFloor' });
-    }
-    // 위층 육교 연장부: 곡선 전망 발코니 · 보드워크(13.90) · 굽이 노드 · 전망대
-    for (let b = 0; b < TW.boardwalk.length; b++) {
-      const pts = TW.boardwalk[b];
-      let bd = Infinity;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
-        const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
-        let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
-        if (t < 0) t = 0; else if (t > 1) t = 1;
-        const qx = ax + ex * t, qz = az + ez * t;
-        const d2 = (x - qx) * (x - qx) + (z - qz) * (z - qz);
-        if (d2 < bd) bd = d2;
-      }
-      if (Math.sqrt(bd) <= TW.deckHalfW + 0.03) { out.push({ y: TW.deckY, kind: 'tgwBoardwalk' }); break; }
-    }
-    if (TW.node && Math.hypot(x - TW.node.x, z - TW.node.z) <= TW.node.r) out.push({ y: TW.deckY, kind: 'tgwBoardwalk' });
-    {
-      const O = TW.overlook;
-      const dx = x - O.x, dz = z - O.z;
-      const c = Math.cos(O.rot), sn = Math.sin(O.rot);
-      const lu = dx * c + dz * sn, lv = -dx * sn + dz * c;
-      if (Math.abs(lu) <= O.len / 2 + 0.05 && Math.abs(lv) <= O.wid / 2 + 0.05) out.push({ y: TW.deckY, kind: 'tgwOverlook' });
     }
   }
 

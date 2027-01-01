@@ -7,6 +7,7 @@ import { ANCHORS } from '../config/anchors.js';
 import { getGroundDef } from '../terrain/heightQuery.js';
 import { PLACES } from './places.js';
 import { PICNIC_POLY } from '../landscape/picnicMeadowLayout.js';
+import { PIT_POLY } from '../terrain/westGardenShape.js';
 
 export function createMinimap({ root, onTravel, onToggle }) {
   const wrap = document.createElement('div');
@@ -70,18 +71,8 @@ export function createMinimap({ root, onTravel, onToggle }) {
     const co = Math.cos(tg.rot), si = Math.sin(tg.rot), hu = tg.size[0] / 2, hv = tg.size[1] / 2;
     return [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, v]) => [tg.center[0] + u * co + v * si, tg.center[1] - u * si + v * co]);
   })();
-  const tgwCorners = (() => {
-    // 확장 정원 화분 타원 (대략 40각)
-    const cx = -60.0, cz = -44.0, rot = 0.5235987755982988, a = 11.0, b = 8.0;
-    const co = Math.cos(rot), si = Math.sin(rot);
-    const pts = [];
-    for (let i = 0; i < 36; i++) {
-      const th = (i / 36) * Math.PI * 2;
-      const u = a * Math.cos(th), v = b * Math.sin(th);
-      pts.push([cx + u * co - v * si, cz + u * si + v * co]);
-    }
-    return pts;
-  })();
+  // v5.1: 서측 직각 격자 지하 정원 외곽(직각 계단식 18각 · westGardenShape 단일 진실)
+  const tgwCorners = PIT_POLY.map((p) => [p[0], p[1]]);
 
   function computeView() {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;

@@ -74,7 +74,11 @@ const ROLE_COLORS = {
   bambooCulm: { spring: '#84ad50', summer: '#6f9a42', autumn: '#c3a044', winter: '#9aa674' },
   bambooLeafTint: { spring: '#ffffff', summer: '#ffffff', autumn: '#ffe9cf', winter: '#eef4f8' },
   pondWater: { spring: '#4e8f8a', summer: '#3f7570', autumn: '#4a7c78', winter: '#8fb6c4' },
-  tgwFloor: { spring: '#86956a', summer: '#7f8e5e', autumn: '#93855c', winter: '#9aa39c' },
+  tgwFloor: { spring: '#d2b183', summer: '#c9a56f', autumn: '#cba269', winter: '#c2b6a2' },
+  // v5.1 직각 격자 중정 — 화단 블룸 3색(계절 색조 연동)
+  tgwBloomA: { spring: '#f6bcd4', summer: '#ef86ae', autumn: '#e39a52', winter: '#d5ccc4' },
+  tgwBloomB: { spring: '#f8ed9a', summer: '#f2d24a', autumn: '#ecb43a', winter: '#cfc8b8' },
+  tgwBloomC: { spring: '#ece7ff', summer: '#d8c8f5', autumn: '#cba2da', winter: '#cfccd2' },
   waterfallTint: { spring: '#cfe9f4', summer: '#bfe0f2', autumn: '#f2dcc0', winter: '#dcecf4' },
   // 피크닉 잔디밭 & 꽃밭(4단계 추가)
   picnicLawn: { spring: '#b9dd8c', summer: '#9fce72', autumn: '#c3bd76', winter: '#c8d2c4' },
@@ -155,6 +159,9 @@ export function createAtmosphere(opts) {
   if (tgwMats.pondMat) trackRole(tgwMats.pondMat, 'pondWater');
   if (tgwMats.floorMat) trackRole(tgwMats.floorMat, 'tgwFloor');
   if (tgwMats.fallMat) trackRole(tgwMats.fallMat, 'waterfallTint', 'uniform');
+  if (tgwMats.bloomMatA) trackRole(tgwMats.bloomMatA, 'tgwBloomA');
+  if (tgwMats.bloomMatB) trackRole(tgwMats.bloomMatB, 'tgwBloomB');
+  if (tgwMats.bloomMatC) trackRole(tgwMats.bloomMatC, 'tgwBloomC');
   // 피크닉 잔디밭 & 꽃밭 재질
   const pmMats = (opts.picnicMeadow && opts.picnicMeadow.materials) || {};
   if (pmMats.picnicLawn) trackRole(pmMats.picnicLawn, 'picnicLawn');

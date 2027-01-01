@@ -44,4 +44,4 @@ export function nearestPlace(x, z) {
 }
 
 // 기본 걷기 시작점 (확장 정원 보드워크에서 시간의 정원 쪽을 바라보는 자리)
-export const DEFAULT_WALK_SPAWN = { x: -12.6, z: -34.0, yaw: 2.29 };
+export const DEFAULT_WALK_SPAWN = { x: -7.94, z: -25.59, yaw: -0.9948 };   // v5.1: 서측 직각 중정 상부 육교 N arm(u=6.2 · v=−29.0) 위에서 중앙 계단 방향(−v)으로

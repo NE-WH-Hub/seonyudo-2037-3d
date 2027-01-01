@@ -1,17 +1,17 @@
-// 선유도 v2 — 5단계: 「시간의 정원 서측 통합 지하 정원(timeGardenWest)」 Three.js 빌더
-//  · 형상·배치는 timeGardenWestLayout.js 가 단일 계산. 여기서는 메시·인스턴싱만 전개한다.
-//  · 구성: 지하 바닥(y 9.20 · 전 구역) · 노출 콘크리트 옹벽(9.20→13.84 · 코핑) + 지상 난간 · 서측 하강 계단(30단 + 양측 난간)
-//          · 시간의 정원 둘레 산책로 아래 포털(천장 슬래브 + 상인방)
-//          · 위층 육교 연장부(곡선 전망 발코니/보드워크 13.90 · 전망대 · 지하 바닥까지 내려서는 기둥)
-//          · 작은 폭포(13.80 → 9.50) · 계단식 실개천 · 연못 · 디딤돌 · 작은 목교
-//          · 남서 한 구역 대나무길(클러스터 34) · 전통 석등 4기(밤 점등) · 목재 평상 3기 · 이끼 바위 · 고사리 · 수생식물
-//  · 시즌·야간 연동: 재질 userData.seasonRole ('bambooCulm' | 'bambooLeaf' | 'pondWater' | 'tgwFloor') · userData.nightGlow
+// 선유도 v2 — 5.1단계: 「시간의 정원 서측 직각 격자 지하 정원(timeGardenWest)」 Three.js 빌더
+//  · 형상·배치는 timeGardenWestLayout.js 가 단일 계산(uv = 시간의 정원 로컬 축). 여기서는 makeRoot(시간의 정원 중심·회전) 로컬 프레임에서 메시·인스턴싱만 전개한다.
+//  · 구성: 따뜻한 황토·마사토 바닥(9.20 전 구역) + 화강암 판석 보행 동선 + 흰자갈 길 + 화단(연석 0.30 m)
+//          · 노출 콘크리트 옹벽(9.20→13.84 · 물때 띠 · 화강암 코핑) + 지상 추락방지 난간 · 직각 격벽 7면(→13.62 · 개구부 20곳 + 화강암 문틀)
+//          · 시간의 정원 육교 가로줄(u=+6.2)을 연장한 직선 목재 육교(13.90 · 격벽 위) + 크로스 데크(v=−51) + **중앙 계단**(28단 · 폭 3.0 · 중간 랜딩 · 스텝 LED)
+//          · 서측 하강 계단(30단 · 서측 날개 외벽 정렬 슬롯) · timeRing 아래 포털(천장 슬래브·상인방)
+//          · 수경·폭포 중정: 직각 3단 캐스케이드(13.80→9.20) · L자 반영 연못(114.8 m²) · 디딤돌 11 · 최소 목교 · 수련/부들 · 남단 벽천 수조
+//          · 대나무길 중정(44클러스터 · 약 156대) · 이끼·고사리 중정 · 사계절 초화·허브 중정(16화단) · 계절 들꽃 계단 정원(9화단)
+//          · 전통 석등 10기 · 평상 2 · 벤치 8 · 야간 볼라드 10 · 벽면 간접등 32 · 담쟁이 덩굴 카드
+//  · 시즌·야간 연동: userData.seasonRole ('bambooCulm' | 'bambooLeaf' | 'pondWater' | 'tgwFloor' | 'waterfallTint' | 'tgwBloomA/B/C') · userData.nightGlow
 
 import * as THREE from 'three';
-import { addBox, addCyl, addBeam, mergeStatic } from '../buildings/buildKit.js';
-import { DECK_Y, DECK_HW } from './timeGardenWestLayout.js';
-import { tgWorld } from '../terrain/timeGardenShape.js';
-import { inWestPit } from '../terrain/westGardenShape.js';
+import { addBox, addCyl, addBeam, mergeStatic, makeRoot } from '../buildings/buildKit.js';
+import { TG_SHAPE, tgWorld } from '../terrain/timeGardenShape.js';
 
 // ── 대나무 잎 카드 텍스처 (256×256 알파 컷아웃 · 계절 팔레트로 같은 캔버스 재도색) ─────────────
 function makeBambooLeafTexture() {
@@ -38,9 +38,7 @@ function makeBambooLeafTexture() {
         const hue = pal.hue0 + rnd() * pal.hueSpan;
         const sat = pal.sat0 + rnd() * pal.satSpan;
         const lit = pal.lit0 + rnd() * pal.litSpan;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(la);
+        ctx.save(); ctx.translate(px, py); ctx.rotate(la);
         ctx.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
         ctx.beginPath(); ctx.ellipse(ll * 0.45, 0, ll * 0.52, ll * 0.115, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -50,48 +48,83 @@ function makeBambooLeafTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  tex.userData.seasonRedraw = draw;
   draw({ hue0: 82, hueSpan: 36, sat0: 42, satSpan: 22, lit0: 32, litSpan: 22, branchH: 70, branchS: 32, branchL: 28 });
+  tex.userData.seasonCanvas = { draw: (pal) => { draw(pal); tex.needsUpdate = true; } };
   tex.needsUpdate = true;
   return tex;
 }
 
-// ── 지하 정원 바닥 텍스처 (노출 콘크리트 판석 + 물때·이끼 얼룩 · 절차적 캔버스) ─────────────────
-function makePitFloorTexture() {
+// ── 담쟁이 덩굴 카드 텍스처 (256×384 알파 컷아웃 · 계절 팔레트 재도색 — 덩굴원과 같은 기법) ────────
+function makeIvyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 384;
+  const g = c.getContext('2d');
+  function h32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function draw(Q) {
+    const rnd = h32(3701);
+    g.clearRect(0, 0, 256, 384);
+    for (let s = 0; s < 4; s++) {
+      let x = 38 + s * 60 + rnd() * 16, y = 384;
+      g.strokeStyle = `hsla(${Q.strokeH}, ${Q.strokeS}%, ${Q.strokeL}%, 0.9)`;
+      g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(x, y);
+      while (y > 0) { x += (rnd() - 0.5) * 22; y -= 18 + rnd() * 14; g.lineTo(Math.max(12, Math.min(244, x)), y); }
+      g.stroke();
+    }
+    for (let k = 0; k < 230; k++) {
+      const cx = 14 + rnd() * 228, cy = 10 + rnd() * 364;
+      const rx = 9 + rnd() * 12, ry = rx * (0.78 + rnd() * 0.45);
+      const rot = rnd() * Math.PI * 2;
+      const hue = Q.hue0 + rnd() * Q.hueSpan, sat = Q.sat0 + rnd() * Q.satSpan, lit = Q.lit0 + rnd() * Q.litSpan;
+      g.fillStyle = `hsl(${hue.toFixed(0)}, ${sat.toFixed(0)}%, ${lit.toFixed(0)}%)`;
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = `hsla(${(hue + 12).toFixed(0)}, 30%, ${(lit + 14).toFixed(0)}%, 0.55)`;
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(cx - Math.cos(rot) * rx * 0.8, cy - Math.sin(rot) * rx * 0.8); g.lineTo(cx + Math.cos(rot) * rx * 0.8, cy + Math.sin(rot) * ry * 0.0 + ry * 0.0); g.stroke();
+    }
+  }
+  draw({ hue0: 88, hueSpan: 44, sat0: 30, satSpan: 20, lit0: 20, litSpan: 20, strokeH: 80, strokeS: 28, strokeL: 26 });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.userData.seasonCanvas = { draw: (p) => { draw(p); t.needsUpdate = true; } };
+  t.needsUpdate = true;
+  return t;
+}
+
+// ── 지하 정원 바닥 텍스처 — 따뜻한 황토·마사토 (회색 판석 타일 폐기 · 시간의 정원 흙바닥과 어우러지는 톤) ──
+function makeClayFloorTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#8d9184';
+  g.fillStyle = '#ead9bd';
   g.fillRect(0, 0, 512, 512);
   let s = 424242;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  // 큰 판석 줄눈 (4×4 · 2 m 격자 → 타일 8 m)
-  g.strokeStyle = 'rgba(60,64,58,0.45)';
-  g.lineWidth = 2;
-  for (let k = 0; k <= 4; k++) {
-    const p = (k / 4) * 512;
-    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
-    g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
-  }
-  // 이끼·물때 얼룩
-  for (let i = 0; i < 190; i++) {
-    const x = rnd() * 512, y = rnd() * 512, r = 14 + rnd() * 60;
+  // 부드러운 흙결·모래 얼룩 (경계 이음새 없는 유기적 무늬 — 격자 줄눈 없음)
+  for (let i = 0; i < 240; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 16 + rnd() * 74;
     const grd = g.createRadialGradient(x, y, 1, x, y, r);
-    const moss = rnd() < 0.55;
-    grd.addColorStop(0, moss ? 'rgba(96,116,72,0.30)' : 'rgba(70,76,70,0.22)');
-    grd.addColorStop(1, 'rgba(90,100,80,0)');
+    const t = rnd();
+    grd.addColorStop(0, t < 0.5 ? 'rgba(255,247,228,0.20)' : (t < 0.82 ? 'rgba(170,132,86,0.16)' : 'rgba(120,128,92,0.14)'));
+    grd.addColorStop(1, 'rgba(210,190,150,0)');
     g.fillStyle = grd;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  // 미세 결
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(30,34,30,0.07)';
-    g.fillRect(rnd() * 512, rnd() * 512, 1.5, 1.5);
+  // 잔모래·자갈 입자
+  for (let i = 0; i < 1400; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 0.7 + rnd() * 1.3;
+    g.fillStyle = rnd() < 0.5 ? 'rgba(255,250,236,0.22)' : 'rgba(110,86,58,0.18)';
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // 옅은 마른 풀결
+  for (let i = 0; i < 160; i++) {
+    const x = rnd() * 512, y = rnd() * 512, a = rnd() * Math.PI, l = 4 + rnd() * 9;
+    g.strokeStyle = 'rgba(140,120,80,0.12)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1 / 8, 1 / 8);
   t.anisotropy = 4;
   return t;
 }
@@ -120,138 +153,37 @@ const WATERFALL_FRAG = /* glsl */`
   varying vec2 vUv;
   void main() {
     float x = vUv.x, y = vUv.y;
-    float wob = sin(y * 11.0 - uTime * 4.2 + x * 5.0) * 0.6 + sin(y * 23.0 - uTime * 6.5) * 0.4;
-    float streak = smoothstep(0.15, 0.95, sin(x * 34.0 + wob * 1.4) * 0.5 + 0.5);
-    float flow = fract(y * 2.6 - uTime * 1.55 + sin(x * 15.0) * 0.10);
-    float fall = smoothstep(0.0, 0.30, flow) * smoothstep(1.0, 0.55, flow);
-    float edge = smoothstep(0.0, 0.16, x) * smoothstep(1.0, 0.84, x);
-    vec3 col = mix(uTint * 0.82, vec3(1.0), streak * 0.85);
-    float a = (0.50 + 0.42 * streak) * mix(0.62, 1.0, fall) * edge;
-    a = max(a, edge * smoothstep(0.20, 0.0, y) * 0.92);
+    float wob = sin(y * 9.0 - uTime * 3.6 + x * 6.0) * 0.6 + sin(y * 21.0 - uTime * 5.8) * 0.4;
+    float streak = smoothstep(0.32, 0.95, sin(x * 44.0 + wob * 1.1) * 0.5 + 0.5);
+    float flow = fract(y * 2.2 - uTime * 1.35 + sin(x * 13.0) * 0.12);
+    float fall = smoothstep(0.0, 0.28, flow) * smoothstep(1.0, 0.55, flow);
+    float edge = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x);
+    vec3 col = mix(uTint * 0.78, vec3(0.93, 0.98, 1.0), streak * 0.52);
+    float a = (0.34 + 0.40 * streak) * mix(0.55, 1.0, fall) * edge;
+    a = max(a, edge * smoothstep(0.16, 0.0, y) * 0.90);
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
 
-function tangentAt(pts, i) {
-  const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-  const dx = b[0] - a[0], dz = b[1] - a[1];
-  const l = Math.hypot(dx, dz) || 1;
-  return [dx / l, dz / l];
-}
-
-// 중심선 pts([[x,z]...]) 를 따라 폭 width 로 띠(윗면 + 측면 + 아랫면) 지오메트리
-function ribbonGeo(pts, width, yTop, thick, tile, yBottomFn) {
-  const pos = [], uv = [], nor = [], idx = [];
-  const hw = width / 2;
-  let acc = 0;
-  const rows = [];
-  for (let i = 0; i < pts.length; i++) {
-    const t = tangentAt(pts, i);
-    const nx = -t[1], nz = t[0];
-    if (i > 0) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    const l = [pts[i][0] + nx * hw, pts[i][1] + nz * hw];
-    const r = [pts[i][0] - nx * hw, pts[i][1] - nz * hw];
-    rows.push({ c: pts[i], l, r, nx, nz, s: acc });
-  }
-  const pushQuad = (a, b, c, d, n) => {
-    const base = pos.length / 3;
-    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
-    for (let k = 0; k < 4; k++) nor.push(n[0], n[1], n[2]);
-    uv.push(a[3], a[4], b[3], b[4], c[3], c[4], d[3], d[4]);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  for (let i = 0; i < rows.length - 1; i++) {
-    const a = rows[i], b = rows[i + 1];
-    const ya = yTop, yb = yTop;
-    const yLos = yBottomFn ? yBottomFn(a.c) : yTop - thick;
-    const yLosB = yBottomFn ? yBottomFn(b.c) : yTop - thick;
-    const ua = a.s / tile, ub = b.s / tile, vw = width / tile;
-    pushQuad([a.l[0], ya, a.l[1], ua, 0], [a.r[0], ya, a.r[1], ua, vw], [b.r[0], yb, b.r[1], ub, vw], [b.l[0], yb, b.l[1], ub, 0], [0, 1, 0]);
-    pushQuad([a.l[0], yLos, a.l[1], ua, 0], [a.l[0], ya, a.l[1], ua, thick / tile], [b.l[0], yb, b.l[1], ub, thick / tile], [b.l[0], yLosB, b.l[1], ub, 0], [a.nx, 0, a.nz]);
-    pushQuad([a.r[0], ya, a.r[1], ua, 0], [a.r[0], yLos, a.r[1], ua, thick / tile], [b.r[0], yLosB, b.r[1], ub, thick / tile], [b.r[0], yb, b.r[1], ub, 0], [-a.nx, 0, -a.nz]);
-    pushQuad([a.r[0], yLos, a.r[1], ua, 0], [a.l[0], yLos, a.l[1], ua, vw], [b.l[0], yLosB, b.l[1], ub, vw], [b.r[0], yLosB, b.r[1], ub, 0], [0, -1, 0]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  return g;
-}
-
-function trimPolyline(pts, cuts, startCut, endCut) {
-  let a = pts.slice();
-  const near = (p, c, r) => Math.hypot(p[0] - c[0], p[1] - c[1]) < r;
-  let changed = true;
-  while (changed && a.length > 2) {
-    changed = false;
-    for (let i = 0; i < cuts.length; i++) {
-      const c = cuts[i];
-      if (near(a[0], c.pt, c.r)) { a.shift(); changed = true; }
-      else if (near(a[a.length - 1], c.pt, c.r)) { a.pop(); changed = true; }
-    }
-  }
-  if (startCut > 0 && a.length > 2) {
-    let acc = 0;
-    for (let i = 1; i < a.length; i++) {
-      const d = Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]);
-      if (acc + d > startCut) {
-        const t = (startCut - acc) / d;
-        a[0] = [a[i - 1][0] + (a[i][0] - a[i - 1][0]) * t, a[i - 1][1] + (a[i][1] - a[i - 1][1]) * t];
-        break;
-      }
-      acc += d;
-      if (i === a.length - 1) a = a.slice(-2);
-    }
-  }
-  if (endCut > 0 && a.length > 2) {
-    let acc = 0;
-    for (let i = a.length - 2; i >= 0; i--) {
-      const d = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]);
-      if (acc + d > endCut) {
-        const t = (endCut - acc) / d;
-        const q = [a[i + 1][0] + (a[i][0] - a[i + 1][0]) * t, a[i + 1][1] + (a[i][1] - a[i + 1][1]) * t];
-        a = a.slice(0, i + 1); a.push(q);
-        break;
-      }
-      acc += d;
-    }
-  }
-  const out = [a[0]];
-  for (let i = 1; i < a.length; i++) {
-    const q = out[out.length - 1];
-    if (Math.hypot(a[i][0] - q[0], a[i][1] - q[1]) > 1e-3) out.push(a[i]);
-  }
-  return out;
-}
-
-// 수면용 평평한 띠 지오메트리 (윗면만)
-function flatStripGeo(pts, width, y, tile) {
-  const pos = [], uv = [], idx = [];
-  const hw = width / 2;
-  let acc = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const t = tangentAt(pts, i);
-    const nx = -t[1], nz = t[0];
-    if (i > 0) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    pos.push(pts[i][0] + nx * hw, y, pts[i][1] + nz * hw, pts[i][0] - nx * hw, y, pts[i][1] - nz * hw);
-    uv.push(acc / tile, 0, acc / tile, width / tile);
-    if (i > 0) { const k = (i - 1) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
+// CC0 GLB 모델 스케일 표 (zones37.js MODEL_SCALE37 과 동일 규약)
+const MODEL_SCALE = {
+  grass_a: 3.4, grass_b: 2.4, grass_c: 6.5,
+  flower_a: 2.2, flower_b: 2.2, flower_c: 0.42, flower_d: 2.4, dandelion: 2.6,
+  shrub_c: 1.5, shrub_d: 3.5, nettle: 4.2, weed: 4.5, moss: 22.0,
+  rock_b: 9.0, rock_moss: 0.62, boulder: 0.95, stone: 7.0,
+};
 
 export function buildTimeGardenWest(layout, models, M) {
   const W = layout;
+  const root = makeRoot([TG_SHAPE.center[0], TG_SHAPE.center[1]], TG_SHAPE.rot, 'zones-timeGardenWest');
   const group = new THREE.Group();
-  group.name = 'zones-timeGardenWest';
+  group.name = 'zones-timeGardenWest-root';
+  root.add(group);
+  const struct = new THREE.Group();
+  struct.name = 'tgw-struct';
+  const add = (o) => { if (o) struct.add(o); };
 
   // ── 재질 ────────────────────────────────────────────────────────────────
   const leafTex = makeBambooLeafTexture();
@@ -265,22 +197,31 @@ export function buildTimeGardenWest(layout, models, M) {
   const pondMat = M.pondWater.clone();
   pondMat.name = 'tgw-pond-water';
   pondMat.userData.seasonRole = 'pondWater';
-  const pathMat = M.soil.clone();
-  pathMat.color = new THREE.Color('#b08a66');
-  pathMat.name = 'tgw-path-clay';
-  const floorMat = new THREE.MeshStandardMaterial({ map: makePitFloorTexture(), color: '#a9ad9c', roughness: 0.92, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: makeClayFloorTexture(), color: '#c2a06f', roughness: 0.94, metalness: 0.01 });
   floorMat.name = 'tgw-pit-floor';
   floorMat.userData.seasonRole = 'tgwFloor';
-  const wallMat = M.concrete.clone();
-  wallMat.name = 'tgw-pit-wall';
-  const copingMat = M.graniteDark.clone();
-  copingMat.name = 'tgw-pit-coping';
-  const rockMat = M.concreteDark.clone();
-  rockMat.color = new THREE.Color('#9fa29b');
-  rockMat.name = 'tgw-rock-stone';
+  const wallMat = M.concrete.clone(); wallMat.name = 'tgw-pit-wall';
+  const partMat = M.concrete.clone(); partMat.name = 'tgw-partition';
+  const copingMat = M.graniteDark.clone(); copingMat.name = 'tgw-pit-coping';
+  const trimMat = M.granite.clone(); trimMat.name = 'tgw-opening-trim';
+  const gravelMat = M.pebble.clone(); gravelMat.color = new THREE.Color('#e6dfd0'); gravelMat.name = 'tgw-white-gravel';
+  const leafCoverMat = M.leaves.clone(); leafCoverMat.color = new THREE.Color('#93a874'); leafCoverMat.name = 'tgw-moss-ground';
+  const bedSoilMat = M.bedSoil.clone(); bedSoilMat.name = 'tgw-bed-soil';
+  const rockMat = M.graniteDark.clone(); rockMat.color = new THREE.Color('#a4a79c'); rockMat.name = 'tgw-rock-stone';
+  const stairMat = M.concretePale.clone(); stairMat.name = 'tgw-stair';
+  stairMat.userData = {};
   const glowMat = new THREE.MeshStandardMaterial({ color: '#ffeccb', emissive: new THREE.Color('#ffd08a'), emissiveIntensity: 0.42, roughness: 0.4, metalness: 0.0 });
   glowMat.name = 'tgw-lantern-glow';
   glowMat.userData.nightGlow = { day: 0.42, night: 2.6 };
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#e8f1ff', emissive: new THREE.Color('#bfe0ff'), emissiveIntensity: 0.16, roughness: 0.35, metalness: 0.0 });
+  ledMat.name = 'tgw-step-led';
+  ledMat.userData.nightGlow = { day: 0.16, night: 2.3 };
+  const bloomMatA = new THREE.MeshStandardMaterial({ color: '#ef86ae', roughness: 0.72, metalness: 0.0 });
+  bloomMatA.name = 'tgw-bloom-a'; bloomMatA.userData.seasonRole = 'tgwBloomA';
+  const bloomMatB = new THREE.MeshStandardMaterial({ color: '#f2d24a', roughness: 0.72, metalness: 0.0 });
+  bloomMatB.name = 'tgw-bloom-b'; bloomMatB.userData.seasonRole = 'tgwBloomB';
+  const bloomMatC = new THREE.MeshStandardMaterial({ color: '#d8c8f5', roughness: 0.72, metalness: 0.0 });
+  bloomMatC.name = 'tgw-bloom-c'; bloomMatC.userData.seasonRole = 'tgwBloomC';
   const foamMat = new THREE.MeshBasicMaterial({ map: makeFoamTexture(), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
   foamMat.name = 'tgw-fall-foam';
   const fallMat = new THREE.ShaderMaterial({
@@ -291,349 +232,409 @@ export function buildTimeGardenWest(layout, models, M) {
   fallMat.name = 'tgw-waterfall';
   fallMat.userData.seasonRole = 'waterfallTint';
 
-  const pit = W.pit, stairs = W.stairs, water = W.water, bw = W.boardwalk;
-  const FLOOR = pit.floorY;
+  const FLOOR = W.pit.floorY, DECK_Y = W.deck.topY, PART_TOP = W.pit.partTopY, T = W.pit.wallT;
+  const lightPoints = [];
 
-  // ── 1) 지하 정원 바닥 (폴리곤 ShapeGeometry · y 9.20) ──────────────────────────
+  // ── 1) 바닥 (황토·마사토 · ShapeGeometry) ────────────────────────────────────────
   {
     const shape = new THREE.Shape();
-    pit.polygon.forEach((p, i) => { if (i === 0) shape.moveTo(p[0], -p[1]); else shape.lineTo(p[0], -p[1]); });
+    W.pit.uv.forEach((p, i) => { if (i === 0) shape.moveTo(p[0], -p[1]); else shape.lineTo(p[0], -p[1]); });
     shape.closePath();
     const geo = new THREE.ShapeGeometry(shape);
+    const uvA = geo.attributes.uv;
+    for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) / 6.0, uvA.getY(i) / 6.0);
+    uvA.needsUpdate = true;
     const m = new THREE.Mesh(geo, floorMat);
     m.rotation.x = -Math.PI / 2;
     m.position.y = FLOOR;
     m.name = 'tgw-pit-floor';
     m.receiveShadow = true;
-    group.add(m);
+    add(m);
   }
 
-  // ── 2) 외곽 옹벽(9.20 → 13.84) + 코핑 ──────────────────────────────────────────
+  // ── 2) 바닥 포장: 판석 동선 · 흰자갈 길 · 피복 · 화단 ────────────────────────────────
   {
-    const g = new THREE.Group(); g.name = 'tgw-pit-walls';
-    const t = pit.wallT, bodyTop = pit.wallBodyTopY, topY = pit.wallTopY, copingH = pit.copingH;
+    const g = new THREE.Group(); g.name = 'tgw-surfaces';
+    // 2a) 화강암 판석 동선
+    for (const p of W.paths) {
+      const w = p.u1 - p.u0, d = p.v1 - p.v0, th = 0.10;
+      addBox(g, trimMat, w, th, d, (p.u0 + p.u1) / 2, p.top - th / 2, (p.v0 + p.v1) / 2, { tile: 1.9, name: 'tgw-path' });
+      // 판석 이음 띠 (1.2 m 간격 · 얇은 graniteDark)
+      if (w > d) { for (let k = 1; k * 1.2 < w - 0.2; k++) addBox(g, copingMat, 0.03, 0.012, d - 0.04, p.u0 + k * 1.2, p.top + 0.006, (p.v0 + p.v1) / 2, { tile: 1.2, name: 'tgw-path-joint' }); }
+      else { for (let k = 1; k * 1.2 < d - 0.2; k++) addBox(g, copingMat, w - 0.04, 0.012, 0.03, (p.u0 + p.u1) / 2, p.top + 0.006, p.v0 + k * 1.2, { tile: 1.2, name: 'tgw-path-joint' }); }
+    }
+    // 2b) 흰자갈 길 + 낮은 화강암 연석
+    for (const gp of W.gravelPaths) {
+      const w = gp.u1 - gp.u0, d = gp.v1 - gp.v0, top = FLOOR + 0.060;
+      addBox(g, gravelMat, w, 0.09, d, (gp.u0 + gp.u1) / 2, top - 0.045, (gp.v0 + gp.v1) / 2, { tile: 1.3, name: 'tgw-gravel-path' });
+      const ct = FLOOR + 0.105, ch = 0.11;
+      addBox(g, copingMat, w + 0.20, ch, 0.10, (gp.u0 + gp.u1) / 2, ct - ch / 2, gp.v0 - 0.05, { tile: 1.4, name: 'tgw-gravel-curb' });
+      addBox(g, copingMat, w + 0.20, ch, 0.10, (gp.u0 + gp.u1) / 2, ct - ch / 2, gp.v1 + 0.05, { tile: 1.4, name: 'tgw-gravel-curb' });
+      addBox(g, copingMat, 0.10, ch, d, gp.u0 - 0.05, ct - ch / 2, (gp.v0 + gp.v1) / 2, { tile: 1.4, name: 'tgw-gravel-curb' });
+      addBox(g, copingMat, 0.10, ch, d, gp.u1 + 0.05, ct - ch / 2, (gp.v0 + gp.v1) / 2, { tile: 1.4, name: 'tgw-gravel-curb' });
+    }
+    // 2c) 바닥 피복(이끼·낙엽 마사토)
+    for (const gc of W.groundCover) {
+      addBox(g, leafCoverMat, gc.u1 - gc.u0, 0.03, gc.v1 - gc.v0, (gc.u0 + gc.u1) / 2, FLOOR + 0.015, (gc.v0 + gc.v1) / 2, { tile: 2.6, name: 'tgw-ground-cover' });
+    }
+    // 2d) 화단(화강암 연석 0.14 × 0.30 + 토양)
+    for (const b of W.beds) {
+      const w = b.u1 - b.u0, d = b.v1 - b.v0, h = 0.30, ct = 0.14;
+      const cx = (b.u0 + b.u1) / 2, cz = (b.v0 + b.v1) / 2;
+      addBox(g, copingMat, w + ct, h, ct, cx, FLOOR + h / 2 - 0.02, b.v0 - ct / 2 + 0.02, { tile: 1.5, name: 'tgw-bed-curb' });
+      addBox(g, copingMat, w + ct, h, ct, cx, FLOOR + h / 2 - 0.02, b.v1 + ct / 2 - 0.02, { tile: 1.5, name: 'tgw-bed-curb' });
+      addBox(g, copingMat, ct, h, d, b.u0 - ct / 2 + 0.02, FLOOR + h / 2 - 0.02, cz, { tile: 1.5, name: 'tgw-bed-curb' });
+      addBox(g, copingMat, ct, h, d, b.u1 + ct / 2 - 0.02, FLOOR + h / 2 - 0.02, cz, { tile: 1.5, name: 'tgw-bed-curb' });
+      addBox(g, bedSoilMat, Math.max(0.2, w - ct), 0.27, Math.max(0.2, d - ct), cx, FLOOR + 0.135, cz, { tile: 1.6, name: 'tgw-bed-soil' });
+    }
+    add(g);
+  }
+
+  // ── 3) 외곽 옹벽 · 코핑 · 격벽 · 문틀 · 연못 연석 ────────────────────────────────────
+  {
+    const g = new THREE.Group(); g.name = 'tgw-walls';
     for (const e of W.wallEdges) {
       if (e.kind === 'open') continue;
-      const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2;
-      const cx = mx + e.nx * (t / 2), cz = mz + e.nz * (t / 2);
+      const alongU = Math.abs(e.b[0] - e.a[0]) >= Math.abs(e.b[1] - e.a[1]);
+      const cx = (e.a[0] + e.b[0]) / 2 + e.nu * (T / 2), cz = (e.a[1] + e.b[1]) / 2 + e.nv * (T / 2);
       if (e.kind === 'portal') {
-        // 통로 좌우 벽 — 둘레 산책로(하부 13.45) 아래 천장 슬래브(13.44)까지만
         const h = 13.44 - FLOOR;
-        addBox(g, wallMat, e.len + t, h, t, cx, FLOOR + h / 2, cz, { tile: 2.4, ry: e.ry, name: 'tgw-portal-wall' });
+        if (alongU) addBox(g, wallMat, e.len + T, h, T, cx, FLOOR + h / 2, cz, { tile: 2.4, name: 'tgw-portal-wall' });
+        else addBox(g, wallMat, T, h, e.len + T, cx, FLOOR + h / 2, cz, { tile: 2.4, name: 'tgw-portal-wall' });
+      } else if (e.kind === 'gateLow') {
+        const h = PART_TOP - FLOOR;
+        addBox(g, wallMat, e.len + 0.1, h, T, cx, FLOOR + h / 2, cz, { tile: 2.4, name: 'tgw-gate-low' });
+        addBox(g, M.concreteDark, e.len + 0.12, 0.50, T + 0.02, cx, FLOOR + 0.27, cz, { tile: 2.0, name: 'tgw-wall-damp' });
       } else {
-        const h = bodyTop - FLOOR;
-        // 모서리 채움(+t): 길이 방향 양 끝을 t/2 씩 연장
-        addBox(g, wallMat, e.len + t, h, t, cx, FLOOR + h / 2, cz, { tile: 2.4, ry: e.ry, name: 'tgw-pit-wall' });
-        // 물때 띠(하단 0.55 m — 짙은 콘크리트)
-        addBox(g, M.concreteDark, e.len + t + 0.02, 0.55, t + 0.03, cx, FLOOR + 0.275, cz, { tile: 2.0, ry: e.ry, name: 'tgw-wall-damp' });
-        // 코핑(화강암 0.58 폭 × 0.10)
-        const cw = t + 0.13;
-        addBox(g, copingMat, e.len + cw, copingH, cw, cx, bodyTop + copingH / 2, cz, { tile: 2.0, ry: e.ry, name: 'tgw-pit-coping' });
+        const h = W.pit.wallBodyTopY - FLOOR;
+        if (alongU) {
+          addBox(g, wallMat, e.len + T, h, T, cx, FLOOR + h / 2, cz, { tile: 2.4, name: 'tgw-pit-wall' });
+          addBox(g, M.concreteDark, e.len + T + 0.02, 0.55, T + 0.03, cx, FLOOR + 0.275, cz, { tile: 2.0, name: 'tgw-wall-damp' });
+          addBox(g, copingMat, e.len + T + 0.13, W.pit.copingH, T + 0.13, cx, W.pit.wallBodyTopY + W.pit.copingH / 2, cz, { tile: 2.0, name: 'tgw-pit-coping' });
+        } else {
+          addBox(g, wallMat, T, h, e.len + T, cx, FLOOR + h / 2, cz, { tile: 2.4, name: 'tgw-pit-wall' });
+          addBox(g, M.concreteDark, T + 0.03, 0.55, e.len + T + 0.02, cx, FLOOR + 0.275, cz, { tile: 2.0, name: 'tgw-wall-damp' });
+          addBox(g, copingMat, T + 0.13, W.pit.copingH, e.len + T + 0.13, cx, W.pit.wallBodyTopY + W.pit.copingH / 2, cz, { tile: 2.0, name: 'tgw-pit-coping' });
+        }
       }
     }
-    // 지상 추락방지 난간 — 옹벽 코핑 위(13.84) · 높이 1.05 · 계단 입구는 열어 둔다
-    for (const r of W.rimRail) {
-      const dx = r.b[0] - r.a[0], dz = r.b[1] - r.a[1], L = Math.hypot(dx, dz);
-      if (L < 0.4) continue;
-      const postMat = M.steelDark;
-      const n = Math.max(1, Math.round(L / 2.2));
-      const baseY = r.kind === 'stairCheek' ? topY : topY;
-      for (let i = 0; i <= n; i++) {
-        const tt = i / n;
-        addBox(g, postMat, 0.06, 1.09, 0.06, r.a[0] + dx * tt, baseY + 0.545, r.a[1] + dz * tt, { tile: 1.2, name: 'tgw-rim-rail-post' });
+    // 내부 격벽 7면 (바닥 → 13.62 · 개구부 문틀)
+    for (const p of W.partitions) {
+      for (const b of p.boxes) {
+        const len = b.a1 - b.a0, mid = (b.a0 + b.a1) / 2, h = b.y1 - b.y0, yc = (b.y0 + b.y1) / 2;
+        if (p.axis === 'v') addBox(g, partMat, p.thickness, h, len, p.coord, yc, mid, { tile: 2.3, name: 'tgw-partition' });
+        else addBox(g, partMat, len, h, p.thickness, mid, yc, p.coord, { tile: 2.3, name: 'tgw-partition' });
       }
-      addBeam(g, M.woodWarm, [r.a[0], baseY + 1.07, r.a[1]], [r.b[0], baseY + 1.07, r.b[1]], 0.085, 0.06, { tile: 1.2, name: 'tgw-rim-rail-hand' });
-      addBeam(g, M.steelSilver, [r.a[0], baseY + 0.58, r.a[1]], [r.b[0], baseY + 0.58, r.b[1]], 0.045, 0.04, { tile: 1.2, name: 'tgw-rim-rail-mid' });
+      for (const o of p.openings) {
+        // 개구부 화강암 문틀: 상인방 띠 + 양쪽 잼
+        const yL = FLOOR + o.h - 0.06;
+        if (p.axis === 'v') {
+          addBox(g, trimMat, p.thickness + 0.08, 0.12, o.w + 0.34, p.coord, yL, o.at, { tile: 1.6, name: 'tgw-opening-trim' });
+          addBox(g, trimMat, p.thickness + 0.08, o.h, 0.11, p.coord, FLOOR + o.h / 2, o.at - o.w / 2 - 0.055, { tile: 1.6, name: 'tgw-opening-trim' });
+          addBox(g, trimMat, p.thickness + 0.08, o.h, 0.11, p.coord, FLOOR + o.h / 2, o.at + o.w / 2 + 0.055, { tile: 1.6, name: 'tgw-opening-trim' });
+        } else {
+          addBox(g, trimMat, o.w + 0.34, 0.12, p.thickness + 0.08, o.at, yL, p.coord, { tile: 1.6, name: 'tgw-opening-trim' });
+          addBox(g, trimMat, 0.11, o.h, p.thickness + 0.08, o.at - o.w / 2 - 0.055, FLOOR + o.h / 2, p.coord, { tile: 1.6, name: 'tgw-opening-trim' });
+          addBox(g, trimMat, 0.11, o.h, p.thickness + 0.08, o.at + o.w / 2 + 0.055, FLOOR + o.h / 2, p.coord, { tile: 1.6, name: 'tgw-opening-trim' });
+        }
+      }
     }
-    mergeStatic(g);
-    group.add(g);
+    // 연못 · 남단 수조 화강암 연석 (상단 9.44)
+    const cy = FLOOR + 0.12, chh = 0.24, cw = 0.22;
+    for (let i = 0; i < W.water.pondOutline.length; i++) {
+      const a = W.water.pondOutline[i], b = W.water.pondOutline[(i + 1) % W.water.pondOutline.length];
+      const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv);
+      if (Math.abs(du) >= Math.abs(dv)) addBox(g, copingMat, L + cw, chh, cw, (a[0] + b[0]) / 2, cy, a[1], { tile: 1.5, name: 'tgw-pond-curb' });
+      else addBox(g, copingMat, cw, chh, L + cw, a[0], cy, (a[1] + b[1]) / 2, { tile: 1.5, name: 'tgw-pond-curb' });
+    }
+    {
+      const F = W.water.fountain, cx = (F.u0 + F.u1) / 2, cz = (F.v0 + F.v1) / 2, w = F.u1 - F.u0, d = F.v1 - F.v0;
+      addBox(g, copingMat, w + cw, chh, cw, cx, cy, F.v0, { tile: 1.5, name: 'tgw-fountain-curb' });
+      addBox(g, copingMat, w + cw, chh, cw, cx, cy, F.v1, { tile: 1.5, name: 'tgw-fountain-curb' });
+      addBox(g, copingMat, cw, chh, d, F.u0, cy, cz, { tile: 1.5, name: 'tgw-fountain-curb' });
+      addBox(g, copingMat, cw, chh, d, F.u1, cy, cz, { tile: 1.5, name: 'tgw-fountain-curb' });
+      // 벽천 배경 석판 · 물받이 돌턱 3단 · 상단 물받이 홈
+      addBox(g, copingMat, F.width + 0.5, F.topY - FLOOR - 0.08, 0.12, F.uC, FLOOR + (F.topY - FLOOR - 0.08) / 2 + 0.05, -106.0 + 0.055, { tile: 1.8, name: 'tgw-fountain-backdrop' });
+      for (const ly of [12.65, 11.35, 10.20]) addBox(g, copingMat, F.width + 0.36, 0.14, 0.46, F.uC, ly, -105.70, { tile: 1.6, name: 'tgw-fountain-lip' });
+      addBox(g, copingMat, F.width + 0.5, 0.22, 0.30, F.uC, 13.69, -105.80, { tile: 1.6, name: 'tgw-fountain-weir' });
+    }
+    // 동벽 캐스케이드 배경 석판 · 물받이 돌턱 3단 · 상단 물받이 홈
+    {
+      const F = W.water.waterfall;
+      addBox(g, copingMat, 0.12, F.topY - FLOOR - 0.06, F.width + 0.5, 26.99, FLOOR + (F.topY - FLOOR - 0.06) / 2, F.vC, { tile: 1.8, name: 'tgw-cascade-backdrop' });
+      for (const ly of F.lips) addBox(g, copingMat, 0.56, 0.14, F.width + 0.36, 26.69, ly, F.vC, { tile: 1.6, name: 'tgw-cascade-lip' });
+      addBox(g, copingMat, 0.30, 0.22, F.width + 0.5, 26.85, 13.69, F.vC, { tile: 1.6, name: 'tgw-cascade-weir' });
+    }
+    add(g);
   }
 
-  // ── 3) 서측 하강 계단(30단 · 13.80 → 9.20) + 날개벽 + 양측 난간 + 상·하단 랜딩 ─────────
+  // ── 4) 지상 추락방지 난간 (코핑 위 13.84 · 높이 1.05 — 시간의 정원 난간과 동일 제원) ─────────
+  {
+    const g = new THREE.Group(); g.name = 'tgw-rim-rails';
+    const railRun = (a, b, baseY, o) => {
+      const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv);
+      if (L < 0.4) return;
+      const h = o.h || 1.05, sp = o.spacing || 2.2, n = Math.max(1, Math.round(L / sp));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        addBox(g, M.steelDark, 0.06, h + 0.04, 0.06, a[0] + du * t, baseY + (h + 0.04) / 2, a[1] + dv * t, { tile: 1.2, name: (o.name || 'tgw-rim-rail') + '-post' });
+      }
+      addBeam(g, M.woodWarm, [a[0], baseY + h + 0.03, a[1]], [b[0], baseY + h + 0.03, b[1]], 0.085, 0.06, { tile: 1.2, name: (o.name || 'tgw-rim-rail') + '-handrail' });
+      addBeam(g, M.steelSilver, [a[0], baseY + h * 0.54, a[1]], [b[0], baseY + h * 0.54, b[1]], 0.045, 0.04, { tile: 1.2, name: (o.name || 'tgw-rim-rail') + '-midrail' });
+      addBeam(g, M.steelDark, [a[0], baseY + 0.09, a[1]], [b[0], baseY + 0.09, b[1]], 0.035, 0.14, { tile: 1.2, name: (o.name || 'tgw-rim-rail') + '-toe' });
+    };
+    for (const r of W.rimRail) railRun(r.a, r.b, r.baseY, { h: W.pit.railH, spacing: 2.15, name: 'tgw-rim-rail' });
+    add(g);
+  }
+
+  // ── 5) 시간의 정원 둘레 산책로 아래 포털 (천장 슬래브 + 상인방 + 화강암 띠) ──────────────────
+  {
+    const g = new THREE.Group(); g.name = 'tgw-portal';
+    const P = W.portal;
+    addBox(g, wallMat, P.ceil.lenU, P.ceil.thick, P.ceil.lenV, P.ceil.u, P.ceil.topY - P.ceil.thick / 2, P.ceil.v, { tile: 2.4, name: 'tgw-portal-ceiling' });
+    const lh = P.lintel.y1 - P.lintel.y0;
+    addBox(g, M.concreteDark, P.lintel.lenU, lh, P.lintel.lenV, P.lintel.u, P.lintel.y0 + lh / 2, P.lintel.v, { tile: 2.2, name: 'tgw-portal-lintel' });
+    addBox(g, trimMat, P.lintel.lenU + 0.1, 0.10, 0.10, P.lintel.u, P.lintel.y0 - 0.04, P.lintel.v, { tile: 1.8, name: 'tgw-portal-lintel-trim' });
+    add(g);
+  }
+
+  // ── 6) 서측 하강 계단 (30단 · 13.80 → 9.20) + 날개벽 + 난간 + 상·하단 랜딩 ──────────────────
+  const ledBoxes = [];    // 스텝 LED (야간 발광 — night 그룹에서 별도 병합)
   {
     const g = new THREE.Group(); g.name = 'tgw-west-stairs';
-    const s = stairs, zc = (s.z0 + s.z1) / 2, W_ = s.width;
-    // 상단 랜딩(지상 13.80 → 상면 13.82 · 화강암)
+    const s = W.stairs.west, vc = (s.v0 + s.v1) / 2, Wd = s.width;
+    // 상단 랜딩(지상 13.82)
     {
-      const lm = s.topLanding, len = lm.x1 - lm.x0;
-      addBox(g, M.granite, len, 0.20, W_ + 0.4, (lm.x0 + lm.x1) / 2, lm.y - 0.10, zc, { tile: 2.4, name: 'tgw-stair-top-landing' });
+      const lm = s.topLanding, len = lm.u1 - lm.u0;
+      addBox(g, trimMat, len, 0.20, Wd + 0.4, (lm.u0 + lm.u1) / 2, lm.y - 0.10, vc, { tile: 2.4, name: 'tgw-stair-top-landing' });
     }
-    // 디딤판 30단 (콘크리트 · 상면 y = topY − (k+1)·riser)
     for (let k = 0; k < s.steps; k++) {
-      const xc = s.topX + (k + 0.5) * s.tread;
+      const uc = s.topU + (k + 0.5) * s.tread;
       const top = s.topY - (k + 1) * s.riser;
       const bottom = FLOOR - 0.55;
       const h = Math.max(0.2, top - bottom);
-      addBox(g, M.granite, s.tread + 0.02, h, W_, xc, top - h / 2, zc, { tile: 2.2, name: 'tgw-stair-step' });
-      addBox(g, M.graniteDark, s.tread + 0.02, 0.03, W_, xc, top + 0.012, zc, { tile: 1.4, name: 'tgw-stair-nosing' });
+      addBox(g, stairMat, s.tread + 0.02, h, Wd, uc, top - h / 2, vc, { tile: 2.2, name: 'tgw-stair-step' });
+      addBox(g, copingMat, s.tread + 0.02, 0.03, Wd, uc, top + 0.012, vc, { tile: 1.4, name: 'tgw-stair-nosing' });
+      ledBoxes.push({ w: 0.03, h: 0.025, d: Wd - 0.25, u: uc - s.tread / 2 + 0.035, y: top - 0.03, v: vc });
     }
-    // 하단 패드(9.20 → 9.24)
-    addBox(g, M.granite, s.bottomPadLen + 0.25, 0.16, W_ + 0.3, s.bottomX + s.bottomPadLen / 2, FLOOR + 0.06, zc, { tile: 2.4, name: 'tgw-stair-bottom-pad' });
-    // 계단 슬롯 양측 날개벽 (발치 9.20 → 코핑 13.84)
-    for (const zz of [s.z0, s.z1]) {
-      const zcWall = zz + (zz === s.z0 ? -0.18 : 0.18);
-      const h = pit.wallBodyTopY - FLOOR;
-      addBox(g, wallMat, s.run + 0.3, h, 0.36, s.topX + s.run / 2 - 0.05, FLOOR + h / 2, zcWall, { tile: 2.2, name: 'tgw-stair-cheek' });
-      addBox(g, copingMat, s.run + 0.42, pit.copingH, 0.52, s.topX + s.run / 2 - 0.05, pit.wallBodyTopY + pit.copingH / 2, zcWall, { tile: 2.0, name: 'tgw-stair-cheek-coping' });
-      // 난간 (기둥 + 경사 손잡이)
+    addBox(g, trimMat, s.bottomPadLen + 0.25, 0.16, Wd + 0.3, s.bottomU + s.bottomPadLen / 2, FLOOR + 0.06, vc, { tile: 2.4, name: 'tgw-stair-bottom-pad' });
+    for (const vv of [s.v0, s.v1]) {
+      const vcWall = vv + (vv === s.v0 ? -0.18 : 0.18);
+      const h = W.pit.wallBodyTopY - FLOOR;
+      addBox(g, wallMat, s.run + 0.3, h, 0.36, s.topU + s.run / 2 - 0.05, FLOOR + h / 2, vcWall, { tile: 2.2, name: 'tgw-stair-cheek' });
+      addBox(g, copingMat, s.run + 0.42, W.pit.copingH, 0.52, s.topU + s.run / 2 - 0.05, W.pit.wallBodyTopY + W.pit.copingH / 2, vcWall, { tile: 2.0, name: 'tgw-stair-cheek-coping' });
       const n = 6;
       for (let i = 0; i <= n; i++) {
         const tt = i / n;
-        const x = s.topX + 0.1 + tt * (s.run - 0.2);
+        const u = s.topU + 0.1 + tt * (s.run - 0.2);
         const baseY = s.topY - tt * (s.topY - s.bottomY);
-        addBox(g, M.woodDark, 0.09, 1.06, 0.09, x, baseY + 0.53, zz, { tile: 1.2, name: 'tgw-stair-rail-post' });
+        addBox(g, M.woodDark, 0.09, 1.06, 0.09, u, baseY + 0.53, vv, { tile: 1.2, name: 'tgw-stair-rail-post' });
       }
       for (const hRail of [1.04, 0.56]) {
-        addBeam(g, M.woodDark, [s.topX + 0.08, s.topY + hRail, zz], [s.bottomX - 0.02, s.bottomY + hRail, zz], 0.075, 0.07, { tile: 1.2, name: 'tgw-stair-rail' });
+        addBeam(g, M.woodDark, [s.topU + 0.08, s.topY + hRail, vv], [s.bottomU - 0.02, s.bottomY + hRail, vv], 0.075, 0.07, { tile: 1.2, name: 'tgw-stair-rail' });
       }
     }
-    mergeStatic(g);
-    group.add(g);
+    add(g);
   }
 
-  // ── 4) 포털 — 시간의 정원 둘레 산책로 아래 통로(천장 슬래브 + 상인방) ───────────────────
+  // ── 7) 중앙 계단 (28단 · 2플라이트 · 중간 랜딩 1.6 m · 폭 3.0 m · 스텝 LED) + 체크벽 + 난간 ─────
   {
-    const g = new THREE.Group(); g.name = 'tgw-portal';
-    const P = W.portal, tgRot = P.tgRot;
-    const c1 = tgWorld(P.ceil.u, P.ceil.v);
-    addBox(g, wallMat, P.ceil.lenU, P.ceil.thick, P.ceil.lenV, c1[0], P.ceil.topY - P.ceil.thick / 2, c1[1], { tile: 2.4, ry: tgRot, name: 'tgw-portal-ceiling' });
-    const c2 = tgWorld(P.lintel.u, P.lintel.v);
-    const lh = P.lintel.y1 - P.lintel.y0;
-    addBox(g, M.concreteDark, P.lintel.lenU, lh, P.lintel.lenV, c2[0], P.lintel.y0 + lh / 2, c2[1], { tile: 2.2, ry: tgRot, name: 'tgw-portal-lintel' });
-    // 상인방 하단 모서리 화강암 띠 (문틀 느낌)
-    addBox(g, copingMat, P.lintel.lenU + 0.1, 0.10, 0.10, c2[0], P.lintel.y0 - 0.04, c2[1], { tile: 1.8, ry: tgRot, name: 'tgw-portal-lintel-trim' });
-    mergeStatic(g);
-    group.add(g);
-  }
-
-  // ── 5) 곡선 전망 발코니 · 보드워크(가로 육교 연장부) · 전망대 (지하 정원 위 13.90) ─────────
-  {
-    const g = new THREE.Group(); g.name = 'tgw-boardwalk';
-    const node = bw.balcony[bw.balcony.length - 1];
-    const cuts = [{ pt: node, r: 1.35 }];
-    const br1 = trimPolyline(bw.balcony, cuts, 0.9, 0);
-    const br2 = trimPolyline(bw.returnArc, cuts, 0, 0.9);
-    const br3 = trimPolyline(bw.westSpan, cuts, 0, 0);
-    const deckMat = M.wood;
-    for (const [pts, nm] of [[br1, 'tgw-deck-balcony'], [br2, 'tgw-deck-return'], [br3, 'tgw-deck-westspan']]) {
-      if (pts.length < 2) continue;
-      const geo = ribbonGeo(pts, DECK_HW * 2, DECK_Y, 0.14, 1.6);
-      const m = new THREE.Mesh(geo, deckMat); m.name = nm; g.add(m);
+    const g = new THREE.Group(); g.name = 'tgw-central-stair';
+    const s = W.stairs.central;
+    const cx = (s.u0 + s.u1) / 2;
+    // 플라이트 1 (vTop → vTop+4.2)
+    for (let k = 0; k < s.stepsPerFlight; k++) {
+      const v0 = s.vTop + k * s.tread, vc = v0 + s.tread / 2;
+      const top = s.topY - (k + 1) * s.riser;
+      const h = Math.max(0.2, top - (FLOOR - 0.18));
+      addBox(g, stairMat, s.width, h, s.tread + 0.02, cx, top - h / 2, vc, { tile: 1.9, name: 'tgw-central-stair-step' });
+      addBox(g, copingMat, s.width, 0.03, 0.06, cx, top + 0.012, v0 + s.tread - 0.03, { tile: 1.4, name: 'tgw-central-stair-nosing' });
+      ledBoxes.push({ w: s.width - 0.3, h: 0.025, d: 0.03, u: cx, y: top - 0.03, v: v0 + s.tread - 0.045 });
     }
+    // 중간 랜딩 (1.6 m · 화강암)
     {
-      const geo = new THREE.CylinderGeometry(1.75, 1.75, 0.16, 24, 1, false);
-      const uvA = geo.attributes.uv;
-      for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) * 6, uvA.getY(i) * 1.5);
-      const m = new THREE.Mesh(geo, deckMat);
-      m.position.set(node[0], DECK_Y - 0.08, node[1]);
-      m.name = 'tgw-deck-node';
-      g.add(m);
+      const vc = s.vTop + s.flightRun + s.landingRun / 2;
+      addBox(g, trimMat, s.width + 0.28, 0.24, s.landingRun, cx, s.landingY - 0.12, vc, { tile: 1.9, name: 'tgw-central-stair-landing' });
+      addBox(g, copingMat, s.width + 0.28, 0.03, 0.08, cx, s.landingY + 0.012, s.vTop + s.flightRun + 0.04, { tile: 1.4, name: 'tgw-central-stair-landing-edge' });
     }
-    // 전망대 데크
-    {
-      const ov = bw.overlook;
-      addBox(g, deckMat, ov.len, 0.18, ov.wid, ov.x, DECK_Y - 0.09, ov.z, { tile: 1.6, ry: -ov.rot, name: 'tgw-overlook-deck' });
-      const c = Math.cos(ov.rot), s = Math.sin(ov.rot);
-      const corner = (lu, lv) => [ov.x + lu * c + lv * s, ov.z - lu * s + lv * c];
-      const hl = ov.len / 2 - 0.08, hw = ov.wid / 2 - 0.08;
-      const sides = [
-        [corner(hl, -hw), corner(hl, hw)],
-        [corner(-hl, -hw), corner(hl, -hw)],
-        [corner(-hl, hw), corner(hl, hw)],
+    // 플라이트 2 (vTop+5.8 → vTop+10.0)
+    for (let k = 0; k < s.stepsPerFlight; k++) {
+      const v0 = s.vTop + s.flightRun + s.landingRun + k * s.tread, vc = v0 + s.tread / 2;
+      const top = s.landingY - (k + 1) * s.riser;
+      const h = Math.max(0.2, top - (FLOOR - 0.18));
+      addBox(g, stairMat, s.width, h, s.tread + 0.02, cx, top - h / 2, vc, { tile: 1.9, name: 'tgw-central-stair-step' });
+      addBox(g, copingMat, s.width, 0.03, 0.06, cx, top + 0.012, v0 + s.tread - 0.03, { tile: 1.4, name: 'tgw-central-stair-nosing' });
+      ledBoxes.push({ w: s.width - 0.3, h: 0.025, d: 0.03, u: cx, y: top - 0.03, v: v0 + s.tread - 0.045 });
+    }
+    // 하단 판석 패드 (v −39.70 … −38.10)
+    addBox(g, trimMat, s.width + 1.0, 0.16, 1.6, cx, FLOOR + 0.06 - 0.08, s.vBottom + 0.8, { tile: 2.2, name: 'tgw-central-stair-pad' });
+    // 양측 콘크리트 체크(경사 스트링거) + 난간 — 플라이트·랜딩·플라이트
+    for (const su of [-1, 1]) {
+      const uu = cx + su * (s.halfW + s.cheekT / 2);
+      // 경사 콘크리트 체크 2본 + 랜딩 체크
+      addBeam(g, partMat, [uu, s.topY - 0.18, s.vTop], [uu, s.landingY - 0.18, s.vTop + s.flightRun], s.cheekT, 0.52, { tile: 1.9, name: 'tgw-central-stair-cheek' });
+      addBeam(g, partMat, [uu, s.landingY - 0.18, s.vTop + s.flightRun], [uu, s.landingY - 0.18, s.vTop + s.flightRun + s.landingRun], s.cheekT, 0.52, { tile: 1.9, name: 'tgw-central-stair-cheek' });
+      addBeam(g, partMat, [uu, s.landingY - 0.18, s.vTop + s.flightRun + s.landingRun], [uu, s.bottomY - 0.18, s.vBottom], s.cheekT, 0.52, { tile: 1.9, name: 'tgw-central-stair-cheek' });
+      // 난간 (손잡이 1.02 · 중간대 0.52) + 기둥
+      const railPts = [
+        [s.topY, s.vTop], [s.landingY, s.vTop + s.flightRun], [s.landingY, s.vTop + s.flightRun + s.landingRun], [s.bottomY, s.vBottom],
       ];
-      for (const [a, b] of sides) {
-        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const nPost = Math.max(2, Math.round(L / 1.3));
-        for (let i = 0; i <= nPost; i++) {
-          const t = i / nPost;
-          addBox(g, M.woodDark, 0.08, 1.05, 0.08, a[0] + (b[0] - a[0]) * t, DECK_Y + 0.525, a[1] + (b[1] - a[1]) * t, { tile: 1.0, name: 'tgw-overlook-post' });
-        }
-        addBeam(g, M.steelSilver, [a[0], DECK_Y + 1.04, a[1]], [b[0], DECK_Y + 1.04, b[1]], 0.07, 0.06, { tile: 1.0, name: 'tgw-overlook-rail' });
-        addBeam(g, M.steelSilver, [a[0], DECK_Y + 0.56, a[1]], [b[0], DECK_Y + 0.56, b[1]], 0.045, 0.045, { tile: 1.0, name: 'tgw-overlook-mid' });
+      for (const hr of [1.02, 0.52]) {
+        addBeam(g, hr > 0.8 ? M.woodWarm : M.steelSilver, [uu, railPts[0][0] + hr, railPts[0][1]], [uu, railPts[1][0] + hr, railPts[1][1]], hr > 0.8 ? 0.085 : 0.045, hr > 0.8 ? 0.065 : 0.04, { tile: 1.1, name: 'tgw-central-stair-rail' });
+        addBeam(g, hr > 0.8 ? M.woodWarm : M.steelSilver, [uu, railPts[1][0] + hr, railPts[1][1]], [uu, railPts[2][0] + hr, railPts[2][1]], hr > 0.8 ? 0.085 : 0.045, hr > 0.8 ? 0.065 : 0.04, { tile: 1.1, name: 'tgw-central-stair-rail' });
+        addBeam(g, hr > 0.8 ? M.woodWarm : M.steelSilver, [uu, railPts[2][0] + hr, railPts[2][1]], [uu, railPts[3][0] + hr, railPts[3][1]], hr > 0.8 ? 0.085 : 0.045, hr > 0.8 ? 0.065 : 0.04, { tile: 1.1, name: 'tgw-central-stair-rail' });
       }
-      for (const [lu, lv] of [[-hl, -hw], [hl, -hw], [-hl, hw], [hl, hw]]) {
-        const p = corner(lu, lv);
-        const baseY = inWestPit(p[0], p[1]) ? FLOOR - 0.1 : pit.rimY - 0.4;
-        const h = DECK_Y - 0.2 - baseY;
-        addCyl(g, M.steelDark, 0.13, 0.15, h, p[0], baseY + h / 2, p[1], { radial: 8, tile: 1.6, name: 'tgw-overlook-column' });
+      const postVs = [s.vTop + 0.12, s.vTop + s.flightRun * 0.5, s.vTop + s.flightRun, s.vTop + s.flightRun + s.landingRun, s.vTop + s.flightRun + s.landingRun + s.flightRun * 0.5, s.vBottom - 0.05];
+      for (const pv of postVs) {
+        let by;
+        if (pv <= s.vTop + s.flightRun) by = s.topY - ((pv - s.vTop) / s.flightRun) * (s.topY - s.landingY);
+        else if (pv <= s.vTop + s.flightRun + s.landingRun) by = s.landingY;
+        else by = s.landingY - ((pv - (s.vTop + s.flightRun + s.landingRun)) / s.flightRun) * (s.landingY - s.bottomY);
+        addBox(g, M.woodDark, 0.08, 1.05, 0.08, uu, by + 0.50, pv, { tile: 1.1, name: 'tgw-central-stair-post' });
       }
     }
-    // 발코니 난간 + 지지 기둥 (세 폴리라인 · 지하 바닥까지 내려서는 기둥)
-    for (const [pts, nm] of [[br1, 'balcony'], [br2, 'return'], [br3, 'westspan']]) {
-      if (pts.length < 2) continue;
-      for (const side of [-1, 1]) {
-        let acc = 0;
-        for (let i = 0; i < pts.length; i++) {
-          const t = tangentAt(pts, i);
-          const nx = -t[1] * side, nz = t[0] * side;
-          const px = pts[i][0] + nx * (DECK_HW - 0.06), pz = pts[i][1] + nz * (DECK_HW - 0.06);
-          if (i === 0) { addBox(g, M.woodDark, 0.08, 1.05, 0.08, px, DECK_Y + 0.525, pz, { tile: 1.0, name: 'tgw-deck-post-' + nm }); continue; }
-          const q = pts[i - 1];
-          acc += Math.hypot(pts[i][0] - q[0], pts[i][1] - q[1]);
-          if (acc >= 1.9 || i === pts.length - 1) {
-            acc = 0;
-            addBox(g, M.woodDark, 0.08, 1.05, 0.08, px, DECK_Y + 0.525, pz, { tile: 1.0, name: 'tgw-deck-post-' + nm });
-          }
-        }
-        for (const hRail of [1.04, 0.56]) {
-          const line = pts.map((p, i) => {
-            const t = tangentAt(pts, i);
-            return [p[0] - t[1] * side * (DECK_HW - 0.06), DECK_Y + hRail, p[1] + t[0] * side * (DECK_HW - 0.06)];
-          });
-          for (let i = 0; i < line.length - 1; i++) {
-            addBeam(g, hRail > 1 ? M.woodWarm : M.steelSilver, line[i], line[i + 1], hRail > 1 ? 0.085 : 0.045, hRail > 1 ? 0.07 : 0.045, { tile: 1.0, name: 'tgw-deck-rail-' + nm });
-          }
-        }
-      }
-      let acc = 0;
-      for (let i = 0; i < pts.length; i++) {
-        if (i > 0) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-        if (i === 0 || acc >= 4.6 || i === pts.length - 1) {
-          if (i !== 0) acc = 0;
-          const t = tangentAt(pts, i);
-          for (const side of [-1, 1]) {
-            const px = pts[i][0] - t[1] * side * (DECK_HW - 0.25), pz = pts[i][1] + t[0] * side * (DECK_HW - 0.25);
-            const baseY = inWestPit(px, pz) ? FLOOR - 0.1 : pit.rimY - 0.4;
-            const h = DECK_Y - 0.14 - baseY;
-            addCyl(g, M.steelDark, 0.095, 0.11, h, px, baseY + h / 2, pz, { radial: 8, tile: 1.6, name: 'tgw-deck-column' });
-          }
-        }
-      }
-    }
-    for (const pts of [br1, br2, br3]) {
-      if (pts.length < 2) continue;
-      for (let i = 0; i < pts.length - 1; i++) {
-        addBeam(g, M.woodDark, [pts[i][0], DECK_Y - 0.20, pts[i][1]], [pts[i + 1][0], DECK_Y - 0.20, pts[i + 1][1]], 0.16, 0.16, { tile: 1.4, name: 'tgw-deck-beam' });
-      }
-    }
-    mergeStatic(g);
-    group.add(g);
+    add(g);
   }
 
-  // ── 6) 지하 바닥 오솔길 + 징검다리·디딤돌 ────────────────────────────────────────
+  // ── 8) 상부 목재 육교 — N arm(u=6.2) + 크로스 데크(v=−51) · 격벽 위 13.90 · 시간의 정원 육교와 동일 제원 ──
   {
-    const g = new THREE.Group(); g.name = 'tgw-paths';
-    for (const p of W.paths) {
-      const geo = ribbonGeo(p.pts, p.width, FLOOR + 0.045, 0.07, 1.4);
-      const m = new THREE.Mesh(geo, pathMat);
-      m.name = 'tgw-path-' + p.id;
-      g.add(m);
+    const g = new THREE.Group(); g.name = 'tgw-deck';
+    const D = W.deck, deckTop = D.topY, plankT = D.plankT, beamH = D.beamH, beamW = D.beamW, bHalf = D.halfW;
+    const beamTop = deckTop - plankT;
+    const railRun = (a, b, baseY, o) => {
+      const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv);
+      if (L < 0.4) return;
+      const h = o.h || D.railH, n = Math.max(1, Math.round(L / 2.1));
+      for (let i = 0; i <= n; i++) { const t = i / n; addBox(g, M.steelDark, 0.06, h + 0.04, 0.06, a[0] + du * t, baseY + (h + 0.04) / 2, a[1] + dv * t, { tile: 1.2, name: (o.name || 'tgw-deck-rail') + '-post' }); }
+      addBeam(g, M.woodWarm, [a[0], baseY + h + 0.03, a[1]], [b[0], baseY + h + 0.03, b[1]], 0.085, 0.06, { tile: 1.2, name: (o.name || 'tgw-deck-rail') + '-handrail' });
+      addBeam(g, M.steelSilver, [a[0], baseY + h * 0.54, a[1]], [b[0], baseY + h * 0.54, b[1]], 0.045, 0.04, { tile: 1.2, name: (o.name || 'tgw-deck-rail') + '-midrail' });
+      addBeam(g, M.steelDark, [a[0], baseY + 0.09, a[1]], [b[0], baseY + 0.09, b[1]], 0.035, 0.14, { tile: 1.2, name: (o.name || 'tgw-deck-rail') + '-toe' });
+    };
+    for (const d of D.segments) {
+      const a0 = Math.min(d.a0, d.a1), a1 = Math.max(d.a0, d.a1), len = a1 - a0, mid = (a0 + a1) / 2, bw = bHalf * 2;
+      const isV = d.axis === 'v';
+      if (isV) addBox(g, M.wood, bw, plankT, len, d.coord, deckTop - plankT / 2, mid, { tile: 1.7, name: 'tgw-deck-plank' });
+      else addBox(g, M.wood, len, plankT, bw, mid, deckTop - plankT / 2, d.coord, { tile: 1.7, name: 'tgw-deck-plank' });
+      for (let k = 1; k * 1.8 < len - 0.25; k++) {
+        const a = a0 + k * 1.8;
+        if (isV) addBox(g, M.woodDark, bw - 0.04, 0.012, 0.045, d.coord, deckTop + 0.007, a, { tile: 1.4, name: 'tgw-deck-joint' });
+        else addBox(g, M.woodDark, 0.045, 0.012, bw - 0.04, a, deckTop + 0.007, d.coord, { tile: 1.4, name: 'tgw-deck-joint' });
+      }
+      for (const sd of [-1, 1]) {
+        const off = sd * (bHalf - 0.28);
+        if (isV) addBox(g, M.steelDark, beamW, beamH, len, d.coord + off, beamTop - beamH / 2, mid, { tile: 1.8, name: 'tgw-deck-girder' });
+        else addBox(g, M.steelDark, len, beamH, beamW, mid, beamTop - beamH / 2, d.coord + off, { tile: 1.8, name: 'tgw-deck-girder' });
+      }
+      const nJ = Math.max(1, Math.round(len / 2.2));
+      for (let k = 0; k <= nJ; k++) {
+        const a = a0 + (len * k) / nJ;
+        if (isV) addBox(g, M.steelDark, bw - 0.46, 0.10, 0.08, d.coord, beamTop - 0.06, a, { tile: 1.8, name: 'tgw-deck-joist' });
+        else addBox(g, M.steelDark, 0.08, 0.10, bw - 0.46, a, beamTop - 0.06, d.coord, { tile: 1.8, name: 'tgw-deck-joist' });
+      }
+      // 양측 난간 (railGaps: 면별 개구)
+      const sides = isV ? [['u0', d.coord - bHalf + 0.075], ['u1', d.coord + bHalf - 0.075]] : [['v0', d.coord - bHalf + 0.075], ['v1', d.coord + bHalf - 0.075]];
+      for (const [sname, offc] of sides) {
+        const gaps = ((d.railGaps || {})[sname] || []).slice().sort((p, q) => p.c - q.c);
+        let cur = a0 + 0.12; const end = a1 - 0.12; const runs = [];
+        for (const gp of gaps) { const ga = gp.c - gp.half, gb = gp.c + gp.half; if (ga > cur + 0.2) runs.push([cur, Math.min(ga, end)]); cur = Math.max(cur, gb); }
+        if (end > cur + 0.2) runs.push([cur, end]);
+        for (const [ra, rb] of runs) {
+          if (isV) railRun([offc, ra], [offc, rb], deckTop, { h: D.railH, name: 'tgw-deck-rail' });
+          else railRun([ra, offc], [rb, offc], deckTop, { h: D.railH, name: 'tgw-deck-rail' });
+        }
+      }
+      // 크로스 데크 단부 난간 (동·서 끝마감)
+      if (!isV) {
+        railRun([a0 + 0.07, d.coord - bHalf + 0.06], [a0 + 0.07, d.coord + bHalf - 0.06], deckTop, { h: D.railH, name: 'tgw-deck-rail' });
+        railRun([a1 - 0.07, d.coord + bHalf - 0.06], [a1 - 0.07, d.coord - bHalf + 0.06], deckTop, { h: D.railH, name: 'tgw-deck-rail' });
+      } else {
+        railRun([d.coord, a0 + 0.07], [d.coord, a0 + 0.07], deckTop, { h: D.railH, name: 'tgw-deck-rail' });
+      }
     }
-    group.add(g);
-    const stones = W.flagstones.concat(W.stepping.map((s) => ({ x: s.x, z: s.z, y: s.y, r: s.r, ry: s.ry, surface: 'stepping' })));
-    if (stones.length) {
-      const geo = new THREE.CylinderGeometry(1, 1, 1, 9);
-      const inst = new THREE.InstancedMesh(geo, M.graniteDark, stones.length);
-      inst.name = 'tgw-flagstones-' + stones.length;
-      const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler();
-      stones.forEach((s, i) => {
-        e.set(0, s.ry || 0, 0); q.setFromEuler(e);
-        p3.set(s.x, s.y - 0.026, s.z);
-        const h = s.surface === 'stepping' ? 0.10 : 0.05;
-        s3.set(s.r, h, s.r * 0.82);
-        mtx.compose(p3, q, s3);
-        inst.setMatrixAt(i, mtx);
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      inst.frustumCulled = false;
-      group.add(inst);
-    }
+    add(g);
   }
 
-  // ── 7) 수경: 연못 · 물웅덩이 · 계단식 실개천 · 폭포 물줄기 · 포말 · 목교 ──────────────
-  let foamMesh = null;
+  // ── 9) 수경: 반영 연못 · 벽천 수조 · 폭포 셰이더(동벽 캐스케이드 + 남단 벽천) · 포말 · 목교 ──────
+  let foamMeshes = [];
   {
     const g = new THREE.Group(); g.name = 'tgw-water';
-    // 연못 (회전 타원 팬)
-    const P = water.pond;
-    const pos = [], uv = [], idx = [];
-    pos.push(P.x, P.y, P.z); uv.push(P.x / 3, P.z / 3);
-    const co = Math.cos(P.rot || 0), si = Math.sin(P.rot || 0);
-    for (let i = 0; i < 44; i++) {
-      const th = (i / 44) * Math.PI * 2;
-      const lu = Math.cos(th) * P.rx, lv = Math.sin(th) * P.rz;
-      const x = P.x + lu * co - lv * si, z = P.z + lu * si + lv * co;
-      pos.push(x, P.y, z); uv.push(x / 3, z / 3);
-    }
-    for (let i = 0; i < 44; i++) idx.push(0, 1 + ((i + 1) % 44), 1 + i);
-    const pg = new THREE.BufferGeometry();
-    pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    pg.setIndex(idx); pg.computeVertexNormals();
-    const pm = new THREE.Mesh(pg, pondMat); pm.name = 'tgw-pond'; pm.renderOrder = 1; g.add(pm);
-    // 폭포 물웅덩이
-    const S = water.splash;
-    const sg = new THREE.CircleGeometry(S.r, 26);
-    const suv = sg.attributes.uv; for (let i = 0; i < suv.count; i++) suv.setXY(i, suv.getX(i) * S.r * 2 / 3, suv.getY(i) * S.r * 2 / 3);
-    const sm = new THREE.Mesh(sg, pondMat); sm.rotation.x = -Math.PI / 2; sm.position.set(S.x, S.y, S.z); sm.name = 'tgw-splash-pool'; sm.renderOrder = 1; g.add(sm);
-    // 계단식 실개천 — 수면 높이별 2단
-    const st = water.stream;
-    const hi = st.filter((p) => p.y >= 9.495 && p.x > S.x + S.r - 0.4).map((p) => [p.x, p.z]);
-    const lo = st.filter((p) => p.y < 9.495).map((p) => [p.x, p.z]);
-    // 위쪽 단(첫 점은 물웅덩이 안쪽에서 시작)
-    const hiPts = [[S.x + S.r - 0.3, S.z], ...hi];
-    if (hiPts.length >= 2) {
-      const m1 = new THREE.Mesh(flatStripGeo(hiPts, water.streamHalfW * 2, 9.50, 1.2), pondMat);
-      m1.name = 'tgw-stream-upper'; m1.renderOrder = 1; g.add(m1);
-    }
-    if (lo.length >= 2) {
-      const m2 = new THREE.Mesh(flatStripGeo(lo, water.streamHalfW * 2, 9.48, 1.2), pondMat);
-      m2.name = 'tgw-stream-lower'; m2.renderOrder = 1; g.add(m2);
-    }
-    // 단차 돌턱 (실개천 9.50 → 9.48 · 0.02 m 소폭)
+    // L자 반영 연못
     {
-      const w0 = st[2], w1 = st[3];
-      const cx = (w0.x + w1.x) / 2, cz = (w0.z + w1.z) / 2;
-      const dx = w1.x - w0.x, dz = w1.z - w0.z, l = Math.hypot(dx, dz) || 1;
-      addBox(g, M.graniteDark, 0.22, 0.26, water.streamHalfW * 2 + 0.1, cx, 9.48 + 0.10, cz, { tile: 1.2, ry: Math.atan2(-dz, dx), name: 'tgw-stream-sill' });
+      const shape = new THREE.Shape();
+      W.water.pondOutline.forEach((p, i) => { if (i === 0) shape.moveTo(p[0], -p[1]); else shape.lineTo(p[0], -p[1]); });
+      shape.closePath();
+      const geo = new THREE.ShapeGeometry(shape);
+      const uvA = geo.attributes.uv;
+      for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) / 3.0, uvA.getY(i) / 3.0);
+      uvA.needsUpdate = true;
+      const m = new THREE.Mesh(geo, pondMat);
+      m.rotation.x = -Math.PI / 2; m.position.y = W.water.waterY; m.name = 'tgw-pond'; m.renderOrder = 1; g.add(m);
     }
-    // 폭포 물줄기 (서벽 앞 커튼 · +x 동쪽을 향함)
-    const F = water.waterfall;
-    const h = F.topY - F.bottomY;
-    const fg = new THREE.PlaneGeometry(F.width, h, 1, 6);
-    const fallMesh = new THREE.Mesh(fg, fallMat);
-    fallMesh.position.set(F.x, (F.topY + F.bottomY) / 2, F.z);
-    fallMesh.rotation.y = Math.PI / 2;
-    fallMesh.rotation.x = 0.05;
-    fallMesh.name = 'tgw-waterfall-sheet';
-    fallMesh.renderOrder = 2;
-    g.add(fallMesh);
-    // 포말
-    const foamG = new THREE.PlaneGeometry(3.0, 2.4);
-    foamMesh = new THREE.Mesh(foamG, foamMat);
-    foamMesh.rotation.x = -Math.PI / 2;
-    foamMesh.position.set(F.x + 0.9, S.y + 0.03, S.z);
-    foamMesh.name = 'tgw-waterfall-foam';
-    foamMesh.renderOrder = 3;
-    g.add(foamMesh);
-    group.add(g);
+    // 남단 벽천 수조
+    {
+      const F = W.water.fountain, w = F.u1 - F.u0, d = F.v1 - F.v0;
+      const geo = new THREE.PlaneGeometry(w, d);
+      const uvA = geo.attributes.uv;
+      for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) * w / 3.0, uvA.getY(i) * d / 3.0);
+      const m = new THREE.Mesh(geo, pondMat);
+      m.rotation.x = -Math.PI / 2; m.position.set((F.u0 + F.u1) / 2, W.water.waterY, (F.v0 + F.v1) / 2); m.name = 'tgw-fountain-basin'; m.renderOrder = 1; g.add(m);
+    }
+    // 동벽 캐스케이드 물줄기 (13.80 → 9.40 · 폭 3.4 · -u 서쪽을 향함)
+    {
+      const F = W.water.waterfall, h = F.topY - F.bottomY;
+      const geo = new THREE.PlaneGeometry(F.width, h, 1, 6);
+      const m = new THREE.Mesh(geo, fallMat);
+      m.position.set(F.sheetU, (F.topY + F.bottomY) / 2, F.vC);
+      m.rotation.y = -Math.PI / 2;
+      m.name = 'tgw-waterfall-sheet'; m.renderOrder = 2; g.add(m);
+      const foam = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.6), foamMat);
+      foam.rotation.x = -Math.PI / 2; foam.position.set(F.foam.u, W.water.waterY + 0.03, F.foam.v); foam.name = 'tgw-waterfall-foam'; foam.renderOrder = 3; g.add(foam);
+      foamMeshes.push(foam);
+    }
+    // 남단 벽천 물줄기 (13.80 → 9.42 · 폭 2.6 · +v 북쪽을 향함)
+    {
+      const F = W.water.fountain, h = F.topY - F.bottomY;
+      const geo = new THREE.PlaneGeometry(F.width, h, 1, 6);
+      const m = new THREE.Mesh(geo, fallMat);
+      m.position.set(F.uC, (F.topY + F.bottomY) / 2, F.sheetV);
+      m.name = 'tgw-fountain-sheet'; m.renderOrder = 2; g.add(m);
+      const foam = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.8), foamMat);
+      foam.rotation.x = -Math.PI / 2; foam.position.set(F.foam.u, W.water.waterY + 0.03, F.foam.v); foam.name = 'tgw-fountain-foam'; foam.renderOrder = 3; g.add(foam);
+      foamMeshes.push(foam);
+    }
+    add(g);
 
-    // 작은 목교 (실개천 횡단)
-    const bg = new THREE.Group(); bg.name = 'tgw-stream-bridge';
-    const B = water.bridge;
-    const bc = [B.x, B.z];
-    const ry = -B.rot;
-    addBox(bg, M.wood, B.length, 0.10, B.width, bc[0], B.deckY - 0.05, bc[1], { tile: 1.3, ry, name: 'tgw-bridge-deck' });
-    for (const sd of [-1, 1]) {
-      const offV = sd * (B.width / 2 - 0.09);
-      const wx = bc[0] + Math.sin(ry) * offV, wz = bc[1] + Math.cos(ry) * offV;
-      addBox(bg, M.woodDark, B.length + 0.2, 0.20, 0.10, wx, B.deckY - 0.20, wz, { tile: 1.2, ry, name: 'tgw-bridge-stringer' });
-      for (const e of [-1, 1]) {
-        const px = bc[0] + Math.cos(ry) * e * (B.length / 2 - 0.12) + Math.sin(ry) * offV;
-        const pz = bc[1] - Math.sin(ry) * e * (B.length / 2 - 0.12) + Math.cos(ry) * offV;
-        addBox(bg, M.woodDark, 0.09, 0.92, 0.09, px, B.deckY + 0.46, pz, { tile: 1.0, ry, name: 'tgw-bridge-post' });
+    // 최소 목재 다리 (긴 반영 연못 단면 · u 17.0…19.2 · v −35.6…−30.2 · 상면 9.58)
+    {
+      const bg = new THREE.Group(); bg.name = 'tgw-minimal-bridge';
+      const B = W.water.bridge;
+      const cx = (B.u0 + B.u1) / 2, cz = (B.v0 + B.v1) / 2, w = B.u1 - B.u0, len = B.v1 - B.v0;
+      addBox(bg, M.wood, w, 0.10, len, cx, B.deckY - 0.05, cz, { tile: 1.3, name: 'tgw-bridge-deck' });
+      for (let k = 1; k * 0.9 < len - 0.4; k++) addBox(bg, M.woodDark, w - 0.06, 0.012, 0.05, cx, B.deckY + 0.007, B.v0 + k * 0.9, { tile: 1.3, name: 'tgw-bridge-joint' });
+      for (const sd of [-1, 1]) {
+        addBox(bg, M.woodDark, 0.12, 0.20, len + 0.2, cx + sd * (w / 2 - 0.10), B.deckY - 0.16, cz, { tile: 1.2, name: 'tgw-bridge-stringer' });
+        addBox(bg, M.woodDark, 0.07, 0.11, len, cx + sd * (w / 2 - 0.06), B.deckY + 0.05, cz, { tile: 1.1, name: 'tgw-bridge-curb' });
+        for (const e of [-1, 1]) addBox(bg, M.woodDark, 0.11, 1.05, 0.11, cx + sd * (w / 2 - 0.08), B.deckY + 0.36, cz + e * (len / 2 - 0.14), { tile: 1.1, name: 'tgw-bridge-post' });
+        addBeam(bg, M.woodWarm, [cx + sd * (w / 2 - 0.08), B.deckY + 0.86, B.v0 + 0.14], [cx + sd * (w / 2 - 0.08), B.deckY + 0.86, B.v1 - 0.14], 0.075, 0.06, { tile: 1.1, name: 'tgw-bridge-handrail' });
       }
-      const a0 = [bc[0] + Math.cos(ry) * (-B.length / 2 + 0.12) + Math.sin(ry) * offV, B.deckY + 0.90, bc[1] - Math.sin(ry) * (-B.length / 2 + 0.12) + Math.cos(ry) * offV];
-      const a1 = [bc[0] + Math.cos(ry) * (B.length / 2 - 0.12) + Math.sin(ry) * offV, B.deckY + 0.90, bc[1] - Math.sin(ry) * (B.length / 2 - 0.12) + Math.cos(ry) * offV];
-      addBeam(bg, M.wood, a0, a1, 0.08, 0.06, { tile: 1.0, name: 'tgw-bridge-handrail' });
+      add(bg);
     }
-    mergeStatic(bg);
-    group.add(bg);
   }
 
-  // ── 8) 바위 (인스턴스) ──────────────────────────────────────────────────────
+  // ── 10) 디딤돌 (화강암 디딤돌 11) ──────────────────────────────────────────────────
   {
-    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const st = W.water.stepping;
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12), trimMat, st.length);
+    inst.name = 'tgw-stepping-' + st.length;
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler();
+    st.forEach((s, i) => { e.set(0, s.ry || 0, 0); q.setFromEuler(e); p3.set(s.u, s.y - 0.03, s.v); s3.set(s.r, 0.10, s.r * 0.85); mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx); });
+    inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false;
+    add(inst);
+  }
+
+  // ── 11) 암석 (절차적 인스턴스) ───────────────────────────────────────────────────────
+  {
+    const geo = new THREE.IcosahedronGeometry(1, 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -647,27 +648,21 @@ export function buildTimeGardenWest(layout, models, M) {
     const col = new THREE.Color();
     W.rocks.forEach((r, i) => {
       e.set((r.tone - 0.5) * 0.3, r.ry, (r.tone - 0.5) * 0.25); q.setFromEuler(e);
-      p3.set(r.x, r.y, r.z); s3.set(r.sx, r.sy, r.sz);
-      mtx.compose(p3, q, s3);
-      inst.setMatrixAt(i, mtx);
-      const g = r.kind === 'floor' || r.kind === 'pond' ? 0.84 : 0.92;
-      col.setRGB(g * (0.92 + r.tone * 0.14), g * (0.96 + r.tone * 0.10), g * (0.86 + r.tone * 0.12));
-      inst.setColorAt(i, col);
+      p3.set(r.u, r.y, r.v); s3.set(r.s, r.h, r.s * 0.86);
+      mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx);
+      const gsh = 0.84 + r.tone * 0.16;
+      col.setRGB(gsh * 0.94, gsh * 0.97, gsh * 0.88); inst.setColorAt(i, col);
     });
-    inst.instanceMatrix.needsUpdate = true;
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.frustumCulled = false;
-    group.add(inst);
+    add(inst);
   }
 
-  // ── 9) 대나무길: 줄기(마디 있는 실린더) + 잎 카드 ────────────────────────────────
+  // ── 12) 대나무길 — 줄기(마디 실린더) + 잎 카드 ───────────────────────────────────────
   {
     const radial = 5, nodes = 9;
     const rings = [[0, 0.98]];
-    for (let k = 0; k < nodes; k++) {
-      const yn = 0.07 + k * 0.098;
-      rings.push([yn - 0.009, 1.0], [yn + 0.009, 1.22]);
-    }
+    for (let k = 0; k < nodes; k++) { const yn = 0.07 + k * 0.098; rings.push([yn - 0.009, 1.0], [yn + 0.009, 1.22]); }
     rings.push([0.985, 0.86], [1.0, 0.55]);
     const cp = [], cn = [], cuv = [], cidx = [];
     for (let r = 0; r < rings.length; r++) {
@@ -679,12 +674,9 @@ export function buildTimeGardenWest(layout, models, M) {
         cuv.push(s / radial, y * 6);
       }
     }
-    for (let r = 0; r < rings.length - 1; r++) {
-      for (let s = 0; s < radial; s++) {
-        const a = r * radial + s, b = r * radial + ((s + 1) % radial);
-        const c = (r + 1) * radial + s, d = (r + 1) * radial + ((s + 1) % radial);
-        cidx.push(a, c, b, b, c, d);
-      }
+    for (let r = 0; r < rings.length - 1; r++) for (let s = 0; s < radial; s++) {
+      const a = r * radial + s, b = r * radial + ((s + 1) % radial), c = (r + 1) * radial + s, d = (r + 1) * radial + ((s + 1) % radial);
+      cidx.push(a, c, b, b, c, d);
     }
     const culmGeo = new THREE.BufferGeometry();
     culmGeo.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
@@ -692,25 +684,20 @@ export function buildTimeGardenWest(layout, models, M) {
     culmGeo.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
     culmGeo.setIndex(cidx);
     const culms = [];
-    for (const b of W.bamboo) for (const c of b.culms) culms.push(Object.assign({ baseY: b.baseY }, c));
+    for (const b of W.bamboo) for (const c of b.culms) culms.push({ u: b.u + c.du, v: b.v + c.dv, baseY: b.baseY, h: c.h, r: c.r, leanU: c.leanU, leanV: c.leanV, rotY: c.rotY, tone: c.tone });
     const inst = new THREE.InstancedMesh(culmGeo, culmMat, culms.length);
     inst.name = 'tgw-bamboo-culms-' + culms.length;
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler('YXZ');
     const col = new THREE.Color();
     culms.forEach((c, i) => {
-      e.set(c.leanZ, c.rotY, -c.leanX);
-      q.setFromEuler(e);
-      p3.set(c.x, c.baseY - 0.05, c.z);
-      s3.set(c.r, c.h, c.r);
-      mtx.compose(p3, q, s3);
-      inst.setMatrixAt(i, mtx);
-      col.setRGB(0.88 + c.tone * 0.22, 0.94 + c.tone * 0.12, 0.80 + (1 - c.tone) * 0.14);
-      inst.setColorAt(i, col);
+      e.set(c.leanV, c.rotY, -c.leanU); q.setFromEuler(e);
+      p3.set(c.u, c.baseY - 0.05, c.v); s3.set(c.r, c.h, c.r);
+      mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx);
+      col.setRGB(0.88 + c.tone * 0.22, 0.94 + c.tone * 0.12, 0.80 + (1 - c.tone) * 0.14); inst.setColorAt(i, col);
     });
-    inst.instanceMatrix.needsUpdate = true;
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.frustumCulled = false;
-    group.add(inst);
+    add(inst);
 
     const cardGeo = new THREE.PlaneGeometry(1, 1);
     const cards = W.bambooCanopy;
@@ -718,78 +705,56 @@ export function buildTimeGardenWest(layout, models, M) {
     inst2.name = 'tgw-bamboo-leaves-' + cards.length;
     const e2 = new THREE.Euler();
     cards.forEach((c, i) => {
-      e2.set(c.tilt, c.rotY, 0);
-      q.setFromEuler(e2);
-      p3.set(c.x, c.y, c.z);
-      s3.set(c.w, c.h, 1);
-      mtx.compose(p3, q, s3);
-      inst2.setMatrixAt(i, mtx);
-      const t = c.tone;
-      col.setRGB(0.86 + t * 0.24, 0.94 + t * 0.12, 0.82 + (1 - t) * 0.12);
-      inst2.setColorAt(i, col);
+      e2.set(c.tilt, c.rotY, 0); q.setFromEuler(e2);
+      p3.set(c.u, c.y, c.v); s3.set(c.w, c.h, 1);
+      mtx.compose(p3, q, s3); inst2.setMatrixAt(i, mtx);
+      const t = c.tone; col.setRGB(0.86 + t * 0.24, 0.94 + t * 0.12, 0.82 + (1 - t) * 0.12); inst2.setColorAt(i, col);
     });
-    inst2.instanceMatrix.needsUpdate = true;
-    if (inst2.instanceColor) inst2.instanceColor.needsUpdate = true;
+    inst2.instanceMatrix.needsUpdate = true; if (inst2.instanceColor) inst2.instanceColor.needsUpdate = true;
     inst2.frustumCulled = false;
-    group.add(inst2);
+    add(inst2);
   }
 
-  // ── 10) 전통 석등 4기 (밤 점등) + 목재 평상 3기 ───────────────────────────────────
-  const lightPoints = [];
+  // ── 13) CC0 GLB 식생 인스턴싱 (모델별 1 InstancedMesh) ──────────────────────────────────
   {
-    const g = new THREE.Group(); g.name = 'tgw-lanterns';
-    for (const l of W.lanterns) {
-      const y = l.y, ry = l.rotY || 0;
-      addBox(g, M.graniteDark, 0.66, 0.16, 0.66, l.x, y + 0.08, l.z, { tile: 1.2, ry, name: 'tgw-lantern-base' });
-      addCyl(g, M.graniteDark, 0.11, 0.14, 0.66, l.x, y + 0.16 + 0.33, l.z, { radial: 8, tile: 1.2, name: 'tgw-lantern-post' });
-      addBox(g, M.granite, 0.52, 0.10, 0.52, l.x, y + 0.87, l.z, { tile: 1.2, ry, name: 'tgw-lantern-shelf' });
-      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
-        const ox = su * 0.19, oz = sv * 0.19;
-        const wx = l.x + ox * Math.cos(ry) + oz * Math.sin(ry), wz = l.z - ox * Math.sin(ry) + oz * Math.cos(ry);
-        addBox(g, M.granite, 0.065, 0.44, 0.065, wx, y + 1.14, wz, { tile: 1.0, ry, name: 'tgw-lantern-pillar' });
-      }
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.47, 0.32, 4, 1), M.graniteDark);
-      roof.position.set(l.x, y + 1.60, l.z); roof.rotation.y = ry + Math.PI / 4; roof.name = 'tgw-lantern-roof';
-      g.add(roof);
-      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M.granite);
-      fin.position.set(l.x, y + 1.80, l.z); fin.name = 'tgw-lantern-finial'; g.add(fin);
-      lightPoints.push([l.x, y + 1.36, l.z]);
+    const byModel = new Map();
+    for (const it of W.glb) { if (!byModel.has(it.model)) byModel.set(it.model, []); byModel.get(it.model).push(it); }
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler();
+    for (const [key, items] of byModel) {
+      const model = models && models[key];
+      if (!model || !model.geometry) continue;
+      const inst = new THREE.InstancedMesh(model.geometry, model.material, items.length);
+      inst.name = `tgw-glb-${key}-${items.length}`;
+      items.forEach((it, i) => {
+        const sc = (it.scale == null ? 1 : it.scale) * (MODEL_SCALE[key] || 1);
+        e.set(0, it.rotY || 0, 0); q.setFromEuler(e); p3.set(it.u, it.y, it.v); s3.set(sc, sc, sc);
+        mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx);
+      });
+      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false;
+      add(inst);
     }
-    mergeStatic(g);
-    group.add(g);
-    const gg = new THREE.Group(); gg.name = 'tgw-lantern-glow';
-    for (const l of W.lanterns) addBox(gg, glowMat, 0.34, 0.40, 0.34, l.x, l.y + 1.13, l.z, { tile: 0.8, ry: l.rotY || 0, name: 'tgw-lantern-light' });
-    mergeStatic(gg);
-    group.add(gg);
-    const bg = new THREE.Group(); bg.name = 'tgw-benches';
-    for (const b of W.benches) {
-      const ry = b.rotY || 0, y = b.y;
-      addBox(bg, M.wood, b.len, 0.11, b.depth, b.x, y + b.h - 0.055, b.z, { tile: 1.4, ry, name: 'tgw-bench-top' });
-      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
-        const ox = su * (b.len / 2 - 0.16), oz = sv * (b.depth / 2 - 0.10);
-        const wx = b.x + ox * Math.cos(ry) + oz * Math.sin(ry), wz = b.z - ox * Math.sin(ry) + oz * Math.cos(ry);
-        addBox(bg, M.woodDark, 0.13, b.h - 0.11, 0.13, wx, y + (b.h - 0.11) / 2, wz, { tile: 1.1, ry, name: 'tgw-bench-leg' });
-      }
-    }
-    mergeStatic(bg);
-    group.add(bg);
   }
 
-  // ── 11) 고사리 · 수생식물 ──────────────────────────────────────────────────────
-  if (models && models.fern && models.fern.geometry && W.ferns.length) {
-    const inst = new THREE.InstancedMesh(models.fern.geometry, models.fern.material, W.ferns.length);
-    inst.name = 'tgw-ferns-' + W.ferns.length;
+  // ── 14) 화단 블룸 (계절 색조 3색 인스턴스) ────────────────────────────────────────────
+  {
+    const geo = new THREE.OctahedronGeometry(1, 0);
+    const mats = [bloomMatA, bloomMatB, bloomMatC];
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler();
-    W.ferns.forEach((f, i) => {
-      e.set(0, f.rotY, 0); q.setFromEuler(e);
-      p3.set(f.x, f.y, f.z); s3.set(f.scale, f.scale, f.scale);
-      mtx.compose(p3, q, s3);
-      inst.setMatrixAt(i, mtx);
-    });
-    inst.instanceMatrix.needsUpdate = true;
-    inst.frustumCulled = false;
-    group.add(inst);
+    for (let ci = 0; ci < 3; ci++) {
+      const items = W.blooms.filter((b) => b.c === ci);
+      if (!items.length) continue;
+      const inst = new THREE.InstancedMesh(geo, mats[ci], items.length);
+      inst.name = `tgw-blooms-${ci}-${items.length}`;
+      items.forEach((b, i) => {
+        e.set(0, (i * 0.7) % 6.28, 0); q.setFromEuler(e); p3.set(b.u, b.y, b.v); s3.set(b.s, b.s * 0.85, b.s);
+        mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx);
+      });
+      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false;
+      add(inst);
+    }
   }
+
+  // ── 15) 수생식물 (수련·연꽃 패드 · 부들/갈대 잎) ─────────────────────────────────────────
   {
     const pads = W.aquatics.filter((a) => a.kind === 'lily' || a.kind === 'lotus');
     const blades = W.aquatics.filter((a) => a.kind === 'blade');
@@ -798,29 +763,126 @@ export function buildTimeGardenWest(layout, models, M) {
       const geo = new THREE.CircleGeometry(1, 12); geo.rotateX(-Math.PI / 2);
       const inst = new THREE.InstancedMesh(geo, M.lilyPad, pads.length);
       inst.name = 'tgw-aquatic-pads-' + pads.length;
-      pads.forEach((p, i) => { e.set(0, i * 1.3, 0); q.setFromEuler(e); p3.set(p.x, p.y, p.z); s3.set(p.s, 1, p.s); mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx); });
-      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; group.add(inst);
+      pads.forEach((p, i) => { e.set(0, p.rot || i * 1.3, 0); q.setFromEuler(e); p3.set(p.u, p.y, p.v); s3.set(p.s, 1, p.s); mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx); });
+      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; add(inst);
     }
     if (blades.length) {
       const geo = new THREE.ConeGeometry(0.05, 1, 4, 1, true); geo.translate(0, 0.5, 0);
       const inst = new THREE.InstancedMesh(geo, M.leafReed, blades.length);
       inst.name = 'tgw-aquatic-blades-' + blades.length;
-      blades.forEach((p, i) => { e.set(0, i * 1.7, 0); q.setFromEuler(e); p3.set(p.x, p.y, p.z); s3.set(1.1, p.h, 1.1); mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx); });
-      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; group.add(inst);
+      blades.forEach((p, i) => { e.set(0, p.rot || i * 1.7, 0); q.setFromEuler(e); p3.set(p.u, p.y, p.v); s3.set(1.1, p.h, 1.1); mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx); });
+      inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; add(inst);
     }
   }
+
+  // ── 16) 전통 석등 10기 · 평상 2 · 벤치 8 · 볼라드 몸체 ─────────────────────────────────────
+  {
+    const g = new THREE.Group(); g.name = 'tgw-lanterns-props';
+    for (const l of W.lanterns) {
+      const y = l.y, ry = l.rotY || 0;
+      addBox(g, copingMat, 0.66, 0.16, 0.66, l.u, y + 0.08, l.v, { tile: 1.2, ry, name: 'tgw-lantern-base' });
+      addCyl(g, copingMat, 0.11, 0.14, 0.66, l.u, y + 0.16 + 0.33, l.v, { radial: 8, tile: 1.2, name: 'tgw-lantern-post' });
+      addBox(g, trimMat, 0.52, 0.10, 0.52, l.u, y + 0.87, l.v, { tile: 1.2, ry, name: 'tgw-lantern-shelf' });
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        const ox = su * 0.19, oz = sv * 0.19;
+        const wu = l.u + ox * Math.cos(ry) + oz * Math.sin(ry), wv = l.v - ox * Math.sin(ry) + oz * Math.cos(ry);
+        addBox(g, trimMat, 0.065, 0.44, 0.065, wu, y + 1.14, wv, { tile: 1.0, ry, name: 'tgw-lantern-pillar' });
+      }
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.47, 0.32, 4, 1), copingMat);
+      roof.position.set(l.u, y + 1.60, l.v); roof.rotation.y = ry + Math.PI / 4; roof.name = 'tgw-lantern-roof'; g.add(roof);
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), trimMat);
+      fin.position.set(l.u, y + 1.80, l.v); fin.name = 'tgw-lantern-finial'; g.add(fin);
+    }
+    for (const b of W.benches) {
+      const ry = b.rotY || 0, y = b.y;
+      addBox(g, M.wood, b.len, 0.11, b.depth, b.u, y + b.h - 0.055, b.v, { tile: 1.4, ry, name: 'tgw-bench-top' });
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        const ox = su * (b.len / 2 - 0.16), oz = sv * (b.depth / 2 - 0.10);
+        const wu = b.u + ox * Math.cos(ry) + oz * Math.sin(ry), wv = b.v - ox * Math.sin(ry) + oz * Math.cos(ry);
+        addBox(g, M.woodDark, 0.13, b.h - 0.11, 0.13, wu, y + (b.h - 0.11) / 2, wv, { tile: 1.1, ry, name: 'tgw-bench-leg' });
+      }
+    }
+    for (const p of W.platforms) {
+      const y = p.y, cx = p.u, cz = p.v;
+      addBox(g, M.wood, p.w, 0.10, p.d, cx, y + p.h - 0.05, cz, { tile: 1.4, ry: p.rotY || 0, name: 'tgw-platform-top' });
+      for (let k = 1; k * 0.5 < p.d - 0.25; k++) addBox(g, M.woodDark, p.w - 0.08, 0.012, 0.05, cx, y + p.h + 0.006, cz - p.d / 2 + k * 0.5, { tile: 1.2, name: 'tgw-platform-joint' });
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) addBox(g, M.woodDark, 0.16, p.h - 0.10, 0.16, cx + su * (p.w / 2 - 0.14), y + (p.h - 0.10) / 2, cz + sv * (p.d / 2 - 0.14), { tile: 1.1, name: 'tgw-platform-leg' });
+    }
+    for (const b of W.bollards) {
+      addCyl(g, M.steelDark, 0.055, 0.07, 0.70, b.u, b.y + 0.35, b.v, { radial: 8, tile: 1.1, name: 'tgw-bollard' });
+      addCyl(g, copingMat, 0.11, 0.11, 0.05, b.u, b.y + 0.025, b.v, { radial: 8, tile: 1.1, name: 'tgw-bollard-base' });
+    }
+    add(g);
+  }
+
+  // ── 17) 야간 발광 (석등 불빛 · 볼라드 캡 · 벽면 간접등 · 계단 스텝 LED) ─────────────────────
+  {
+    const g = new THREE.Group(); g.name = 'tgw-night';
+    for (const l of W.lanterns) {
+      addBox(g, glowMat, 0.34, 0.40, 0.34, l.u, l.y + 1.13, l.v, { tile: 0.8, ry: l.rotY || 0, name: 'tgw-lantern-light' });
+      const w = tgWorld(l.u, l.v); lightPoints.push([r3n(w[0]), r3n(l.y + 1.36), r3n(w[1])]);
+    }
+    for (const b of W.bollards) {
+      addBox(g, glowMat, 0.13, 0.11, 0.13, b.u, b.y + 0.63, b.v, { tile: 0.8, name: 'tgw-bollard-glow' });
+      const w = tgWorld(b.u, b.v); lightPoints.push([r3n(w[0]), r3n(b.y + 0.72), r3n(w[1])]);
+    }
+    for (const wl of W.wallLights) {
+      const alongV = wl.face === '+u' || wl.face === '-u';
+      addBox(g, ledMat, alongV ? 0.10 : 0.46, 0.10, alongV ? 0.46 : 0.10, wl.u, wl.y, wl.v, { tile: 0.9, name: 'tgw-wall-light' });
+      const w = tgWorld(wl.u, wl.v); lightPoints.push([r3n(w[0]), r3n(wl.y + 0.25), r3n(w[1])]);
+    }
+    for (const l of ledBoxes) addBox(g, ledMat, l.w, l.h, l.d, l.u, l.y, l.v, { tile: 0.8, name: 'tgw-step-led' });
+    // 계단 LED 대표 점 (야간 Points)
+    for (const [u, y, v] of [[0, 13.72, -48.6], [0, 11.5, -44.7], [0, 9.32, -39.9], [-29.6, 13.65, -73.0], [-25.5, 11.3, -73.0], [-21.3, 9.32, -73.0]]) {
+      const w = tgWorld(u, v); lightPoints.push([r3n(w[0]), r3n(y), r3n(w[1])]);
+    }
+    add(g);
+  }
+
+  // ── 18) 담쟁이 덩굴 카드 인스턴스 ───────────────────────────────────────────────────────
+  {
+    const ivyTex = makeIvyTexture();
+    const ivyMat = new THREE.MeshStandardMaterial({ map: ivyTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.9, metalness: 0.0 });
+    ivyMat.name = 'tgw-ivy-vine';
+    const list = W.vines;
+    if (list.length) {
+      const inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), ivyMat, list.length);
+      inst.name = `tgw-vines-${list.length}`;
+      const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), e = new THREE.Euler();
+      const col = new THREE.Color();
+      list.forEach((it, i) => {
+        e.set(0, it.ry, 0); q.setFromEuler(e); p3.set(it.u, it.y, it.v); s3.set(it.w, it.h, 1);
+        mtx.compose(p3, q, s3); inst.setMatrixAt(i, mtx);
+        inst.setColorAt(i, col.setRGB(it.tint[0], it.tint[1], it.tint[2]));
+      });
+      inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      inst.frustumCulled = false;
+      add(inst);
+    }
+  }
+
+  // 전체 정적 메시를 재질별 1메시로 병합 (단일 struct 루트 — 드로우콜 최소화) · 수면/폭포/포말은 renderOrder 복원
+  mergeStatic(struct);
+  struct.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.material === pondMat) o.renderOrder = 1;
+    else if (o.material === fallMat) o.renderOrder = 2;
+    else if (o.material === foamMat) o.renderOrder = 3;
+  });
+  group.add(struct);
 
   function update(t) {
     fallMat.uniforms.uTime.value = t;
     foamMat.opacity = 0.42 + 0.16 * Math.sin(t * 5.2) + 0.08 * Math.sin(t * 8.7);
   }
+  function r3n(v) { return +v.toFixed(3); }
 
-  group.userData = {
-    kind: 'timeGardenWest',
-    layout: W,
-    lightPoints,
-    materials: { culmMat, leafMat, pondMat, pathMat, floorMat, wallMat, glowMat, foamMat, fallMat, leafTex },
-    update,
+  const materials = {
+    culmMat, leafMat, pondMat, floorMat, wallMat, glowMat, ledMat, foamMat, fallMat, leafTex,
+    bloomMatA, bloomMatB, bloomMatC, gravelMat,
   };
-  return { group, update, lightPoints, materials: group.userData.materials };
+  root.userData = { kind: 'timeGardenWest', layout: W, lightPoints, materials, update };
+  const publicGroup = root;
+  publicGroup.name = 'zones-timeGardenWest';
+  return { group: publicGroup, update, lightPoints, materials };
 }
