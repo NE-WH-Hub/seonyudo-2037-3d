@@ -795,7 +795,7 @@ export function buildYanghwaBridge(matLib) {
         if (fl.landing) continue;
         for (let k = 0; k < fl.steps; k++) {
           const gStep = fl.step0 + k;
-          const dm = fl.d0 + (k + 0.5) * W.stair.tread;
+          const dm = fl.d0 + (k + 0.5) * fl.tread;
           const topY = W.topY - (gStep + 1) * W.stair.riser;
           const [cx, cz] = ptAt(dm, 0);
           const gmin = Math.min(
@@ -804,7 +804,7 @@ export function buildYanghwaBridge(matLib) {
             getGroundHeight(cx + right[0] * hw, cz + right[1] * hw),
           );
           const h = Math.max(0.32, topY - (gmin - 0.45));
-          batch.add(cx, topY - h / 2, cz, W.stair.tread + 0.03, h, hw * 2, yaw);
+          batch.add(cx, topY - h / 2, cz, fl.tread + 0.03, h, hw * 2, yaw);
         }
       }
       const sm = batch.build('gate-walk-stairs', M.sidewalk);
@@ -848,7 +848,7 @@ export function buildYanghwaBridge(matLib) {
         for (const fl of W.stair.flights) {
           if (p.d >= fl.d0 - 1e-6 && p.d <= fl.d1 + 1e-6) {
             if (fl.landing) return fl.topY + 0.02;
-            const k = Math.min(fl.steps, Math.max(0, Math.ceil((p.d - fl.d0) / W.stair.tread)));
+            const k = Math.min(fl.steps, Math.max(0, Math.ceil((p.d - fl.d0) / fl.tread)));
             return fl.topY - k * W.stair.riser + 0.02;
           }
         }

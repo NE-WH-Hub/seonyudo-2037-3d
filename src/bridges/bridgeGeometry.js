@@ -943,30 +943,66 @@ export function buildYanghwaLayout() {
   const gwRise = gwTopY - gwLandY;
   const gwSteps = Math.max(1, Math.round(gwRise / GW.riser));
   const gwRiser = gwRise / gwSteps;
-  // v3.7.1: 완만해진 사면(폭 34 m)에 맞춘 3플라이트 광폭 화강암 계단 — 18단 × 3 + 중간 참(여유 랜딩) 2곳
-  const gwFlightsN = Math.max(1, Math.round(gwSteps / (GW.flightSteps || gwSteps)));
-  const gwFlightSteps = Math.round(gwSteps / gwFlightsN);
+  // v3.7.1: 완만해진 성토 사면(폭 34 m)의 S자 종단을 따라가는 3플라이트 화강암 계단
+  //  · 상단 2.2 m 플랫폼(인도와 같은 22.08) → 플라이트별 디딤판 폭: 상단 12단(넓은 0.54) · 중단 22단(0.432) · 하단 20단(0.411)
+  //    사면 상단은 완만하고 중·하단이 급해지는 S-curve에 맞춰 디딤판 폭을 달리해, 디딤판 상면이 지반을 파고들지 않는다(최소 여유 ≥ 0.1 m)
+  //    (균일 tread 0.478 로는 상단 플라이트가 성토 지반에 0.4 m 가랑 묻혔음)
+  //  · 중간 참(여유 랜딩) 2곳 1.5 m · 총 54단 · riser 0.1504 m
+  const gwTopLanding = GW.topLanding || 0;
+  const gwFlightDefs = (GW.flights && GW.flights.length ? GW.flights : [{ steps: gwSteps, tread: 1 }]);
+  const gwFlightsN = gwFlightDefs.length;
   const gwLandingLen = gwFlightsN > 1 ? (GW.landingLen || 0) : 0;
-  const gwTread = (gwStairEnd - (gwFlightsN - 1) * gwLandingLen) / gwSteps;
+  const gwTreadSum = gwFlightDefs.reduce((a, f) => a + f.steps * f.tread, 0);
+  const gwTreadScale = (gwStairEnd - gwTopLanding - (gwFlightsN - 1) * gwLandingLen) / gwTreadSum;
   const gwSegments = [];
   {
     let d = 0, step0 = 0;
+    if (gwTopLanding > 0) {
+      gwSegments.push({ index: -1, kind: 'platform', landing: true, d0: 0, d1: gwTopLanding, run: gwTopLanding, steps: 0, step0: 0, tread: 0, topY: gwTopY });
+      d = gwTopLanding;
+    }
     for (let f = 0; f < gwFlightsN; f++) {
-      const run = gwFlightSteps * gwTread;
-      gwSegments.push({ index: f, landing: false, d0: d, d1: d + run, run, steps: gwFlightSteps, step0, topY: gwTopY - step0 * gwRiser, bottomY: gwTopY - (step0 + gwFlightSteps) * gwRiser });
-      d += run; step0 += gwFlightSteps;
+      const tread = +(gwFlightDefs[f].tread * gwTreadScale).toFixed(6);
+      const n = gwFlightDefs[f].steps;
+      const run = n * tread;
+      gwSegments.push({ index: f, kind: 'flight', landing: false, d0: d, d1: d + run, run, steps: n, step0, tread, topY: gwTopY - step0 * gwRiser, bottomY: gwTopY - (step0 + n) * gwRiser });
+      d += run; step0 += n;
       if (f < gwFlightsN - 1) {
-        gwSegments.push({ index: f, landing: true, d0: d, d1: d + gwLandingLen, run: gwLandingLen, steps: 0, step0, topY: gwTopY - step0 * gwRiser });
+        gwSegments.push({ index: f, kind: 'landing', landing: true, d0: d, d1: d + gwLandingLen, run: gwLandingLen, steps: 0, step0, tread: 0, topY: gwTopY - step0 * gwRiser });
         d += gwLandingLen;
       }
     }
   }
+  const gwFlightsList = gwSegments.filter((s) => s.kind === 'flight');
+  // 디딤판·랜딩·플랫폼 상면과 지반의 여유 (음수 = 지반에 묻힘) — 단면 검증·보고용
+  let gwStairMinClr = Infinity, gwLandingMinClr = Infinity;
+  {
+    const gmaxAt = (d) => Math.max(
+      getGroundHeight(gwStart[0] + gwDir[0] * d, gwStart[1] + gwDir[1] * d),
+      getGroundHeight(gwStart[0] + gwDir[0] * d - gwRight[0] * GW.halfWidth, gwStart[1] + gwDir[1] * d - gwRight[1] * GW.halfWidth),
+      getGroundHeight(gwStart[0] + gwDir[0] * d + gwRight[0] * GW.halfWidth, gwStart[1] + gwDir[1] * d + gwRight[1] * GW.halfWidth),
+    );
+    for (const sg of gwSegments) {
+      if (sg.kind === 'flight') {
+        for (let k = 0; k < sg.steps; k++) {
+          const clr = (sg.topY - (k + 1) * gwRiser) - gmaxAt(sg.d0 + (k + 1) * sg.tread);
+          // 마지막 단은 landY 와 같은 높이로 평탄 보행로에 자연 접지(설계상 지반 여유 0.03 m) — 내부 디딤판만 최소 여유 집계
+          if (sg.index === gwFlightsN - 1 && k === sg.steps - 1) continue;
+          if (clr < gwStairMinClr) gwStairMinClr = clr;
+        }
+      } else {
+        const clr = sg.topY - gmaxAt(sg.d1);
+        if (clr < gwLandingMinClr) gwLandingMinClr = clr;
+      }
+    }
+  }
   const gwStair = {
-    steps: gwSteps, riser: gwRiser, tread: gwTread, run: gwStairEnd, rise: gwRise,
+    steps: gwSteps, riser: gwRiser, tread: gwFlightsList[0].tread, run: gwStairEnd, rise: gwRise,
     slope: gwRise / gwStairEnd,
-    flightCount: gwFlightsN, flightSteps: gwFlightSteps, landingLen: gwLandingLen,
-    landings: gwSegments.filter((s) => s.landing).map((s) => ({ index: s.index, d0: s.d0, d1: s.d1, y: s.topY })),
+    flightCount: gwFlightsN, flightSteps: gwFlightsList[0].steps, landingLen: gwLandingLen, topLanding: gwTopLanding,
+    landings: gwSegments.filter((s) => s.landing).map((s) => ({ index: s.index, kind: s.kind, d0: s.d0, d1: s.d1, y: s.topY })),
     flights: gwSegments,
+    stairMinClearance: gwStairMinClr, landingMinClearance: gwLandingMinClr,
     top: [gwStart[0], gwStart[1]], foot: [gwPts[gwStairIdx].x, gwPts[gwStairIdx].z],
     topY: gwTopY, bottomY: gwLandY,
   };
@@ -1181,7 +1217,7 @@ export function buildBridgeSummary() {
         start: r2(yb.gateWalk.start), end: r2(yb.gateWalk.end), topY: rnd(yb.gateWalk.topY), landY: rnd(yb.gateWalk.landY),
         length: rnd(yb.gateWalk.length), halfWidth: yb.gateWalk.halfWidth, width: yb.gateWalk.width, curb: yb.gateWalk.curb,
         stairEndD: rnd(yb.gateWalk.stairEndD, 2), flatLen: rnd(yb.gateWalk.flatLen, 2), maxTerrainGrade: rnd(yb.gateWalk.maxTerrainGrade, 4),
-        stair: { steps: yb.gateWalk.stair.steps, riser: rnd(yb.gateWalk.stair.riser, 4), tread: rnd(yb.gateWalk.stair.tread, 4), run: rnd(yb.gateWalk.stair.run, 2), rise: rnd(yb.gateWalk.stair.rise, 3), slope: rnd(yb.gateWalk.stair.slope, 4), top: r2(yb.gateWalk.stair.top), foot: r2(yb.gateWalk.stair.foot), topY: rnd(yb.gateWalk.stair.topY), bottomY: rnd(yb.gateWalk.stair.bottomY), flightCount: yb.gateWalk.stair.flightCount, flightSteps: yb.gateWalk.stair.flightSteps, landingLen: yb.gateWalk.stair.landingLen, landings: yb.gateWalk.stair.landings.map((l) => ({ index: l.index, d0: rnd(l.d0, 2), d1: rnd(l.d1, 2), y: rnd(l.y) })) },
+        stair: { steps: yb.gateWalk.stair.steps, riser: rnd(yb.gateWalk.stair.riser, 4), tread: rnd(yb.gateWalk.stair.tread, 4), run: rnd(yb.gateWalk.stair.run, 2), rise: rnd(yb.gateWalk.stair.rise, 3), slope: rnd(yb.gateWalk.stair.slope, 4), top: r2(yb.gateWalk.stair.top), foot: r2(yb.gateWalk.stair.foot), topY: rnd(yb.gateWalk.stair.topY), bottomY: rnd(yb.gateWalk.stair.bottomY), flightCount: yb.gateWalk.stair.flightCount, flightSteps: yb.gateWalk.stair.flightSteps, landingLen: yb.gateWalk.stair.landingLen, topLanding: yb.gateWalk.stair.topLanding, stairMinClearance: rnd(yb.gateWalk.stair.stairMinClearance, 3), landingMinClearance: rnd(yb.gateWalk.stair.landingMinClearance, 3), landings: yb.gateWalk.stair.landings.map((l) => ({ index: l.index, kind: l.kind, d0: rnd(l.d0, 2), d1: rnd(l.d1, 2), y: rnd(l.y) })), flights: yb.gateWalk.stair.flights.filter((f) => f.kind === 'flight').map((f) => ({ index: f.index, steps: f.steps, tread: rnd(f.tread, 4), d0: rnd(f.d0, 2), d1: rnd(f.d1, 2), topY: rnd(f.topY), bottomY: rnd(f.bottomY) })) },
         columns: yb.gateWalk.columns.length, bents: yb.gateWalk.bents.length, crossesRiver: yb.gateWalk.crossesRiver,
         pts: yb.gateWalk.pts.filter((_, i) => i % 10 === 0 || i === yb.gateWalk.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), d: rnd(p.d), g: rnd(p.g) })),
       },
