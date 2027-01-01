@@ -99,6 +99,14 @@ function lsExclusions(L) {
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
   // 전망대 하강로(경사로·계단) · 원형 수조 여유 — 교목 배치 후 재배치 검사(lsClearOfObservatory) 전용.
   // 기존 trees/shrubs/rocks 배치의 PRNG 열을 바꾸지 않기 위해 위 rects·circles 에는 넣지 않는다.
+  // v3.7.1: 확장 온실(선유도 컨서버토리) 주변 비움 — 온실 OBB + 남서 포털 앞마당(파르테르·진입축) 밖으로 교목 수관을 비킨다.
+  //  기존 rects/circles 를 그대로 둬서 교목 PRNG 열은 보존하고, 배치 후 결정론적 재배치만 수행한다.
+  const ghC = L.waterPurification.greenhouses[0];
+  const cons = ghC ? {
+    cx: ghC.center[0], cz: ghC.center[1], cos: Math.cos(ghC.rot), sin: Math.sin(ghC.rot),
+    hu: ghC.size[0] / 2, hv: ghC.size[1] / 2,
+    fore: { u0: -9.0, u1: 10.0, v0: -20.0, v1: -13.0 },
+  } : null;
   const obsClear = {
     rampHalf: ob.ramp.width / 2,
     rampPts: ob.ramp.pts.map((p) => ({ x: p.x, z: p.z })),
@@ -106,6 +114,7 @@ function lsExclusions(L) {
     stairHalf: ob.stair.width / 2,
     stair: [ob.stair.top.slice(), ob.stair.foot.slice()],
     basins: L.circularBasins.basins.map((b) => ({ x: b.center[0], z: b.center[1], r: b.radius })),
+    cons,
   };
   return { rects, circles, obsClear, gateRoadClear };
 }
@@ -139,7 +148,21 @@ function lsObsClearance(ex, x, z) {
     const d = Math.hypot(dx, dz);
     if (d < dRoad) dRoad = d;
   }
-  return { dRamp, dStair, dBasin, dRoad };
+  // v3.7.1: 확장 온실 OBB + 남서 포털 앞마당(파르테르) 이격 (음수 = 안쪽)
+  let dCons = Infinity;
+  if (oc.cons) {
+    const cs = oc.cons;
+    const dx0 = x - cs.cx, dz0 = z - cs.cz;
+    const uu = dx0 * cs.cos - dz0 * cs.sin, vv = dx0 * cs.sin + dz0 * cs.cos;
+    const dObb = Math.max(Math.abs(uu) - cs.hu, Math.abs(vv) - cs.hv);
+    const f = cs.fore;
+    const insideF = uu >= f.u0 && uu <= f.u1 && vv >= f.v0 && vv <= f.v1;
+    const dFore = insideF
+      ? -Math.min(uu - f.u0, f.u1 - uu, vv - f.v0, f.v1 - vv)
+      : Math.hypot(Math.max(f.u0 - uu, 0, uu - f.u1), Math.max(f.v0 - vv, 0, vv - f.v1));
+    dCons = Math.min(dObb, dFore);
+  }
+  return { dRamp, dStair, dBasin, dRoad, dCons };
 }
 
 function lsCanopyReach(t) { return t.crownR * (t.type === 'pine' ? 1.1 : 1.45); }
@@ -152,7 +175,7 @@ function lsClearOfObservatory(trees, ex, shrubs, rocks) {
     if (lsExcluded(ex, x, z)) return null;
     const reach = lsCanopyReach(t);
     const c = lsObsClearance(ex, x, z);
-    const margin = Math.min(c.dRamp, c.dStair, c.dBasin, c.dRoad) - (reach + 2.5); // 재배치 위치는 수관 도달 + 2.5 m 여유 (기존 위반 판정 1.0/0.5 m 보다 훨씬 바깥)
+    const margin = Math.min(c.dRamp, c.dStair, c.dBasin, c.dRoad, c.dCons) - (reach + 2.5); // 재배치 위치는 수관 도달 + 2.5 m 여유 (기존 위반 판정 1.0/0.5 m 보다 훨씬 바깥)
     if (margin < 0) return null;
     let dTree = Infinity;
     for (const o of trees) { if (o === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < dTree) dTree = d; }
@@ -164,7 +187,7 @@ function lsClearOfObservatory(trees, ex, shrubs, rocks) {
   for (const t of trees) {
     const reach = lsCanopyReach(t);
     const c = lsObsClearance(ex, t.x, t.z);
-    if (c.dRamp >= reach + 1.0 && c.dStair >= reach + 1.0 && c.dBasin >= reach + 0.5 && c.dRoad >= reach + 1.0) continue;
+    if (c.dRamp >= reach + 1.0 && c.dStair >= reach + 1.0 && c.dBasin >= reach + 0.5 && c.dRoad >= reach + 1.0 && c.dCons >= reach + 1.0) continue;
     // 원위치에서 가장 가까운 반지름(0.5 m 간격·36방위, 최대 24 m)부터 — 같은 반지름에서는 여유(margin)가 가장 큰 자리
     let best = null;
     for (let r = 3.0; r <= 24.0 + 1e-9 && !best; r += 0.5) {

@@ -1386,7 +1386,12 @@ export function buildZones37Layout(ctx) {
         const p = fGH.uv(k % 2 ? 7.4 : -1.6, -13.9 - Math.floor(k / 2) * 2.0);
         addPotted('Z9', p[0], p[1], k % 2 ? 'potted_a' : 'pot_clay', 1.25);
       }
-      const maskGH = (rnd) => { const a = rnd() * 6.283, rx = 9.0 + rnd() * 6.5, rv = 14.4 + rnd() * 7.5; return fGH.uv(Math.cos(a) * rx, Math.sin(a) * rv); };
+      const maskGH = (rnd) => {
+        const a = rnd() * 6.283, rx = 9.0 + rnd() * 6.5, rv = 14.4 + rnd() * 7.5;
+        const u = Math.cos(a) * rx, v = Math.sin(a) * rv;
+        if (v < -13.4 && u > -10.5 && u < 11.5) return null;      // 남서 포털 앞마당(파르테르·진입축)은 열어 둔다
+        return fGH.uv(u, v);
+      };
       scatterModel('flowers', 'flowers', gFlowers, 'Z9', MIX_FLOWER, 22, 280, maskGH, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
       scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', MIX_SHRUB, 8, 160, maskGH, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
       addBench('Z9', ...fGH.uv(-1.9, -14.2), gh0.rot, 'greenhouse');
