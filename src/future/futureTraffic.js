@@ -148,7 +148,7 @@ export function buildFutureTraffic(scene, camera, M) {
     { type: 'patrol', kind: 'ellipse', cx: 40, cz: 10, rx: 85, rz: 58, y: 34, speed: 0.15, phase: 1.2 },
     { type: 'eco', kind: 'fig8', cx: 130, cz: -60, rx: 62, rz: 46, y: 27, speed: 0.21, phase: 2.1 },
     { type: 'eco', kind: 'ellipse', cx: -170, cz: 50, rx: 58, rz: 40, y: 26, speed: 0.18, phase: 0.7 },
-    { type: 'delivery', kind: 'fig8', cx: -40, cz: 100, rx: 66, rz: 44, y: 28, speed: 0.24, phase: 3.0 },
+    { type: 'delivery', kind: 'fig8', cx: 42, cz: 8, rx: 9, rz: 6, y: 25.0, speed: 0.42, phase: 0.35 },   // 시간의 정원 광장 저공 배달 순찰(홀로그램 키오스크 곁)
     { type: 'delivery', kind: 'ellipse', cx: 90, cz: 110, rx: 62, rz: 48, y: 32, speed: 0.20, phase: 4.2 },
     { type: 'patrol', kind: 'fig8', cx: 20, cz: -100, rx: 80, rz: 40, y: 36, speed: 0.17, phase: 5.1 },
     { type: 'eco', kind: 'ellipse', cx: -70, cz: -10, rx: 46, rz: 34, y: 23, speed: 0.25, phase: 1.8 },
