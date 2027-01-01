@@ -123,17 +123,41 @@ export function buildTimeGarden(L, M) {
   const wallBodyTop = topY - copingH;                       // 콘크리트 벽체 상단 13.74 · 그 위 화강암 코핑 0.10 → 13.84
 
   // 1) 외곽 콘크리트 수조벽 4면 (노출 콘크리트 PBR — 물자국·거푸집 결) + 화강암 코핑
+  //    v5.0: per_v0 서벽은 중앙 bay(u opening.u0…u1)를 개방해 두 조각으로 세운다 — 서측 확장 지하 정원과 직결.
   for (const w of L.walls) {
     const h = wallBodyTop - baseY, yc = (baseY + wallBodyTop) / 2;
     const alongU = Math.abs(w.b[1] - w.a[1]) < 1e-6;         // false → u 고정 벽(v 방향 길이)
-    if (alongU) addBox(g, M.concrete, w.length + t, h, t, (w.a[0] + w.b[0]) / 2, yc, w.a[1], { tile: 2.4, name: 'tg-basin-wall' });
-    else addBox(g, M.concrete, t, h, w.length + t, w.a[0], yc, (w.a[1] + w.b[1]) / 2, { tile: 2.4, name: 'tg-basin-wall' });
-    // 벽 하단 물때 띠 (짙은 콘크리트 — 반지하 습기·세월감)
-    if (alongU) addBox(g, M.concreteDark, w.length + t + 0.02, 0.55, t + 0.02, (w.a[0] + w.b[0]) / 2, floorY + 0.30, w.a[1], { tile: 2.0, name: 'tg-wall-damp-band' });
-    else addBox(g, M.concreteDark, t + 0.02, 0.55, w.length + t + 0.02, w.a[0], floorY + 0.30, (w.a[1] + w.b[1]) / 2, { tile: 2.0, name: 'tg-wall-damp-band' });
+    if (!alongU) {
+      const l = w.length + t, mid = (w.a[1] + w.b[1]) / 2;
+      addBox(g, M.concrete, t, h, l, w.a[0], yc, mid, { tile: 2.4, name: 'tg-basin-wall' });
+      addBox(g, M.concreteDark, t + 0.02, 0.55, l + 0.02, w.a[0], floorY + 0.30, mid, { tile: 2.0, name: 'tg-wall-damp-band' });
+      continue;
+    }
+    const spans = [];
+    if (w.opening) {
+      // 개구부 양옆 두 조각: 바깥쪽 끝은 모서리 마감(+t/2), 개구부 쪽 끝은 정확히 u0/u1
+      spans.push([w.a[0] - t / 2, w.opening.u0], [w.opening.u1, w.b[0] + t / 2]);
+    } else spans.push([w.a[0] - t / 2, w.b[0] + t / 2]);
+    for (const [u0s, u1s] of spans) {
+      const l = u1s - u0s, mid = (u0s + u1s) / 2;
+      addBox(g, M.concrete, l, h, t, mid, yc, w.a[1], { tile: 2.4, name: 'tg-basin-wall' });
+      addBox(g, M.concreteDark, l + 0.02, 0.55, t + 0.02, mid, floorY + 0.30, w.a[1], { tile: 2.0, name: 'tg-wall-damp-band' });
+    }
   }
   // 코핑 (화강암 0.58 폭 — 안쪽 0.05 오버행 · 모서리 겹침 0 을 위해 u면은 v면 사이 길이로)
-  for (const sv of [-1, 1]) addBox(g, M.graniteDark, W + 0.13, copingH, 0.58, 0, topY - copingH / 2, sv * hv, { tile: 2.0, name: 'tg-coping' });
+  //    v5.0: per_v0 코핑은 개구부(u0…u1)를 비워 두 조각으로.
+  {
+    const v0w = L.walls.find((w) => w.id === 'per_v0');
+    const op = v0w && v0w.opening;
+    if (op) {
+      const ua = -hu - 0.065, ub = hu + 0.065;
+      addBox(g, M.graniteDark, op.u0 - ua, copingH, 0.58, (ua + op.u0) / 2, topY - copingH / 2, -hv, { tile: 2.0, name: 'tg-coping' });
+      addBox(g, M.graniteDark, ub - op.u1, copingH, 0.58, (op.u1 + ub) / 2, topY - copingH / 2, -hv, { tile: 2.0, name: 'tg-coping' });
+    } else {
+      addBox(g, M.graniteDark, W + 0.13, copingH, 0.58, 0, topY - copingH / 2, -hv, { tile: 2.0, name: 'tg-coping' });
+    }
+  }
+  addBox(g, M.graniteDark, W + 0.13, copingH, 0.58, 0, topY - copingH / 2, hv, { tile: 2.0, name: 'tg-coping' });
   for (const su of [-1, 1]) addBox(g, M.graniteDark, 0.58, copingH, D + 0.13 - 1.16, su * hu, topY - copingH / 2, 0, { tile: 2.0, name: 'tg-coping' });
 
   // 2) 반지하 바닥 슬래브 (top = floorY 9.20 · 하면 baseY 8.60)

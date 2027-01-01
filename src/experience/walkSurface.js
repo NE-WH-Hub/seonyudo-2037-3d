@@ -17,7 +17,8 @@ import { getZoneAt, getGroundHeight, ZONE_RIVER } from '../terrain/heightQuery.j
 import { TG_SHAPE, tgUV, tgsStairs } from '../terrain/timeGardenShape.js';
 import { getGateRoadShape } from '../terrain/gateRoadShape.js';
 import { buildSeonyugyoLayout, buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
-import { bowlUV, inBowlHole, buildTgwWalkData } from '../landscape/timeGardenWestLayout.js';
+import { buildTgwWalkData } from '../landscape/timeGardenWestLayout.js';
+import { inWestPit } from '../terrain/westGardenShape.js';
 
 export const WALK_LIMITS = Object.freeze({
   stepUp: 0.55,        // 오를 수 있는 최대 단차 (m)
@@ -97,47 +98,46 @@ export function resetWalkLayouts() { _L = null; }
 function collectCandidates(x, z, L) {
   const out = [];
 
-  // 0) 시간의 정원 서측 확장 정원(timeGardenWest) — 침강 화분(개구부) · 서측 계단 · 곡선 발코니/보드워크 · 폭포 연못/실개천/목교/디딤돌
+  // 0) 시간의 정원 서측 확장 지하 정원(timeGardenWest) — 통합 지하 바닥(9.20) · 서측 하강 계단 · 위층 보드워크(13.90)
+  //    · 연못/물움딩이/실개천 차단 · 디딤돌/목교 후보 · 시간의 정원과 단차 0 직결(통로 포함)
   const TW = L.tgw;
-  let tgwBlocked = false;
   {
-    const uv = bowlUV(x, z);
-    const u = uv[0], v = uv[1], B = TW.bowl;
-    const inHole = inBowlHole(x, z);
-    // 서측 하강 계단 (상단 랜딩 → 12단 → 바닥) — 상단 랜딩은 개구부 밖 지반 위
+    const inPit = inWestPit(x, z);
+    // 서측 하강 계단 (지상 13.80 → 지하 9.20 · +x 방향 하강)
     {
       const S = TW.stairs;
-      if (Math.abs(v) <= S.halfW + 0.03 && u >= S.topLandingU0 - 0.05 && u <= S.endU + S.bottomPadLen + 0.05) {
+      if (z >= S.z0 - 0.03 && z <= S.z1 + 0.03 && x >= S.topX - 0.05 && x <= S.bottomX + S.bottomPadLen + 0.05) {
         let y;
-        if (u <= S.topU0) y = S.topY;
+        const t = x - S.topX;
+        if (t <= 0) y = S.topY;
         else {
-          const t = u - S.topU0;
-          if (t >= S.run) y = B.floorY;
-          else {
-            let k = Math.floor(t / S.tread);
-            if (k < 0) k = 0; else if (k > S.steps - 1) k = S.steps - 1;
-            y = S.topY - (k + 1) * S.riser;
-            if (y < B.floorY) y = B.floorY;
-          }
+          let k = Math.floor(t / S.tread);
+          if (k < 0) k = 0; else if (k > S.steps - 1) k = S.steps - 1;
+          y = S.topY - (k + 1) * S.riser;
+          if (y < S.bottomY) y = S.bottomY;
         }
         out.push({ y, kind: 'tgwStair' });
       }
     }
-    // 화분 개구부(노치 포함) 안이면 지반 후보를 지운다
-    if (inHole) {
-      tgwBlocked = false;
-      // 연못 · 폭포 물웅덩이 · 실개천 — 물속은 걸을 수 없다
+    if (inPit) {
+      let tgwBlocked = false;
+      // 연못(회전 타원)
       const P = TW.pond;
-      const pv = ((u - P.u) / (P.ru + 0.10)) * ((u - P.u) / (P.ru + 0.10)) + ((v - P.v) / (P.rv + 0.10)) * ((v - P.v) / (P.rv + 0.10));
-      if (pv < 1.0) tgwBlocked = true;
+      {
+        const dx = x - P.x, dz = z - P.z, co = Math.cos(P.rot || 0), si = Math.sin(P.rot || 0);
+        const lu = dx * co + dz * si, lv = -dx * si + dz * co;
+        if ((lu / (P.rx + 0.10)) * (lu / (P.rx + 0.10)) + (lv / (P.rz + 0.10)) * (lv / (P.rz + 0.10)) < 1.0) tgwBlocked = true;
+      }
+      // 폭포 물움딩이
       const Sp = TW.splash;
-      if (Math.hypot(u - Sp.u, v - Sp.v) < Sp.r + 0.08) tgwBlocked = true;
+      if (Math.hypot(x - Sp.x, z - Sp.z) < Sp.r + 0.06) tgwBlocked = true;
+      // 계단식 실개천
       for (let i = 0; i < TW.stream.length - 1; i++) {
         const ax = TW.stream[i][0], az = TW.stream[i][1], bx = TW.stream[i + 1][0], bz = TW.stream[i + 1][1];
         const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
-        let t = l2 > 0 ? ((u - ax) * ex + (v - az) * ez) / l2 : 0;
+        let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
         if (t < 0) t = 0; else if (t > 1) t = 1;
-        if (Math.hypot(u - (ax + ex * t), v - (az + ez * t)) < TW.streamHalfW + 0.06) tgwBlocked = true;
+        if (Math.hypot(x - (ax + ex * t), z - (az + ez * t)) < TW.streamHalfW + 0.06) tgwBlocked = true;
       }
       // 작은 목교 (실개천 횡단)
       const BR = TW.bridge;
@@ -158,12 +158,12 @@ function collectCandidates(x, z, L) {
           tgwBlocked = false;
         }
       }
-      if (!tgwBlocked) out.push({ y: B.floorY, kind: 'tgwFloor' });
+      if (!tgwBlocked) out.push({ y: TW.pit.floorY, kind: 'tgwFloor' });
     }
-    // 곡선 전망 발코니 · 보드워크 (상면 13.90) — 화분 밖 지반 위(또는 화분 위)에도 후보
+    // 위층 육교 연장부: 곡선 전망 발코니 · 보드워크(13.90) · 굽이 노드 · 전망대
     for (let b = 0; b < TW.boardwalk.length; b++) {
       const pts = TW.boardwalk[b];
-      let best = null, bd = Infinity;
+      let bd = Infinity;
       for (let i = 0; i < pts.length - 1; i++) {
         const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
         const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
@@ -171,13 +171,11 @@ function collectCandidates(x, z, L) {
         if (t < 0) t = 0; else if (t > 1) t = 1;
         const qx = ax + ex * t, qz = az + ez * t;
         const d2 = (x - qx) * (x - qx) + (z - qz) * (z - qz);
-        if (d2 < bd) { bd = d2; }
+        if (d2 < bd) bd = d2;
       }
       if (Math.sqrt(bd) <= TW.deckHalfW + 0.03) { out.push({ y: TW.deckY, kind: 'tgwBoardwalk' }); break; }
     }
-    // 굽이 노드 원형 접합 데크
     if (TW.node && Math.hypot(x - TW.node.x, z - TW.node.z) <= TW.node.r) out.push({ y: TW.deckY, kind: 'tgwBoardwalk' });
-    // 전망대 데크 (화분 동쪽 절벽 위)
     {
       const O = TW.overlook;
       const dx = x - O.x, dz = z - O.z;
@@ -187,9 +185,9 @@ function collectCandidates(x, z, L) {
     }
   }
 
-  // 1) 지반 (수역이면 없음 — 한강 수면은 걸을 수 없다 / 확장 정원 화분 개구부 안은 위에서 따로 판정)
+  // 1) 지반 (수역이면 없음 — 한강 수면은 걸을 수 없다 / 지하 정원 개구부 안은 위에서 따로 판정)
   const zone = getZoneAt(x, z);
-  if (zone !== ZONE_RIVER && !inBowlHole(x, z)) {
+  if (zone !== ZONE_RIVER && !inWestPit(x, z)) {
     const y = getGroundHeight(x, z);
     out.push({ y, kind: 'terrain' });
   }

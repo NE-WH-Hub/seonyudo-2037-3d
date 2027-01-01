@@ -171,7 +171,8 @@ export function tgsStairs() {
 // ── 외곽 지상 난간: 수조벽 상단(코핑 13.84) 둘레 — 육교·계단 진입부는 깔끔히 개구 ─────────
 export function tgsRimRail() {
   const sides = [
-    { id: 'v0', fixedAxis: 'v', coord: -tgsHv, from: -tgsHu, to: tgsHu, openings: [[-20.05, -17.45], [4.8, 7.6]] },
+    // v5.0: 서벽(v0) 중앙 bay(u −6.2 … +6.2) 전면 개방 — 서측 통합 지하 정원과 단차 0 직결(westGardenShape.js)
+    { id: 'v0', fixedAxis: 'v', coord: -tgsHv, from: -tgsHu, to: tgsHu, openings: [[-20.05, -17.45], [tgsS.crossU[0], tgsS.crossU[1]], [4.8, 7.6]] },
     { id: 'v1', fixedAxis: 'v', coord: tgsHv, from: -tgsHu, to: tgsHu, openings: [[4.8, 7.6]] },
     { id: 'u0', fixedAxis: 'u', coord: -tgsHu, from: -tgsHv, to: tgsHv, openings: [[-7.8, -5.0], [5.0, 7.8], [13.6, 16.4]] },
     { id: 'u1', fixedAxis: 'u', coord: tgsHu, from: -tgsHv, to: tgsHv, openings: [[-7.8, -5.0], [5.0, 7.8], [13.6, 16.4], [17.8, 20.3]] },

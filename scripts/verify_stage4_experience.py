@@ -89,13 +89,13 @@ def http_get(url, timeout=40):
 
 
 # ── 공용 quickjs 월드 (3.7 검증과 동일한 로더 + 4단계 모듈) ─────────────────────
-CORE_FILES = ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/gateRoadShape.js', 'src/terrain/timeGardenShape.js', 'src/terrain/heightQuery.js',
+CORE_FILES = ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/gateRoadShape.js', 'src/terrain/timeGardenShape.js', 'src/terrain/westGardenShape.js', 'src/terrain/heightQuery.js',
               'src/bridges/bridgeGeometry.js', 'src/buildings/buildingLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trailsLayout.js',
               'src/landscape/zones37Layout.js', 'src/landscape/landscapeLayout.js', 'src/landscape/timeGardenWestLayout.js', 'src/landscape/picnicMeadowLayout.js', 'src/experience/walkSurface.js',
               'src/experience/places.js']
 
 S4_MODULES = ['src/experience/walkSurface.js', 'src/experience/atmosphere.js', 'src/experience/walker.js', 'src/experience/minimap.js', 'src/experience/places.js',
-              'src/landscape/timeGardenWestLayout.js', 'src/landscape/timeGardenWest.js', 'src/landscape/picnicMeadowLayout.js', 'src/landscape/picnicMeadow.js', 'src/landscape/picnicMeadowLayout.js', 'src/landscape/picnicMeadow.js']
+              'src/terrain/westGardenShape.js', 'src/landscape/timeGardenWestLayout.js', 'src/landscape/timeGardenWest.js', 'src/landscape/picnicMeadowLayout.js', 'src/landscape/picnicMeadow.js']
 
 
 def build_ctx():
@@ -132,81 +132,118 @@ DOC.walk = {};
   var SG = buildSeonyugyoLayout(); var ac = SG.meta.archCenter; DOC.walk.archCrest = probe(ac[0], ac[1], SG.archY(0));
   var ya = buildYanghwaLayout(); var gw = ya.west.at(1.0, 11.0); DOC.walk.gateWalk = probe(gw[0], gw[1], 22.08);
   DOC.walk.river = probe(120, 220, 5.0);
-  // 확장 정원: 계단 하강/상승 마칭 · 테두리 차단 · 연못 차단
-  function march(u0, dirU, y0, v, n) {
-    var y = y0, blk = null, minY = y, maxY = y, kinds = {};
-    for (var k = 0; k < n; k++) {
-      var u = u0 + dirU * k * 0.1; var w = bowlWorld(u, v);
+  // 확장 정원: 통합 지하 정원(9.20) — 통로 직결 마칭 · 서측 계단 하강/상승 · 외곽 차단 · 물 차단
+  var pPit = tgW(0, -22.7); DOC.walk.tgwPortal = probe(pPit[0], pPit[1], 9.2);   // 시간의 정원 둘레 산책로 아래 통로
+  DOC.walk.tgwFloor = probe(-40, -52, 9.2);
+  DOC.walk.tgwFloorEntry = probe(-8.5, -15, 9.2);
+  DOC.walk.tgwFloorFromGround = probe(-40, -52, 13.8);
+  // 시간의 정원 바닥(9.20) → 통로 → 서측 통합 지하 바닥(9.20) 단차 0 마칭 (local u=0, v −12 → −34)
+  (function () {
+    var y = 9.2, blk = null, minY = y, maxY = y, kinds = {};
+    for (var k = 0; k < 150; k++) {
+      var w = tgW(0, -12.0 - k * 0.15);
       var s = getWalkSurface(w[0], w[1], y);
-      if (!s) { blk = +u.toFixed(2); break; }
+      if (!s) { blk = +(-12.0 - k * 0.15).toFixed(2); break; }
       y = s.y; kinds[s.surface] = 1; if (y < minY) minY = y; if (y > maxY) maxY = y;
     }
-    return { endY: +y.toFixed(3), minY: +minY.toFixed(3), maxY: +maxY.toFixed(3), blockedAt: blk, kinds: Object.keys(kinds) };
-  }
-  DOC.walk.tgwDown = march(-15.2, 1, 13.8, 0, 90);
-  DOC.walk.tgwUp = march(-7.0, -1, 12.1, 0, 120);
-  var yr = 13.8, rimBlk = null;
-  for (var k = 0; k < 200; k++) { var v = 12 - k * 0.1; var w = bowlWorld(-3, v); var s = getWalkSurface(w[0], w[1], yr); if (!s) { rimBlk = +v.toFixed(2); break; } yr = s.y; }
-  DOC.walk.tgwRimBlockedAtV = rimBlk;
-  var fl = bowlWorld(0, -6); DOC.walk.tgwFloor = probe(fl[0], fl[1], 12.1);
-  var stp = TW.stepping[4]; DOC.walk.tgwStepping = probe(stp.x, stp.z, 12.1);
-  var br = TW.bridge.center; DOC.walk.tgwBridge = probe(br[0], br[1], 12.1);
+    DOC.walk.tgwLinkMarch = { endY: +y.toFixed(3), minY: +minY.toFixed(3), maxY: +maxY.toFixed(3), blockedAtV: blk, kinds: Object.keys(kinds) };
+  })();
+  // 서측 계단: 지상 13.80 → 지하 9.20 (+x 하강 · z=−48)
+  (function () {
+    var y = 13.8, blk = null;
+    for (var k = 0; k < 140; k++) { var s = getWalkSurface(-83 + k * 0.1, -48, y); if (!s) { blk = +(-83 + k * 0.1).toFixed(2); break; } y = s.y; }
+    DOC.walk.tgwDown = { endY: +y.toFixed(3), blocked: blk };
+    var y2 = 9.2, blk2 = null;
+    for (var k2 = 0; k2 < 140; k2++) { var s2 = getWalkSurface(-67 - k2 * 0.1, -48, y2); if (!s2) { blk2 = +(-67 - k2 * 0.1).toFixed(2); break; } y2 = s2.y; }
+    DOC.walk.tgwUp = { endY: +y2.toFixed(3), blocked: blk2 };
+  })();
+  // 외곽 옹벽 차단 — 지상(z=−30)에서 동쪽으로 걸어 들어가면 낙차 4.60 m > 1.50 m 로 막힌다
+  (function () {
+    var y = 13.8, blk = null;
+    for (var k = 0; k < 100; k++) { var s = getWalkSurface(-81.5 + k * 0.1, -30, y); if (!s) { blk = +(-81.5 + k * 0.1).toFixed(2); break; } y = s.y; }
+    DOC.walk.tgwRimBlockedX = blk; DOC.walk.tgwRimEndY = +y.toFixed(3);
+  })();
+  var stp = TW.stepping[5]; DOC.walk.tgwStepping = probe(stp.x, stp.z, 9.2);
+  var br = TW.bridge.center; DOC.walk.tgwBridge = probe(br[0], br[1], 9.2);
   var ov = TW.overlook; DOC.walk.tgwOverlook = probe(ov.x, ov.z, 13.8);
-  var bw = TW.boardwalk[1][6]; DOC.walk.tgwBoardwalk = probe(bw[0], bw[1], 13.8);
-  var pond = bowlWorld(TW.pond.u + 1.5, TW.pond.v); DOC.walk.tgwPondAwayFromStepping = probe(pond[0], pond[1], 12.1);
-  var stTop = bowlWorld(TW.stairs.topU0, 0); DOC.walk.tgwStairTopEdge = probe(stTop[0], stTop[1], 13.8);
+  var bw2 = TW.boardwalk[1][6]; DOC.walk.tgwBoardwalk = probe(bw2[0], bw2[1], 13.8);
+  DOC.walk.tgwPondAwayFromStepping = probe(TW.pond.x + 6, TW.pond.z + 2, 9.2);
+  DOC.walk.tgwStairMid = probe(-74.0, -48.0, 12.0);
+  DOC.walk.tgwStairBottom = probe(-68.0, -48.0, 9.5);
 })();
 
-// ── E3 확장 정원 레이아웃 검사 ────────────────────────────────────────────────
+// ── E3 확장 정원(통합 지하 정원) 레이아웃 검사 ─────────────────────────────────
 (function () {
   var c = TGW.counts;
-  var o = { counts: c, stairs: { steps: TGW.stairs.steps, riser: TGW.stairs.riser, tread: TGW.stairs.tread, run: TGW.stairs.run, topY: TGW.stairs.topY, bottomY: TGW.stairs.bottomY, width: TGW.stairs.width, drop: +(TGW.stairs.topY - TGW.stairs.bottomY).toFixed(3) },
-    bowl: { center: TGW.bowl.center, a: TGW.bowl.a, b: TGW.bowl.b, depth: TGW.bowl.depth, area: TGW.bowl.area_m2, holePts: TGW.bowl.holeCorners.length, floorY: TGW.bowl.floorY, rimY: TGW.bowl.rimY },
-    water: { pond: TGW.water.pond, waterfall: TGW.water.waterfall, streamPts: TGW.water.stream.length, streamLen: 0, bridge: TGW.water.bridge, splashR: TGW.water.splash.r },
+  var o = { counts: c,
+    stairs: { steps: TGW.stairs.steps, riser: TGW.stairs.riser, tread: TGW.stairs.tread, run: TGW.stairs.run, topY: TGW.stairs.topY, bottomY: TGW.stairs.bottomY, width: TGW.stairs.width, drop: +(TGW.stairs.topY - TGW.stairs.bottomY).toFixed(3) },
+    pit: { area: TGW.pit.area_m2, floorY: TGW.pit.floorY, rimY: TGW.pit.rimY, depth: TGW.pit.depth, holePts: TGW.pit.holePts, wallTopY: TGW.pit.wallTopY, wallT: TGW.pit.wallT, wallLength: TGW.pit.wallLengthM,
+      openingWidth: TGW.pit.opening.width, openingU0: TGW.pit.opening.u0, openingU1: TGW.pit.opening.u1, corridorV: TGW.pit.corridor.outV, A: TGW.pit.opening.a, B: TGW.pit.opening.b },
+    water: { pond: { x: TGW.water.pond.x, z: TGW.water.pond.z, rx: TGW.water.pond.rx, rz: TGW.water.pond.rz, rot: TGW.water.pond.rot, y: TGW.water.pond.y },
+      splash: TGW.water.splash, waterfall: TGW.water.waterfall, streamPts: TGW.water.stream.length, streamLen: 0, bridge: TGW.water.bridge },
     boardwalk: { length: TGW.boardwalk.length, overlook: TGW.boardwalk.overlook, y: TGW.boardwalk.y, halfW: TGW.boardwalk.halfW },
     paths: TGW.paths.map(function (p) { return { id: p.id, len: p.length, width: p.width, floor: p.floor }; }),
-    lanterns: TGW.lanterns.length, benches: TGW.benches.length };
+    lanterns: TGW.lanterns.length, benches: TGW.benches.length, rimRail: TGW.rimRail.length, bambooZone: TGW.bambooZone };
   var sl = 0; for (var i = 1; i < TGW.water.stream.length; i++) sl += Math.hypot(TGW.water.stream[i].x - TGW.water.stream[i - 1].x, TGW.water.stream[i].z - TGW.water.stream[i - 1].z);
   o.water.streamLen = +sl.toFixed(2);
   o.water.fallDrop = +(TGW.water.waterfall.topY - TGW.water.waterfall.bottomY).toFixed(2);
-  // 침범: 개구부 안 기존 시설 0
-  var inside = function (x, z) { var uv = bowlUV(x, z); return (uv[0] / BOWL.a) * (uv[0] / BOWL.a) + (uv[1] / BOWL.b) * (uv[1] / BOWL.b) < 1.0; };
-  var bad = [];
-  var sets = [['oldtree', LL.trees], ['tree', LL.zones37.trees], ['oldshrub', LL.shrubs], ['shrub', LL.zones37.shrubs], ['oldrock', LL.rocks], ['rock', LL.zones37.rocks],
-    ['oldbench', LL.props.benches], ['bench', LL.zones37.benches], ['oldlamp', LL.props.lamps], ['lamp', LL.zones37.lamps], ['sign', LL.props.signs.concat(LL.zones37.signs)],
-    ['stoneLantern', LL.zones37.stoneLanterns], ['parasol', LL.zones37.parasols], ['bin', LL.zones37.bins]];
-  sets.forEach(function (p) { (p[1] || []).forEach(function (it) { if (it && it.x != null && inside(it.x, it.z)) bad.push(p[0]); }); });
-  o.insideBig = bad;
-  var small = { grass: 0, flowers: 0, shrubs: 0, rocks: 0, reeds: 0 };
-  ['grass', 'flowers', 'shrubs', 'rocks', 'reeds'].forEach(function (k) { (LL.zones37[k] || []).forEach(function (it) { if (inside(it.x, it.z)) small[k]++; }); });
-  o.insideSmall = small;
-  // 화분 ↔ 기존 산책로 최소 이격
-  var hp = TGW.bowl.holeCorners, minTrail = 1e9, who = '';
-  LL.trails.trails.forEach(function (t) { t.stations.forEach(function (s) { for (var i = 0; i < hp.length; i++) { var d = Math.hypot(hp[i][0] - s.x, hp[i][1] - s.z) - t.hw; if (d < minTrail) { minTrail = d; who = t.id; } } }); });
-  o.bowlTrailClear = +minTrail.toFixed(2); o.bowlTrailWho = who;
-  // 대나무 ↔ 산책로 · 기존 교목 이격
-  var minBT = 1e9, minBTree = 1e9;
-  var trees = LL.trees.concat(LL.zones37.trees);
-  TGW.bamboo.forEach(function (b) {
-    LL.trails.trails.forEach(function (t) { t.stations.forEach(function (s) { var d = Math.hypot(b.x - s.x, b.z - s.z) - t.hw; if (d < minBT) minBT = d; }); });
-    trees.forEach(function (t) { var d = Math.hypot(b.x - t.x, b.z - t.z); if (d < minBTree) minBTree = d; });
+  // ① 기존 산책로 침범 0 — 모든 산책로 중심선 표본의 여유 = distToPitEdge − hw (≥ 0.85)
+  var minTr = 1e9, whoT = '', overCorridor = 0;
+  LL.trails.trails.forEach(function (t) { t.stations.forEach(function (s) {
+    if (s.x < -95 || s.x > 20 || s.z < -100 || s.z > 12) return;
+    if (t.id === 'timeRing') {
+      // timeRing 이 통로(폭 12.4 m · 옹벽 두께 0.45) 위를 지나가는 표본은 천장 슬래브(13.44)로 받쳐진 상부 통과 구간 — 예외
+      var uvR = tgUV(s.x, s.z);
+      if (Math.abs(uvR[0]) <= 7.9 && uvR[1] >= -25.5 && uvR[1] <= -20.0) { overCorridor++; return; }
+    }
+    if (inWestPit(s.x, s.z)) { minTr = -99; whoT = t.id; return; }
+    var d = distToPitEdge(s.x, s.z) - t.hw; if (d < minTr) { minTr = d; whoT = t.id; }
+  }); });
+  o.trailClear = +minTr.toFixed(2); o.trailWho = whoT; o.ringOverCorridor = overCorridor;
+  // ② 카페테리아 나루 · 원형공간 4개 침범 0
+  var minCaf = 1e9;
+  var cf = BL.cafeteria; var cC = Math.cos(cf.rot), cS = Math.sin(cf.rot);
+  for (var iu = -1; iu <= 1.0001; iu += 0.05) for (var iv = -1; iv <= 1.0001; iv += 0.05) {
+    var ux = iu * cf.size[0] / 2, vz = iv * cf.size[1] / 2;
+    var wx = cf.center[0] + ux * cC + vz * cS, wz = cf.center[1] - ux * cS + vz * cC;
+    var dd = inWestPit(wx, wz) ? -99 : distToPitEdge(wx, wz); if (dd < minCaf) minCaf = dd;
+  }
+  o.cafeteriaClear = +minCaf.toFixed(2);
+  var minCirc = 1e9;
+  ANCHORS.island.circularSpaces.items.forEach(function (cs) {
+    var d = distToPitEdge(cs.center[0], cs.center[1]) - cs.radius; if (inWestPit(cs.center[0], cs.center[1])) d = -99;
+    if (d < minCirc) minCirc = d;
   });
-  o.bambooTrailClear = +minBT.toFixed(2); o.bambooTreeClear = +minBTree.toFixed(2);
-  // 오솔길 ↔ 장애물
-  function segd(px, pz, ax, az, bx, bz) { var ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez; var tt = l2 > 0 ? ((px - ax) * ex + (pz - az) * ez) / l2 : 0; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt; return Math.hypot(px - (ax + ex * tt), pz - (az + ez * tt)); }
-  var obs = [];
-  trees.forEach(function (t) { obs.push([t.x, t.z, 1.3]); });
-  LL.shrubs.concat(LL.zones37.shrubs).forEach(function (t) { obs.push([t.x, t.z, 0.45]); });
-  LL.rocks.concat(LL.zones37.rocks).forEach(function (t) { obs.push([t.x, t.z, 1.0]); });
-  LL.props.benches.concat(LL.zones37.benches).forEach(function (t) { obs.push([t.x, t.z, 0.8]); });
-  LL.props.lamps.concat(LL.zones37.lamps).forEach(function (t) { obs.push([t.x, t.z, 0.5]); });
-  var minPO = 1e9;
-  TGW.paths.forEach(function (p) { for (var i = 0; i < p.pts.length - 1; i++) { var a = p.pts[i], b = p.pts[i + 1]; obs.forEach(function (o2) { var d = segd(o2[0], o2[1], a[0], a[1], b[0], b[1]) - p.width / 2 - o2[2]; if (d < minPO) minPO = d; }); } });
-  o.pathObstacleClear = +minPO.toFixed(2);
-  // 보드워크 ↔ 교목 줄기
-  var minDT = 1e9;
-  [TGW.boardwalk.balcony, TGW.boardwalk.returnArc, TGW.boardwalk.westSpan].forEach(function (c2) { for (var i = 0; i < c2.length - 1; i++) { var a = c2[i], b = c2[i + 1]; trees.forEach(function (t) { var d = segd(t.x, t.z, a[0], a[1], b[0], b[1]) - DECK_HW; if (d < minDT) minDT = d; }); } });
-  o.deckTreeClear = +minDT.toFixed(2);
+  o.circleClear = +minCirc.toFixed(2);
+  // ③ 지하 정원 안에 떨어진 기존 3단계 기본 배치 — 교목·바위·안내판 0, 남은 관목·벤치·가로등은 렌더 목록에서만 제외(집계 불변)
+  var insideOld = {};
+  var sets = [['tree', LL.trees], ['shrub', LL.shrubs], ['rock', LL.rocks], ['bench', LL.props.benches], ['lamp', LL.props.lamps], ['sign', LL.props.signs]];
+  sets.forEach(function (p) { (p[1] || []).forEach(function (it) { if (it && it.x != null && inWestPit(it.x, it.z)) insideOld[p[0]] = (insideOld[p[0]] || 0) + 1; }); });
+  o.insideOld = insideOld;
+  // ④ 대나무길 — 한 구역(남서 대나무숲)에만 · 클러스터 25~45 · 옹벽에서 ≥ 1.2 m
+  var bOut = 0, bMinEdge = 1e9;
+  TGW.bamboo.forEach(function (b) {
+    if (!inWestPit(b.x, b.z)) bOut++;
+    bMinEdge = Math.min(bMinEdge, distToPitEdge(b.x, b.z));
+    if (Math.hypot(b.x - TGW.bambooZone.x, b.z - TGW.bambooZone.z) > Math.max(TGW.bambooZone.rx, TGW.bambooZone.rz) + 1.0) bOut++;
+  });
+  o.bambooOut = bOut; o.bambooEdge = +bMinEdge.toFixed(2);
+  // ⑤ 소품·바위 이격
+  var minPropEdge = 1e9;
+  TGW.lanterns.concat(TGW.benches).forEach(function (it) { minPropEdge = Math.min(minPropEdge, distToPitEdge(it.x, it.z)); });
+  o.propEdgeClear = +minPropEdge.toFixed(2);
+  var pondEdge = 1e9, P0 = TGW.water.pond;
+  for (var k = 0; k < 36; k++) { var th = k / 36 * Math.PI * 2; var x = P0.x + P0.rx * Math.cos(th) * Math.cos(P0.rot) - P0.rz * Math.sin(th) * Math.sin(P0.rot); var z = P0.z + P0.rx * Math.cos(th) * Math.sin(P0.rot) + P0.rz * Math.sin(th) * Math.cos(P0.rot); pondEdge = Math.min(pondEdge, distToPitEdge(x, z)); }
+  o.pondWaterClear = +pondEdge.toFixed(2);
+  o.splashClear = +(distToPitEdge(TGW.water.splash.x, TGW.water.splash.z) - TGW.water.splash.r).toFixed(2);
+  // ⑥ 위층 보드워크 — 지하 정원 위를 가로지른다(표본 대부분 inWestPit)
+  var bwIn = 0, bwAll = 0;
+  [TGW.boardwalk.balcony, TGW.boardwalk.returnArc, TGW.boardwalk.westSpan].forEach(function (pts) { pts.forEach(function (p) { bwAll++; if (inWestPit(p[0], p[1])) bwIn++; }); });
+  o.boardwalkOverPit = bwIn + '/' + bwAll;
+  // ⑦ 디딤돌 양끝은 물 밖(연못 타원값 > 1), 가운데는 연못 위
+  function pondVal(x, z) { var P = TGW.water.pond; var dx = x - P.x, dz = z - P.z, co = Math.cos(P.rot), si = Math.sin(P.rot); var lu = dx * co + dz * si, lv = -dx * si + dz * co; return (lu / P.rx) * (lu / P.rx) + (lv / P.rz) * (lv / P.rz); }
+  o.stepEndVals = [+pondVal(TGW.stepping[0].x, TGW.stepping[0].z).toFixed(2), +pondVal(TGW.stepping[10].x, TGW.stepping[10].z).toFixed(2)];
+  o.stepMidVal = +pondVal(TGW.stepping[5].x, TGW.stepping[5].z).toFixed(2);
   DOC.tgw = o;
 })();
 
@@ -341,59 +378,78 @@ def static_gates(doc):
     gw = w.get('gateWalk') or {}
     chk('E2', '선유교 아치 정상 ~15.6 m · 양화대교 인도 22.08 m', 15.0 < (ac.get('y') or 0) < 16.2 and abs(gw.get('y', 0) - 22.08) < 0.02, f"아치 {ac.get('y')} · 인도 {gw.get('y')}")
     chk('E2', '한강 수역 밖(걸을 수 없음) — 수면 좌표는 표면 없음(null)', w.get('river') is None, f"river={w.get('river')}")
+    # ── v5.0 통합 지하 정원(E2): 시간의 정원과 같은 깊이 9.20 · 통로(개구부 폭 12.4 m)로 단차 0 직결 ──
+    lm = w.get('tgwLinkMarch') or {}
+    chk('E2', '시간의 정원 지하(9.20) → 서벽 개구부·둘레 산책로 아래 통로 → 서측 확장 지하(9.20) 단차 0 마칭(연속)',
+        lm.get('blockedAtV') is None and abs(lm.get('minY', 0) - 9.20) < 0.001 and abs(lm.get('maxY', 0) - 9.20) < 0.001 and abs(lm.get('endY', 0) - 9.20) < 0.001
+        and 'tgwFloor' in (lm.get('kinds') or []),
+        f"마칭 minY {lm.get('minY')} maxY {lm.get('maxY')} endY {lm.get('endY')} 차단 v {lm.get('blockedAtV')} 종류 {lm.get('kinds')}")
+    pt = w.get('tgwPortal') or {}
+    fe = w.get('tgwFloorEntry') or {}
+    chk('E2', '통로(y 9.20) · 진입부 바닥 9.20 — 시간의 정원 바닥과 같은 표면(tgwFloor)', abs(pt.get('y', 0) - 9.20) < 0.01 and pt.get('k') == 'tgwFloor' and abs(fe.get('y', 0) - 9.20) < 0.01,
+        f"통로 {pt} · 진입부 {fe}")
     dn, up = w.get('tgwDown') or {}, w.get('tgwUp') or {}
-    chk('E2', '확장 정원 서측 하강 계단 — 지반 13.80 → 바닥 12.10 (하강·상승 모두 연속)', dn.get('minY') == 12.1 and dn.get('maxY', 0) >= 13.8 and up.get('endY', 0) >= 13.8 and up.get('minY') == 12.1,
+    chk('E2', '서측 하강 계단 — 지상 13.80 → 지하 9.20 (30단 · 하강·상승 모두 연속)', abs(dn.get('endY', 0) - 9.20) < 0.01 and dn.get('blocked') is None and abs(up.get('endY', 0) - 13.80) < 0.01 and up.get('blocked') is None,
         f"하강 {dn} · 상승 {up}")
-    rim = w.get('tgwRimBlockedAtV')
-    chk('E2', '확장 정원 화분 테두리(낙차 1.70 m) — 밖에서 안으로 걸어 들어갈 수 없음(차단)', rim is not None and 7.0 < rim < 8.0, f"차단 v={rim} (타원 경계 v≈{8 * math.sqrt(1 - 9 / 121):.2f})")
+    rim = w.get('tgwRimBlockedX')
+    chk('E2', '외곽 옹벽(낙차 4.60 m) — 지상에서 지하 정원으로 걸어 떨어질 수 없음(rim 차단 · y 13.80 유지)',
+        rim is not None and -80.0 < rim < -78.0 and abs((w.get('tgwRimEndY') or 0) - 13.80) < 0.01, f"차단 x={rim} · y={w.get('tgwRimEndY')}")
     tl = w.get('tgwFloor') or {}
     stp = w.get('tgwStepping') or {}
     br = w.get('tgwBridge') or {}
     ov = w.get('tgwOverlook') or {}
     bw = w.get('tgwBoardwalk') or {}
     pd = w.get('tgwPondAwayFromStepping')
-    stE = w.get('tgwStairTopEdge') or {}
-    chk('E2', '확장 정원 표면 — 바닥 12.10 · 디딤돌 12.49 · 목교 12.62 · 발코니/전망대 13.90 · 계단 상단 13.82',
-        abs(tl.get('y', 0) - 12.10) < 0.01 and abs(stp.get('y', 0) - 12.49) < 0.01 and abs(br.get('y', 0) - 12.62) < 0.01 and abs(ov.get('y', 0) - 13.90) < 0.01
-        and abs(bw.get('y', 0) - 13.90) < 0.01 and abs(stE.get('y', 0) - 13.82) < 0.01,
-        f"바닥 {tl.get('y')} · 디딤돌 {stp.get('y')} · 목교 {br.get('y')} · 전망대 {ov.get('y')} · 보드워크 {bw.get('y')} · 계단상단 {stE.get('y')}")
-    chk('E2', '확장 정원 연못 — 디딤돌에서 떨어진 물속은 걸을 수 없음(차단)', pd is None, f"pond={pd}")
+    stM = w.get('tgwStairMid') or {}
+    stB = w.get('tgwStairBottom') or {}
+    chk('E2', '통합 지하 정원 표면 — 바닥 9.20 · 디딤돌 9.55 · 목교 9.63 · 위층 보드워크/전망대 13.90 · 계단 중간 11.5 · 계단 하단 9.20',
+        abs(tl.get('y', 0) - 9.20) < 0.01 and abs(stp.get('y', 0) - 9.55) < 0.01 and abs(br.get('y', 0) - 9.63) < 0.01 and abs(ov.get('y', 0) - 13.90) < 0.01
+        and abs(bw.get('y', 0) - 13.90) < 0.01 and 9.21 < (stM.get('y') or 0) < 13.7 and abs(stB.get('y', 0) - 9.20) < 0.01,
+        f"바닥 {tl.get('y')} · 디딤돌 {stp.get('y')} · 목교 {br.get('y')} · 전망대 {ov.get('y')} · 보드워크 {bw.get('y')} · 계단 중간 {stM.get('y')} · 하단 {stB.get('y')}")
+    chk('E2', '연못 — 디딤돌에서 떨어진 물속은 걸을 수 없음(차단)', pd is None, f"pond={pd}")
 
-    # E3
+    # E3 — 통합 지하 정원(면적·깊이·대나무길 축소·수경·이격)
     t = doc['tgw']
     c = t['counts']
-    chk('E3', '대나무숲 — 클러스터 ≥ 150 · 줄기 ≥ 500 · 잎 카드 ≥ 500', c['bambooClusters'] >= 150 and c['bambooCulms'] >= 500 and c['bambooCards'] >= 500,
-        f"클러스터 {c['bambooClusters']} · 줄기 {c['bambooCulms']} · 잎 카드 {c['bambooCards']}")
-    chk('E3', '바위 ≥ 120 · 석등 4 · 평상 2 · 고사리 ≥ 10 · 수생식물 ≥ 15 · 징검다리 ≥ 50', c['rocks'] >= 120 and c['lanterns'] == 4 and c['benches'] == 2 and c['ferns'] >= 10 and c['aquatics'] >= 15 and c['flagstones'] >= 50,
-        f"바위 {c['rocks']} · 석등 {c['lanterns']} · 평상 {c['benches']} · 고사리 {c['ferns']} · 수생 {c['aquatics']} · 징검다리 {c['flagstones']}")
+    pit = t['pit']
+    chk('E3', '통합 지하 정원 — 노란 구역 전체 굴착 면적 ≈ 4,607 m² · 바닥 9.20(깊이 4.60 m) · 옹벽 상단 13.84 · 개구부 폭 12.4 m(시간의 정원 서벽 u −6.2…+6.2)',
+        abs(pit['area'] - 4607.2) < 1.0 and abs(pit['floorY'] - 9.20) < 1e-6 and abs(pit['depth'] - 4.60) < 1e-6 and abs(pit['rimY'] - 13.80) < 1e-6
+        and abs(pit['wallTopY'] - 13.84) < 1e-6 and abs(pit['wallT'] - 0.45) < 1e-6 and abs(pit['openingWidth'] - 12.4) < 1e-6
+        and abs(pit['openingU0'] + 6.2) < 1e-6 and abs(pit['openingU1'] - 6.2) < 1e-6 and pit['corridorV'] == -24.85 and pit['holePts'] >= 28 and pit['wallLength'] > 250,
+        f"면적 {pit['area']} m² · 바닥 {pit['floorY']} 깊이 {pit['depth']} m · 옹벽 {pit['wallLength']} m(상단 {pit['wallTopY']}) · 개구부 {pit['openingWidth']} m (u {pit['openingU0']}…{pit['openingU1']} · 통로 v {pit['corridorV']}) · 개구부 꼭짓점 {pit['holePts']}점")
+    chk('E3', '대나무길 — 남서 한 구역에만 아담하게: 클러스터 25~45(줄기 100~180 · 잎 카드 ≥ 120) · 옹벽에서 ≥ 1.2 m · 전부 정원 안',
+        c['bambooClusters'] >= 25 and c['bambooClusters'] <= 45 and 100 <= c['bambooCulms'] <= 180 and c['bambooCards'] >= 120 and t['bambooOut'] == 0 and t['bambooEdge'] >= 1.2,
+        f"클러스터 {c['bambooClusters']} · 줄기 {c['bambooCulms']} · 잎 카드 {c['bambooCards']} · 구역 밖 {t['bambooOut']} · 옹벽 여유 {t['bambooEdge']} m")
+    chk('E3', '바위 ≥ 120 · 석등 4 · 평상 3 · 고사리 ≥ 20 · 수생식물 ≥ 30 · 연못 디딤돌 11 · 징검다리 ≥ 100 · 난간 ≥ 28',
+        c['rocks'] >= 120 and c['lanterns'] == 4 and c['benches'] == 3 and c['ferns'] >= 20 and c['aquatics'] >= 30 and c['steppingStones'] == 11 and c['flagstones'] >= 100 and t['rimRail'] >= 28,
+        f"바위 {c['rocks']} · 석등 {c['lanterns']} · 평상 {c['benches']} · 고사리 {c['ferns']} · 수생 {c['aquatics']} · 디딤돌 {c['steppingStones']} · 징검다리 {c['flagstones']} · 난간 {t['rimRail']}")
     wf = t['water']
-    chk('E3', '작은 폭포(낙차 1.40 m · 폭 1.75 m) + 실개천 ≈ 2.9 m + 연못(5.2×3.4 m) + 디딤돌 9 + 목교 2.7×1.45 m',
-        abs(wf['fallDrop'] - 1.40) < 0.01 and abs(wf['waterfall']['width'] - 1.75) < 0.01 and 2.5 < wf['streamLen'] < 4.0 and wf['streamPts'] == 5
-        and wf['pond']['ru'] == 5.2 and wf['pond']['rv'] == 3.4 and c['steppingStones'] == 9 and abs(wf['bridge']['length'] - 2.7) < 0.01,
-        f"폭포 낙차 {wf['fallDrop']} 폭 {wf['waterfall']['width']} · 실개천 {wf['streamLen']} m · 연못 {wf['pond']['ru']}×{wf['pond']['rv']} · 디딤돌 {c['steppingStones']} · 목교 {wf['bridge']['length']}×{wf['bridge']['width']}")
+    chk('E3', '작은 폭포(서벽 13.80 → 9.50 · 낙차 4.30 m · 폭 2.6 m) + 계단식 실개천 ≈ 5 m + 연못(19.2×12.8 m) + 디딤돌 11 + 작은 목교 3.2×1.6 m',
+        abs(wf['fallDrop'] - 4.30) < 0.01 and abs(wf['waterfall']['width'] - 2.6) < 0.01 and 3.5 < wf['streamLen'] < 7.0 and wf['streamPts'] == 6
+        and wf['pond']['rx'] == 9.6 and wf['pond']['rz'] == 6.4 and wf['pond']['y'] == 9.48 and abs(wf['bridge']['length'] - 3.2) < 0.01 and abs(wf['bridge']['width'] - 1.6) < 0.01,
+        f"폭포 낙차 {wf['fallDrop']} 폭 {wf['waterfall']['width']} · 실개천 {wf['streamLen']} m({wf['streamPts']}점) · 연못 {wf['pond']['rx']*2}×{wf['pond']['rz']*2} m(수면 {wf['pond']['y']}) · 목교 {wf['bridge']['length']}×{wf['bridge']['width']}")
     s = t['stairs']
-    chk('E3', '서측 하강 계단 — 12단 · 단높이 0.1433 m · 디딤판 0.35 m · 폭 2.6 m · 상단 13.82 → 바닥 12.10 (낙차 1.72 m)',
-        s['steps'] == 12 and abs(s['riser'] - 0.143) < 0.001 and s['tread'] == 0.35 and s['width'] == 2.6 and abs(s['drop'] - 1.72) < 0.01,
+    chk('E3', '서측 하강 계단 — 30단 · 단높이 0.1533 m · 디딤판 0.32 m · 폭 3.0 m · 상단 13.80 → 바닥 9.20 (낙차 4.60 m)',
+        s['steps'] == 30 and abs(s['riser'] - 4.60 / 30) < 0.0005 and s['tread'] == 0.32 and s['width'] == 3.0 and abs(s['drop'] - 4.60) < 0.01,
         f"{s['steps']}단 × {s['riser']} m = {s['drop']} m · 디딤판 {s['tread']} · 폭 {s['width']}")
-    b = t['bowl']
-    chk('E3', '침강 화분(대나무 계곡) — 22×16 m 타원 · 면적 ≈ 276 m² · 깊이 1.70 m · 지형 개구부 47점', abs(b['a'] - 11) < 0.01 and abs(b['b'] - 8) < 0.01 and abs(b['area'] - 276.46) < 0.5 and b['depth'] == 1.7 and b['holePts'] == 47 and abs(b['floorY'] - 12.1) < 0.01,
-        f"중심 {b['center']} · {b['a']}×{b['b']} · {b['area']} m² · 깊이 {b['depth']} · 개구부 {b['holePts']}점 · 바닥 {b['floorY']}")
     bw2 = t['boardwalk']
-    chk('E3', '곡선 전망 발코니·보드워크 ≈ 99 m · 전망대 데크 4.4×3.6 m · 상면 13.90 m · 폭 2.6 m', abs(bw2['length'] - 99) < 3 and bw2['overlook']['len'] == 4.4 and bw2['overlook']['wid'] == 3.6 and bw2['y'] == 13.9 and abs(bw2['halfW'] - 1.3) < 0.001,
-        f"길이 {bw2['length']} m · 전망대 ({bw2['overlook']['x']}, {bw2['overlook']['z']}) · 상면 {bw2['y']}")
-    chk('E3', '오솔길 4본(진입·둘레·계곡 안·연못 진입) — 총 ≈ 63 m', len(t['paths']) == 4 and sum(p['len'] for p in t['paths']) > 55, json.dumps([f"{p['id']} {p['len']}m" for p in t['paths']], ensure_ascii=False))
-    chk('E3', '침범 0 — 화분 개구부 안 기존 교목·관목·바위·벤치·가로등·석등·파라솔 0기', len(t['insideBig']) == 0, f"내부 기존 시설 {t['insideBig']}")
-    sm = t['insideSmall']
-    chk('E3', '개구부 안 기존 3.7 소식생 — 5종 합 ≤ 6기만 렌더 제외(나머지 0)', sum(sm.values()) <= 6, json.dumps(sm))
-    chk('E3', '화분 ↔ 기존 산책로 이격 ≥ 5 m · 대나무 ↔ 산책로 ≥ 1.2 m · 대나무 ↔ 기존 교목 ≥ 1.0 m',
-        t['bowlTrailClear'] >= 5.0 and t['bambooTrailClear'] >= 1.2 and t['bambooTreeClear'] >= 1.0,
-        f"화분-산책로 {t['bowlTrailClear']} m({t['bowlTrailWho']}) · 대나무-산책로 {t['bambooTrailClear']} m · 대나무-교목 {t['bambooTreeClear']} m")
-    chk('E3', '오솔길 ↔ 기존 장애물 이격 ≥ 0 m · 보드워크 ↔ 교목 줄기 ≥ 0.5 m', t['pathObstacleClear'] >= 0 and t['deckTreeClear'] >= 0.5,
-        f"오솔길 {t['pathObstacleClear']} m · 보드워크-줄기 {t['deckTreeClear']} m")
+    chk('E3', '위층 육교 연장부(곡선 전망 발코니·보드워크 ≈ 99 m · 전망대 4.4×3.6 m · 상면 13.90 m · 폭 2.6 m) — 지하 정원 위를 가로지른다',
+        abs(bw2['length'] - 99) < 3 and bw2['overlook']['len'] == 4.4 and bw2['overlook']['wid'] == 3.6 and bw2['y'] == 13.9 and abs(bw2['halfW'] - 1.3) < 0.001 and (int(t['boardwalkOverPit'].split('/')[0]) / int(t['boardwalkOverPit'].split('/')[1])) >= 0.9,
+        f"길이 {bw2['length']} m · 전망대 ({bw2['overlook']['x']}, {bw2['overlook']['z']}) · 상면 {bw2['y']} · 지하 정원 위 표본 {t['boardwalkOverPit']}")
+    chk('E3', '지하 바닥 오솔길 4본(진입·대나무길·연못 둘레·폭포 앞) — 총 ≥ 120 m', len(t['paths']) == 4 and sum(p['len'] for p in t['paths']) >= 120,
+        json.dumps([f"{p['id']} {p['len']}m" for p in t['paths']], ensure_ascii=False))
+    io = t['insideOld']
+    chk('E3', '침범 0 — 기존 산책로(mainSpine·riverLoop·timeRing 등) 여유 ≥ 0.85 m(통로 위를 지나는 timeRing 표본만 예외) · 카페테리아 나루 ≥ 0.5 m · 원형공간 4개 침범 0 · 기존 기본 배치 중 교목·바위·안내판 0(관목·벤치·가로등은 렌더 제외)',
+        t['trailClear'] >= 0.85 and t['cafeteriaClear'] >= 0.5 and t['circleClear'] >= 0 and t['ringOverCorridor'] >= 8
+        and io.get('tree', 0) == 0 and io.get('rock', 0) == 0 and io.get('sign', 0) == 0 and (io.get('shrub', 0) + io.get('bench', 0) + io.get('lamp', 0)) <= 8,
+        f"산책로 여유 {t['trailClear']} m({t['trailWho']}) · 카페테리아 {t['cafeteriaClear']} m · 원형공간 {t['circleClear']} m · 통로 위 timeRing 표본 {t['ringOverCorridor']} · 내부 기존 배치(렌더 제외) {json.dumps(io, ensure_ascii=False)}")
+    chk('E3', '이격 — 소품(석등·평상) ↔ 옹벽 ≥ 1.5 m · 연못 가장자리 ↔ 옹벽 ≥ 4 m · 물웅덩이 ↔ 옹벽 ≥ 0.4 m · 디딤돌 양끝은 물 밖(타원값 > 1) · 가운데는 연못 위',
+        t['propEdgeClear'] >= 1.5 and t['pondWaterClear'] >= 4.0 and t['splashClear'] >= 0.4 and t['stepEndVals'][0] > 1.0 and t['stepEndVals'][1] > 1.0 and t['stepMidVal'] < 1.0,
+        f"소품-옹벽 {t['propEdgeClear']} m · 연못-옹벽 {t['pondWaterClear']} m · 물웅덩이 여유 {t['splashClear']} m · 디딤돌 양끝 {t['stepEndVals']} · 가운데 {t['stepMidVal']}")
 
     # E4
     sc = read('src/core/scene.js')
-    need_sc = ['createAtmosphere', 'createWalker', 'createMinimap', 'getWalkSurface', 'buildSeonyugyoLayout', '__SY_EXPERIENCE', 'v2-stage4-experience', 'initExperience', 'applyPendingHash', 'walkTeleport', 'simulate']
+    need_sc = ['createAtmosphere', 'createWalker', 'createMinimap', 'getWalkSurface', 'buildSeonyugyoLayout', '__SY_EXPERIENCE', 'v2-stage5-future', 'initExperience', 'applyPendingHash', 'walkTeleport', 'simulate']
     miss = [k for k in need_sc if k not in sc]
     chk('E4', 'scene.js 배선 — 체험 초기화·걷기·미니맵·대기·해시(season/time/walk/minimap)·__SY_EXPERIENCE', not miss, f"누락 {miss}")
     ix = read('index.html')
@@ -417,10 +473,10 @@ def static_gates(doc):
     miss = [k for k in ['getGroundDef', 'A_seonyudo', 'PLACES', 'onTravel', 'sy-mm-quick', 'fillText'] if k not in mm]
     chk('E4', 'minimap.js — 선유도 외곽선·건물·원형공간·시간의 정원·확장 정원·POI·방향 삼각형·빠른 이동', not miss, f"누락 {miss}")
     tgw_src = read('src/landscape/timeGardenWest.js')
-    miss = [k for k in ['bamboo', 'WATERFALL_FRAG', 'uTime', 'InstancedMesh', 'nightGlow', 'seasonRole', 'tgw-bamboo-culm', 'tgw-waterfall-sheet'] if k not in tgw_src]
-    chk('E4', 'timeGardenWest.js — 대나무 인스턴스·폭포 셰이더·수면·석등 점등 재질·시즌 재질 태그', not miss, f"누락 {miss}")
+    miss = [k for k in ['bamboo', 'WATERFALL_FRAG', 'uTime', 'InstancedMesh', 'nightGlow', 'seasonRole', 'tgw-bamboo-culm', 'tgw-waterfall-sheet', 'tgw-pit-wall', 'tgw-portal-ceiling', 'tgw-stair-step'] if k not in tgw_src]
+    chk('E4', 'timeGardenWest.js — 지하 정원 옹벽·포털·계단·대나무 인스턴스·폭포 셰이더·수면·석등 점등 재질·시즌 재질 태그', not miss, f"누락 {miss}")
     isl = read('src/terrain/island.js')
-    chk('E4', 'island.js — 지형 개구부에 확장 정원 화분(tgwHoleCorners) 추가', 'tgwHoleCorners' in isl and 'timeGardenHoleCorners()' in isl, 'timeGardenHoleCorners + tgwHoleCorners')
+    chk('E4', 'island.js — 지형 개구부: 시간의 정원 + 서측 지하 정원 단일 병합 개구부(sunkenUnifiedHoleCorners) · westGardenShape 모듈', 'sunkenUnifiedHoleCorners' in isl and 'westGardenShape' in isl and os.path.exists(os.path.join(ROOT, 'src/terrain/westGardenShape.js')), 'sunkenUnifiedHoleCorners + westGardenShape')
     try:
         doc4 = read('docs/STAGE4_EXPERIENCE.md')
         secs = len(re.findall(r'^##\s', doc4, flags=re.M))
@@ -620,20 +676,29 @@ def runtime_gates(doc):
                 abs(hi['overpass']['y'] - 13.9) < 0.01 and hi['overpass']['surface'] == 'timeOverpass' and abs(hi['stairW']['y'] - 9.2) < 0.03,
                 f"육교 {hi['overpass']['y']} {hi['overpass']['surface']} → 하강 후 {hi['stairW']['y']} {hi['stairW']['surface']} ({hi['stairW']['x']}, {hi['stairW']['z']})")
             # 확장 정원 계단
-            hi['tgwTop'] = pg.evaluate(f"() => {{ {E}.walkTeleport(-71.26, -50.5, 120, 13.8); return {E}.simulate(0.5, 0.05); }}")
+            # v5.0 통합 지하 정원: 서측 계단 하강(걷기 시뮬레이션) — 지상 13.80 → 지하 9.20
+            hi['tgwTop'] = pg.evaluate(f"() => {{ {E}.walkTeleport(-81.6, -48.0, 90, 13.8); return {E}.simulate(0.3, 0.05); }}")
             pg.evaluate(f"() => {E}.key('KeyW', true)")
-            hi['tgwDown'] = pg.evaluate(f"() => {E}.simulate(2.6, 0.05)")
+            hi['tgwDown'] = pg.evaluate(f"() => {E}.simulate(4.4, 0.05)")
             pg.evaluate(f"() => {E}.key('KeyW', false)")
-            chk('R5', '확장 정원 서측 계단 — 상단 13.82에서 12단을 걸어 바닥 12.10 도착',
-                abs(hi['tgwTop']['y'] - 13.82) < 0.02 and abs(hi['tgwDown']['y'] - 12.1) < 0.01,
+            chk('R5', '서측 통합 지하 정원 하강 계단 — 지상 13.80에서 30단을 걸어 지하 9.20 도착',
+                abs(hi['tgwTop']['y'] - 13.8) < 0.02 and abs(hi['tgwDown']['y'] - 9.2) < 0.02 and hi['tgwDown']['x'] < -64.0 and hi['tgwDown']['surface'] == 'tgwFloor',
                 f"상단 {hi['tgwTop']['y']} {hi['tgwTop']['surface']} → 하강 후 {hi['tgwDown']['y']} {hi['tgwDown']['surface']} ({hi['tgwDown']['x']}, {hi['tgwDown']['z']})")
-            # 테두리 차단 (밖에서 화분 안으로)
-            hi['rim0'] = pg.evaluate(f"() => {{ {E}.walkTeleport(-70.6, -43.4, 30, 13.8); return {E}.snapshot().walker; }}")
+            # 외곽 옹벽 차단 (지상에서 지하 정원 안으로 — 낙차 4.60 m > 1.50 m)
+            hi['rim0'] = pg.evaluate(f"() => {{ {E}.walkTeleport(-81.0, -30.0, 90, 13.8); return {E}.snapshot().walker; }}")
             pg.evaluate(f"() => {E}.key('KeyW', true)")
             hi['rim1'] = pg.evaluate(f"() => {E}.simulate(1.5, 0.05)")
             pg.evaluate(f"() => {E}.key('KeyW', false)")
-            chk('R5', '화분 테두리 차단 — 밖에서 안으로 걸어도 떨어지지 않음(낙차 1.70 m > 1.50 m)', abs(hi['rim1']['y'] - 13.8) < 0.01 and hi['rim0']['y'] == 13.8,
-                f"y {hi['rim0']['y']} → {hi['rim1']['y']} ({hi['rim1']['surface']})")
+            chk('R5', '옹벽 차단 — 지상에서 지하 정원으로 걸어 떨어지지 않음(낙차 4.60 m > 1.50 m)', abs(hi['rim1']['y'] - 13.8) < 0.01 and hi['rim0']['y'] == 13.8 and hi['rim1']['x'] < -78.2,
+                f"y {hi['rim0']['y']} → {hi['rim1']['y']} ({hi['rim1']['x']}, {hi['rim1']['z']} {hi['rim1']['surface']})")
+            # 시간의 정원 지하 ↔ 서측 통합 지하 직결 (걷기 시뮬레이션: 통로를 걸어 나와 서측 정원 바닥 도착)
+            hi['link0'] = pg.evaluate(f"() => {{ {E}.walkTeleport(2.94, -11.14, -57.0, 9.2); return {E}.simulate(0.2, 0.05); }}")
+            pg.evaluate(f"() => {E}.key('KeyW', true)")
+            hi['link1'] = pg.evaluate(f"() => {E}.simulate(4.0, 0.05)")
+            pg.evaluate(f"() => {E}.key('KeyW', false)")
+            chk('R5', '시간의 정원 지하(9.20) ↔ 서측 통합 지하(9.20) — 개구부·통로를 걸어 단차 없이 직결',
+                abs(hi['link0']['y'] - 9.2) < 0.01 and abs(hi['link1']['y'] - 9.2) < 0.01 and hi['link1']['x'] < -6.0 and hi['link1']['surface'] == 'tgwFloor',
+                f"시간의 정원 ({hi['link0']['x']}, {hi['link0']['z']} {hi['link0']['surface']} y {hi['link0']['y']}) → 통로 후 ({hi['link1']['x']}, {hi['link1']['z']} {hi['link1']['surface']} y {hi['link1']['y']})")
             # 전망대 · 선유교 · 양화 인도 · 수역
             hi['obs'] = pg.evaluate(f"() => {{ {E}.walkTeleport(-223.9, -67.6, -129.8, 17.0); return {E}.snapshot().walker; }}")
             hi['arch'] = pg.evaluate("() => { const a = window.__SY_EXPERIENCE.getSurface(-274.16, -3.31, 15.6); return a; }")
@@ -745,7 +810,7 @@ def runtime_gates(doc):
 
 
 def live_gates():
-    files = ['index.html', 'README.md', 'docs/STAGE4_EXPERIENCE.md', 'src/core/scene.js', 'src/core/environment.js', 'src/ui/hud.js', 'src/experience/walkSurface.js', 'src/experience/atmosphere.js',
+    files = ['index.html', 'README.md', 'docs/STAGE4_EXPERIENCE.md', 'src/core/scene.js', 'src/core/environment.js', 'src/ui/hud.js', 'src/experience/walkSurface.js', 'src/experience/atmosphere.js', 'src/terrain/westGardenShape.js', 'src/terrain/timeGardenShape.js', 'src/buildings/waterGardens.js', 'src/buildings/buildingLayout.js',
              'src/experience/walker.js', 'src/experience/minimap.js', 'src/experience/places.js', 'src/landscape/timeGardenWestLayout.js', 'src/landscape/timeGardenWest.js', 'src/landscape/picnicMeadowLayout.js', 'src/landscape/picnicMeadow.js',
              'src/landscape/index.js', 'src/landscape/vegetation.js', 'src/landscape/zones37.js', 'src/landscape/trailsLayout.js', 'src/landscape/trails36Layout.js',
              'src/terrain/island.js', 'src/terrain/river.js', 'scripts/verify_stage4_experience.py']

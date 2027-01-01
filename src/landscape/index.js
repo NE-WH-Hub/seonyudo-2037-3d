@@ -11,7 +11,8 @@ import {
   buildLamps, buildSigns, buildObsPlanters, buildPergolas,
 } from './props.js';
 import { buildZones37 } from './zones37.js';
-import { buildTimeGardenWestLayout, buildTimeGardenWestSummary, inBowlHole } from './timeGardenWestLayout.js';
+import { buildTimeGardenWestLayout, buildTimeGardenWestSummary } from './timeGardenWestLayout.js';
+import { inWestPit } from '../terrain/westGardenShape.js';
 import { buildTimeGardenWest } from './timeGardenWest.js';
 import { buildPicnicMeadowLayout, buildPicnicMeadowSummary } from './picnicMeadowLayout.js';
 import { buildPicnicMeadow } from './picnicMeadow.js';
@@ -21,27 +22,37 @@ export function buildLandscape(buildingsLayout, models, M) {
   const group = new THREE.Group();
   group.name = 'landscape-stage3';
   const add = (o) => { if (o) group.add(o); };
-  add(buildTrees(L, M));
-  add(buildWillows(L, M));
-  add(buildReeds(L, M));
-  add(buildShrubInstances(L, models, 'veg-shrubs'));
-  add(buildRockInstances(L, models));
-  add(buildBenchInstances(L, models));
-  add(buildPicnicInstances(L, models));
-  add(buildPlanterBoxInstances(L, models, M));
-  add(buildLamps(L, M));
-  add(buildSigns(L, M));
-  add(buildObsPlanters(L, M));
-  add(buildPergolas(L, M));
+  // v5.0: 서측 통합 지하 정원(9.20) 개구부 안으로 떨어진 3단계 기본 배치(관목·벤치·가로등 일부)는
+  //   지반이 절토돼 공중에 뜨므로 렌더 목록에서만 제외한다(레이아웃·집계·검증 수치는 불변).
+  const baseFiltered = filterBaseForTgw(L);
+  add(buildTrees(baseFiltered, M));
+  add(buildWillows(baseFiltered, M));
+  add(buildReeds(baseFiltered, M));
+  add(buildShrubInstances(baseFiltered, models, 'veg-shrubs'));
+  add(buildRockInstances(baseFiltered, models));
+  add(buildBenchInstances(baseFiltered, models));
+  add(buildPicnicInstances(baseFiltered, models));
+  add(buildPlanterBoxInstances(baseFiltered, models, M));
+  add(buildLamps(baseFiltered, M));
+  add(buildSigns(baseFiltered, M));
+  add(buildObsPlanters(baseFiltered, M));
+  add(buildPergolas(baseFiltered, M));
   // 4단계: 시간의 정원 서측 확장 정원(timeGardenWest) — 침강 화분 개구부 안으로 떨어진 초본·들꽃·관목만 렌더에서 제외
   const tgwLayout = buildTimeGardenWestLayout(L);
   const z37ForBuild = filterZones37ForTgw(L.zones37);
+  // 4단계: 피크닉 잔디밭 & 꽃밭(picnicMeadow) 레이아웃 — 서북쪽 빈 잔디 구역(사용자 스케치 19785)
+  //  v5.0: 우드 쉼터 지붕과 겹치는 3.7 교목 1그루를 비켜 옮길 좌표(z37Relocate)를 먼저 받아 z37 렌더 목록에 반영한다.
+  const pmLayout = buildPicnicMeadowLayout(L);
+  for (const r of (pmLayout.z37Relocate || [])) {
+    for (let i = 0; i < z37ForBuild.trees.length; i++) {
+      const t = z37ForBuild.trees[i];
+      if (t && t.id === r.id) z37ForBuild.trees[i] = Object.assign({}, t, { x: r.to[0], z: r.to[1], relocated: true });
+    }
+  }
   // 3.7단계: 전 구역(9개 구역) 실사 기반 빈 공간 채우기 — 별도 레이어(기존 배치 불변)
   add(buildZones37(z37ForBuild, models, M, {}));
   const tgw = buildTimeGardenWest(tgwLayout, models, M);
   add(tgw.group);
-  // 4단계 추가: 피크닉 잔디밭 & 꽃밭(picnicMeadow) — 서북쪽 빈 잔디 구역(사용자 스케치 19785)
-  const pmLayout = buildPicnicMeadowLayout(L);
   const pm = buildPicnicMeadow(pmLayout, models, M);
   add(pm.group);
   // 소품 그룹 정적 메시 병합 (인스턴싱 메시는 그대로)
@@ -57,6 +68,8 @@ export function buildLandscape(buildingsLayout, models, M) {
       layout: tgwLayout, summary: buildTimeGardenWestSummary(tgwLayout),
       update: tgw.update, lightPoints: tgw.lightPoints, materials: tgw.materials,
       filteredZ37: z37ForBuild.userData.filtered,
+      filteredBase: baseFiltered.userData.filtered,
+      picnicRelocated: (pmLayout.z37Relocate || []).slice(),
     },
     picnicMeadow: {
       layout: pmLayout, summary: buildPicnicMeadowSummary(pmLayout),
@@ -65,28 +78,40 @@ export function buildLandscape(buildingsLayout, models, M) {
   };
 }
 
-// 확장 정원 개구부(화분) 안으로 떨어진 기존 3.7 레이어 식생·소품만 렌더 목록에서 뺀다 (레이아웃·집계는 불변).
-function filterZones37ForTgw(Z) {
-  const removed = { grass: 0, flowers: 0, shrubs: 0, rocks: 0, reeds: 0, benches: 0, lamps: 0, signs: 0, bins: 0, potted: 0, aquatics: 0 };
-  const inside = (it) => it && Number.isFinite(it.x) && Number.isFinite(it.z) && inBowlHole(it.x, it.z);
-  const keep = (key, arr) => {
-    if (!arr) return arr;
+// 서측 통합 지하 정원(개구부) 안으로 떨어진 3단계 기본 배치만 렌더 목록에서 뺀다 (레이아웃·집계는 불변).
+function filterBaseForTgw(L) {
+  const removed = {};
+  const inside = (it) => it && Number.isFinite(it.x) && Number.isFinite(it.z) && inWestPit(it.x, it.z);
+  const keepArr = (key, arr) => {
+    if (!Array.isArray(arr)) return arr;
     const out = [];
-    for (let i = 0; i < arr.length; i++) { if (inside(arr[i])) removed[key]++; else out.push(arr[i]); }
+    for (let i = 0; i < arr.length; i++) { if (inside(arr[i])) { removed[key] = (removed[key] || 0) + 1; } else out.push(arr[i]); }
     return out;
   };
+  const copy = Object.assign({}, L);
+  ['trees', 'willows', 'reeds', 'shrubs', 'rocks', 'aquatics'].forEach((k) => { if (Array.isArray(L[k])) copy[k] = keepArr(k, L[k]); });
+  if (L.props) {
+    const pr = Object.assign({}, L.props);
+    ['benches', 'lamps', 'signs', 'picnicSets', 'planterBoxes', 'pergolas', 'bins', 'tables', 'people'].forEach((k) => { if (Array.isArray(L.props[k])) pr[k] = keepArr('props.' + k, L.props[k]); });
+    copy.props = pr;
+  }
+  copy.userData = { filtered: removed };
+  return copy;
+}
+
+// 서측 통합 지하 정원(개구부) 안으로 떨어진 기존 3.7 레이어 식생·소품(교목 포함)을 렌더 목록에서 뺀다 (레이아웃·집계는 불변).
+function filterZones37ForTgw(Z) {
+  const removed = {};
+  const inside = (it) => it && Number.isFinite(it.x) && Number.isFinite(it.z) && inWestPit(it.x, it.z);
   const copy = Object.assign({}, Z);
-  copy.grass = keep('grass', Z.grass);
-  copy.flowers = keep('flowers', Z.flowers);
-  copy.shrubs = keep('shrubs', Z.shrubs);
-  copy.rocks = keep('rocks', Z.rocks);
-  copy.reeds = keep('reeds', Z.reeds);
-  copy.benches = keep('benches', Z.benches);
-  copy.lamps = keep('lamps', Z.lamps);
-  copy.signs = keep('signs', Z.signs);
-  copy.bins = keep('bins', Z.bins);
-  copy.potted = keep('potted', Z.potted);
-  copy.aquatics = keep('aquatics', Z.aquatics);
+  for (const key of Object.keys(Z)) {
+    const arr = Z[key];
+    if (!Array.isArray(arr)) continue;
+    const out = [];
+    let dropped = 0;
+    for (let i = 0; i < arr.length; i++) { if (inside(arr[i])) dropped++; else out.push(arr[i]); }
+    if (dropped) { copy[key] = out; removed[key] = dropped; }
+  }
   copy.userData = { filtered: removed };
   return copy;
 }

@@ -487,6 +487,66 @@ export function buildPicnicMeadowLayout(L) {
     }
   }
 
+  // ── v5.0 마감: 우드 쉼터 모서리 앞 소나무 1그루가 지붕과 겹친다 — 주변 빈자리로 자연스럽게 비켜 옮긴다 ──
+  const z37Relocate = [];
+  {
+    function pathClearPM(x, z) {
+      let m = Infinity;
+      for (const p of paths) {
+        for (let i = 0; i < p.pts.length - 1; i++) {
+          const ax = p.pts[i][0], az = p.pts[i][1], bx = p.pts[i + 1][0], bz = p.pts[i + 1][1];
+          const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
+          let t = l2 > 0 ? ((x - ax) * ex + (z - az) * ez) / l2 : 0;
+          if (t < 0) t = 0; else if (t > 1) t = 1;
+          const d = Math.hypot(x - (ax + ex * t), z - (az + ez * t)) - 1.5;
+          if (d < m) m = d;
+        }
+      }
+      return m;
+    }
+    const zT = ((L.zones37 && L.zones37.trees) || []);
+    for (const t of zT) {
+      if (Math.hypot(t.x - shelter.x, t.z - shelter.z) > 5.2) continue;
+      const dx = t.x - shelter.x, dz = t.z - shelter.z, co = Math.cos(shelter.rot), si = Math.sin(shelter.rot);
+      const lu = dx * co + dz * si, lv = -dx * si + dz * co;
+      const cr = t.crownR || 1.5;
+      const hl = shelter.len / 2 + 0.35 + cr, hw = shelter.wid / 2 + 0.35 + cr;
+      if (Math.abs(lu) > hl || Math.abs(lv) > hw) continue;   // 쉼터 지붕 + 수관 반경과 겹치는 교목만
+      const others = [];
+      zT.forEach((o) => { if (o !== t) others.push([o.x, o.z, o.crownR || 1.6]); });
+      ((L.trees) || []).forEach((o) => others.push([o.x, o.z, o.crownR || 1.6]));
+      let best = null, bestD = 1e9;
+      for (let r = 2.8; r <= 9.2 && !best; r += 0.35) {
+        for (let k = 0; k < 28; k++) {
+          const a = (k / 28) * Math.PI * 2;
+          const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
+          if (Math.hypot(x - shelter.x, z - shelter.z) < 4.7 + cr) continue;
+          if (Math.hypot(x - pergola.x, z - pergola.z) < 4.2) continue;
+          if (pathClearPM(x, z) < 0) continue;
+          let ok = true;
+          for (const bl of blankets) if (Math.hypot(x - bl.x, z - bl.z) < 2.7) { ok = false; break; }
+          if (!ok) continue;
+          for (const b of beds) {
+            const bdx = x - b.x, bdz = z - b.z, bco = Math.cos(b.rot), bsi = Math.sin(b.rot);
+            const blu = bdx * bco + bdz * bsi, blv = -bdx * bsi + bdz * bco;
+            if ((blu / (b.rx + 1.5)) ** 2 + (blv / (b.rz + 1.5)) ** 2 < 1) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const o of others) if (Math.hypot(x - o[0], z - o[1]) < 2.5 + o[2] * 0.45) { ok = false; break; }
+          if (!ok) continue;
+          for (const l of lamps) if (Math.hypot(x - l.x, z - l.z) < 1.9) { ok = false; break; }
+          if (!ok) continue;
+          for (const sp of stringPoles) if (Math.hypot(x - sp.x, z - sp.z) < 1.9) { ok = false; break; }
+          if (!ok) continue;
+          if (Math.hypot(x - sunshade.x, z - sunshade.z) < 3.3 || Math.hypot(x - tent.x, z - tent.z) < 3.3) continue;
+          const d0 = Math.hypot(x - t.x, z - t.z);
+          if (d0 < bestD) { bestD = d0; best = [pmR2(x), pmR2(z)]; }
+        }
+      }
+      if (best) z37Relocate.push({ id: t.id, type: t.type || 'pine', from: [pmR2(t.x), pmR2(t.z)], to: best, moved_m: pmR2(bestD), reason: '우드 쉼터 모서리 지붕 겹침 해소' });
+    }
+  }
+
   // ── 집계 ────────────────────────────────────────────────────────────────────
   const bowls = { tufts: 0, blooms: 0, spikes: 0 };
   for (const b of beds) { bowls.tufts += b.tufts.length; bowls.blooms += b.blooms.length; bowls.spikes += b.spikes.length; }
@@ -500,7 +560,7 @@ export function buildPicnicMeadowLayout(L) {
     area_m2: pmR2(pmPolyArea(PICNIC_POLY)),
     innerArea_m2: pmR2(pmPolyArea(PICNIC_INNER)),
     lawnArea_m2: pmR2(pmPolyArea(LAWN_CORE)),
-    beds, blankets, paths, stones, fruits, sunshade, tent, shelter, lamps, stringPoles, stringSpans, pergola,
+    beds, blankets, paths, stones, fruits, sunshade, tent, shelter, lamps, stringPoles, stringSpans, pergola, z37Relocate,
     counts: {
       beds: beds.length, bedArea: pmR2(beds.reduce((a, b) => a + b.area_m2, 0)),
       flowers: bowls.tufts + bowls.blooms + bowls.spikes, flowerTufts: bowls.tufts, blooms: bowls.blooms, spikes: bowls.spikes,
@@ -527,6 +587,7 @@ export function buildPicnicMeadowSummary(layout) {
     sunshade: layout.sunshade, tent: layout.tent, shelter: layout.shelter,
     lamps: layout.lamps.map((l) => ({ id: l.id, x: l.x, z: l.z })),
     stringPoles: layout.stringPoles, stringSpans: layout.stringSpans.map((s) => ({ id: s.id, length: s.length, bulbs: s.bulbs.length })),
+    z37Relocate: layout.z37Relocate || [],
     counts: layout.counts,
   };
 }

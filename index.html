@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>2037 서울 선유도 · v2 4단계 직접 걷기·4계절·미니맵</title>
+  <title>2037 서울 선유도 · v2 5단계 2037 미래형 확장 (네온 스카이라인·드론·UAM·실내 입장)</title>
   <meta name="description" content="선유도 3D 리빌드 v2 — 3단계 CC0 PBR 텍스처 + GLB 건물·조경 (1 unit = 1 m, kEL = 1.0)" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237ea6b8'/%3E%3Cpath d='M8 46c8-18 16-26 24-26s16 8 24 26z' fill='%238fae7b'/%3E%3C/svg%3E" />
   <style>
@@ -150,7 +150,23 @@
       /* 데스크톱(마우스)은 키보드 안내만 — 조이스틱은 숨기지 않고 흐리게 작게 유지 */
       #sy-joystick { opacity:.72; transform:scale(.82); transform-origin:left bottom; }
     }
-    body.clean-view #sy-minimap, body.clean-view #sy-joystick, body.clean-view .hud-quick { display:none !important; }
+    body.clean-view #sy-minimap, body.clean-view #sy-joystick, body.clean-view .hud-quick, body.clean-view .sy-interior-btn { display:none !important; }
+    /* ── 5단계: 2037 미래형 확장 — 시대 토글 · 실내 입장 간편 버튼 ── */
+    .hud-sec-note { font-weight:500; letter-spacing:0; color:#2c6b7a; margin-left:4px; }
+    .hud-chip-wide { flex:1 1 46%; text-align:left; }
+    .sy-interior-btn { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:14;
+      display:inline-flex; align-items:center; gap:6px; padding:11px 22px; border-radius:999px;
+      font:inherit; font-size:14px; font-weight:700; color:#05323f; cursor:pointer; touch-action:manipulation;
+      background:linear-gradient(135deg,#bff6ff,#7dfcff 55%,#9ff7d8); border:1px solid rgba(10,70,90,.35);
+      box-shadow:0 8px 26px rgba(10,60,80,.35), 0 0 0 3px rgba(125,252,255,.18); transition:transform .12s, filter .12s; }
+    .sy-interior-btn[hidden] { display:none !important; }
+    .sy-interior-btn:hover { filter:brightness(1.06); }
+    .sy-interior-btn:active { transform:translateX(-50%) scale(.97); }
+    .sy-interior-btn.is-exit { background:linear-gradient(135deg,#ffe4c4,#ffcf8a 55%,#ffb86b); color:#3d2405; border-color:rgba(120,70,10,.35);
+      box-shadow:0 8px 26px rgba(120,70,10,.32), 0 0 0 3px rgba(255,207,138,.2); }
+    body.sy-interior #sy-minimap, body.sy-interior #sy-joystick { display:none !important; }
+    body.sy-interior #hint { display:none; }
+    @media (max-width: 768px) { .sy-interior-btn { bottom:18px; font-size:13px; padding:10px 18px; } }
     .hint-walk { display:none; }
     body.sy-walk .hint-walk { display:inline; }
     body.sy-walk .hint-wide, body.sy-walk .hint-touch { display:none; }

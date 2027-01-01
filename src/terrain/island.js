@@ -6,7 +6,7 @@ import { DESIGN_EL } from '../config/datum.js';
 import { PROFILE_CONST, getFieldAt, getHeightInZone } from './heightQuery.js';
 import { gateRoadDetailEdge } from './gateRoadShape.js';
 import { timeGardenHoleCorners } from './timeGardenShape.js';
-import { tgwHoleCorners } from '../landscape/timeGardenWestLayout.js';
+import { sunkenUnifiedHoleCorners } from './westGardenShape.js';
 import {
   buildAdaptiveGround, buildSkirt, createSurfaceMaterial, createSkirtMaterial,
 } from './terrainCore.js';
@@ -34,7 +34,8 @@ export function buildIsland(groundDef, textures) {
 
   const surface = buildAdaptiveGround(groundDef, {
     fieldFn, heightFn, normalHeightFn,
-    holes: [timeGardenHoleCorners(), tgwHoleCorners()],
+    // v5.0: 시간의 정원 + 서측 확장 지하 정원 — 서벽 개구부로 하나로 뚫린 단일 병합 개구부(earcut)
+    holes: [sunkenUnifiedHoleCorners()],
     // 양화대교 교차부 성토 둔덕(정상 → 사면 → 검문소 기단 절개부)의 곡률 세분화에 여유 패스 확보
     maxPasses: 16,
     // v3.8.1: 성토 사면 곡률 오차를 0.35 → 0.12 m 로 낮춰 지면 표면이 해석 지형에 더 가깝게 (정문 진입로 밀착 여유 확보)

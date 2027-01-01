@@ -36,6 +36,7 @@ import { createWalker } from '../experience/walker.js';
 import { createMinimap } from '../experience/minimap.js';
 import { getWalkSurface, getWalkHeight, WALK_LIMITS } from '../experience/walkSurface.js';
 import { PLACES, getPlace, DEFAULT_WALK_SPAWN } from '../experience/places.js';
+import { createFutureWorld, INTERIORS } from '../future/index.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -340,6 +341,23 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       env.setWaterToneSink((tone) => river.userData.setTone(tone));
       exp.season = atmosphere.state.season; exp.timeOfDay = atmosphere.state.timeOfDay;
       if (hud) { hud.setSeason(exp.season); hud.setTimeOfDay(exp.timeOfDay); }
+      // 5단계: 2037 미래형 확장(네온 스카이라인 · 드론/UAM · 홀로그램 · 실내 4곳 · 시대 토글)
+      try {
+        future = createFutureWorld({
+          scene, camera, renderer, controls, walker, minimap,
+          M: stage3.matLib ? stage3.matLib.M : null,
+          getExpMode: () => exp.mode,
+          setExpMode: (m) => setExpMode(m),
+          toggleMinimap: (v) => toggleMinimap(v),
+          onInteriorChange: (id) => { if (hud && hud.setInterior) hud.setInterior(id || null); },
+        });
+        window.__SY_FUTURE = future;
+        if (hud) { hud.setEra(exp.era); hud.setInterior(null); }
+        if (exp.pending && exp.pending.era) future.setEra(exp.pending.era);
+        if (exp.pending && exp.pending.interior) future.enterInterior(exp.pending.interior);
+      } catch (e) {
+        window.__SY_ERRORS.push('future: ' + (e && e.message ? e.message : e));
+      }
       applyPendingHash();
     } catch (e) {
       window.__SY_ERRORS.push('experience: ' + (e && e.message ? e.message : e));
@@ -350,6 +368,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (!pd) return;
     if (pd.season) setSeason(pd.season, true);
     if (pd.time) setTimeOfDay(pd.time, true);
+    if (pd.era) setEra(pd.era);
+    if (pd.interior && future && future.currentInterior() !== pd.interior) future.enterInterior(pd.interior);
     if (pd.clean) document.body.classList.toggle('clean-view', !!pd.clean);
     if (pd.minimap != null) toggleMinimap(pd.minimap);
     if (pd.walk) {
@@ -378,8 +398,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   let camTween = null;
   let pointerOverHud = false;
   // ── 4단계 체험 상태 ──────────────────────────────────────────────────────
-  let atmosphere = null, walker = null, minimap = null;
-  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, pending: null };
+  let atmosphere = null, walker = null, minimap = null, future = null;
+  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, era: '2037', pending: null };
 
   function applyColorMode() {
     const zone = state.zoneColor;
@@ -477,10 +497,18 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   // ── 4단계: 체험 제어 함수 (모드·계절·시간대·미니맵·빠른 이동) ──────────────────
   function setExpMode(mode) {
     if (!walker) return exp.mode;
+    if (future && future.isInteriorActive()) future.exitInterior(true);
     const m = walker.setMode(mode === 'walk' ? 'walk' : 'orbit');
     exp.mode = m;
     if (hud) hud.setMode(m);
     return m;
+  }
+  // 5단계: 시대 모드 토글 (2027 현재 ↔ 2037 미래 · 기본 2037)
+  function setEra(key) {
+    exp.era = key === '2027' ? '2027' : '2037';
+    if (future) future.setEra(exp.era);
+    if (hud) hud.setEra(exp.era);
+    return exp.era;
   }
   function setSeason(key, instant) {
     if (!atmosphere) { exp.pending = Object.assign({}, exp.pending, { season: key }); return false; }
@@ -497,6 +525,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   function travelTo(id) {
     const p = getPlace(id);
     if (!p) return false;
+    if (future && future.isInteriorActive()) future.exitInterior(true);
     if (exp.mode === 'walk' && walker) {
       walker.teleport(p.walk.x, p.walk.z, p.walk.yawDeg, p.walk.fromY);
       updateReadout(p.walk.x, p.walk.z);
@@ -531,11 +560,16 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       seasons: [{ id: 'spring', label: '봄' }, { id: 'summer', label: '여름' }, { id: 'autumn', label: '가을' }, { id: 'winter', label: '겨울' }],
       times: [{ id: 'morning', label: '아침' }, { id: 'day', label: '낮' }, { id: 'sunset', label: '노을' }, { id: 'night', label: '밤' }],
       views: [{ id: 'minimap', label: '미니맵' }],
+      eras: [{ id: '2027', label: '2027 현재' }, { id: '2037', label: '2037 미래' }],
+      interiors: INTERIORS.map((s) => ({ id: s.id, label: s.label })),
       onMode: (m) => setExpMode(m),
       onSeason: (k) => setSeason(k),
       onTime: (k) => setTimeOfDay(k),
       onView: (k) => { if (k === 'minimap') toggleMinimap(); },
+      onEra: (k) => setEra(k),
+      onInterior: (id) => { if (future) future.enterInterior(id); },
       getMode: () => exp.mode,
+      getEra: () => exp.era,
     },
     onPreset: (id) => setPreset(id, false),
     onToggle: (id) => toggle(id),
@@ -642,6 +676,14 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
         exp.pending = Object.assign({}, exp.pending, { minimap: on });
         if (minimap) toggleMinimap(on);
         applied = true;
+      } else if (key === 'era' && (val === '2027' || val === '2037')) {
+        exp.pending = Object.assign({}, exp.pending, { era: val });
+        if (future) setEra(val);
+        applied = true;
+      } else if (key === 'interior' && val) {
+        exp.pending = Object.assign({}, exp.pending, { interior: val });
+        if (future) future.enterInterior(val);
+        applied = true;
       } else if (key === 'walk' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
         const w = { x: n[0], z: n[1], yawDeg: Number.isFinite(n[2]) ? n[2] : 0 };
         exp.pending = Object.assign({}, exp.pending, { walk: w });
@@ -728,9 +770,11 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       tgw: (stage3.landscape && stage3.landscape.timeGardenWest) ? stage3.landscape.timeGardenWest.summary : null,
       tgwFilteredZ37: (stage3.landscape && stage3.landscape.timeGardenWest) ? stage3.landscape.timeGardenWest.filteredZ37 : null,
       picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
+      era: exp.era,
+      future: future ? future.snapshot() : null,
     };
     return {
-      version: 'v2-stage4-experience',
+      version: 'v2-stage5-future',
       stage: 'v2-stage3-buildings',
       ready: true,
       experience: expSnap,
@@ -843,6 +887,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (stage3.landscape && stage3.landscape.timeGardenWest && stage3.landscape.timeGardenWest.update) stage3.landscape.timeGardenWest.update(t);
     if (stage3.landscape && stage3.landscape.picnicMeadow && stage3.landscape.picnicMeadow.update) stage3.landscape.picnicMeadow.update(t);
     if (atmosphere) atmosphere.update(dt);
+    if (future) future.update(t, dt, atmosphere ? atmosphere.night : 0);
 
     if (camTween) {
       const k = Math.min(1, (now - camTween.t0) / camTween.dur);
@@ -854,7 +899,10 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       if (k >= 1) { camTween = null; if (exp.mode !== 'walk') controls.enabled = true; }
     }
 
-    if (exp.mode === 'walk' && walker) {
+    if (future && future.isInteriorActive()) {
+      if (camTween) camTween = null;
+      env.update(camera, camera.position, dt);
+    } else if (exp.mode === 'walk' && walker) {
       if (camTween) { camTween = null; }
       walker.update(dt, t);
       env.update(camera, walker.targetPos(), dt);
@@ -863,7 +911,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       controls.update();
       env.update(camera, controls.target, dt);
     }
-    if (minimap) {
+    if (minimap && !(future && future.isInteriorActive())) {
       let mx, mz, myaw;
       if (exp.mode === 'walk' && walker) {
         mx = walker.position.x; mz = walker.position.z; myaw = walker.position.yaw;
@@ -899,6 +947,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     toggleMode: () => setExpMode(exp.mode === 'walk' ? 'orbit' : 'walk'),
     setSeason: (k, instant) => setSeason(k, instant),
     setTimeOfDay: (k, instant) => setTimeOfDay(k, instant),
+    setEra: (k) => setEra(k),
+    getEra: () => exp.era,
+    enterInterior: (id) => (future ? future.enterInterior(id) : false),
+    exitInterior: () => (future ? future.exitInterior() : false),
+    currentInterior: () => (future ? future.currentInterior() : null),
+    interiors: () => INTERIORS.map((s) => ({ id: s.id, label: s.label, entrance: s.entrance })),
     travel: (id) => travelTo(id),
     toggleMinimap: (v) => toggleMinimap(v),
     walkTeleport: (x, z, yawDeg, fromY) => (walker ? walker.teleport(x, z, yawDeg, fromY) : false),
@@ -923,6 +977,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       minimap: minimap ? minimap.snapshot() : null,
       places: PLACES.map((p) => ({ id: p.id, label: p.label, walk: p.walk })),
       picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
+      era: exp.era,
+      future: future ? future.snapshot() : null,
     }),
     getSurface: (x, z, fromY) => getWalkSurface(x, z, fromY),
     getHeight: (x, z, fromY) => getWalkHeight(x, z, fromY),
@@ -935,7 +991,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   return {
     scene, camera, renderer, controls, env,
     setPreset, toggle, describePoint, applyHash, initStage3,
-    setExpMode, setSeason, setTimeOfDay, travelTo, toggleMinimap,
+    setExpMode, setSeason, setTimeOfDay, setEra, travelTo, toggleMinimap,
+    get future() { return future; },
     get walker() { return walker; },
     get minimap() { return minimap; },
     get atmosphere() { return atmosphere; },

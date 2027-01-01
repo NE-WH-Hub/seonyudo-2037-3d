@@ -338,15 +338,18 @@ export function layoutTimeGarden() {
   const walls = [
     { id: 'per_u0', a: [-hu, -hv], b: [-hu, hv], kind: 'perimeter' },
     { id: 'per_u1', a: [hu, -hv], b: [hu, hv], kind: 'perimeter' },
-    { id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter' },
+    // v5.0: 서벽(v0) 중앙 bay(u −6.2 … +6.2 · crossU) 전면 개방 — 서측 확장 지하 정원(9.20)과 계단·단차 0 직결
+    { id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter', opening: { u0: S.crossU[0], u1: S.crossU[1] } },
     { id: 'per_v1', a: [-hu, hv], b: [hu, hv], kind: 'perimeter' },
   ].map((w) => {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
-    return {
+    const o = {
       id: w.id, kind: w.kind, a: w.a.slice(), b: w.b.slice(), length: L, thickness: t,
       topY, minGroundY: groundY, baseY, embedded: baseY <= groundY - S.embed + BL_EPS,
       innerFace: w.id === 'per_u0' ? -T.innerU : w.id === 'per_u1' ? T.innerU : w.id === 'per_v0' ? -T.innerV : T.innerV,
     };
+    if (w.opening) o.opening = { u0: w.opening.u0, u1: w.opening.u1 };
+    return o;
   });
   // 풋프린트 네 모서리의 구역·거리장(지반 높이는 절토 전 평탄면 13.80 기준 — 개구부 안은 y 9.20)
   const rect = blRectInfo(frame, W, D);

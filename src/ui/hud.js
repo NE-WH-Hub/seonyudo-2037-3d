@@ -10,7 +10,11 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       <div class="hud-sec">계절</div>
       <div class="hud-chips" data-role="seasons"></div>
       <div class="hud-sec">시간대</div>
-      <div class="hud-chips" data-role="times"></div>` : '';
+      <div class="hud-chips" data-role="times"></div>${ex.eras ? `
+      <div class="hud-sec">시대 <span class="hud-sec-note" data-role="eraNote">2037 미래</span></div>
+      <div class="hud-chips" data-role="eras"></div>` : ''}${ex.interiors ? `
+      <div class="hud-sec">실내 입장</div>
+      <div class="hud-chips" data-role="interiors"></div>` : ''}` : '';
   const viewHtml = ex && ex.views ? `
       <div class="hud-sec">화면</div>
       <div class="hud-chips" data-role="views"></div>` : '';
@@ -22,7 +26,7 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     <section class="hud-card" id="hud-card" aria-label="선유도 v2 검수 HUD">
       <header class="hud-head">
         <div class="hud-headrow">
-          <div class="hud-title">선유도 v2 <span>4단계 · 체험</span></div>
+          <div class="hud-title">선유도 v2 <span>5단계 · 2037</span></div>
           <button type="button" class="hud-close" data-role="close" aria-label="메뉴 접기">✕</button>
         </div>
         <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
@@ -48,6 +52,8 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   const seasonBtns = new Map();
   const timeBtns = new Map();
   const viewBtns = new Map();
+  const eraBtns = new Map();
+  const interiorBtns = new Map();
 
   for (const p of presets) {
     const b = document.createElement('button');
@@ -114,6 +120,32 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
         b.addEventListener('click', () => ex.onView && ex.onView(v.id));
         viewWrap.appendChild(b);
         viewBtns.set(v.id, b);
+      }
+    }
+    if (ex.eras) {
+      const eraWrap = $('[data-role="eras"]');
+      for (const e of ex.eras) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip';
+        b.dataset.era = e.id;
+        b.textContent = e.label;
+        b.addEventListener('click', () => ex.onEra && ex.onEra(e.id));
+        eraWrap.appendChild(b);
+        eraBtns.set(e.id, b);
+      }
+    }
+    if (ex.interiors) {
+      const intWrap = $('[data-role="interiors"]');
+      for (const it of ex.interiors) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip hud-chip-wide';
+        b.dataset.interior = it.id;
+        b.textContent = '🚪 ' + it.label;
+        b.addEventListener('click', () => ex.onInterior && ex.onInterior(it.id));
+        intWrap.appendChild(b);
+        interiorBtns.set(it.id, b);
       }
     }
   }
@@ -192,6 +224,14 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     setView(id, on) {
       const btn = viewBtns.get(id);
       if (btn) { btn.classList.toggle('active', !!on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    },
+    setEra(id) {
+      for (const [eid, btn] of eraBtns) { const on = eid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      const note = root.querySelector('[data-role="eraNote"]');
+      if (note) note.textContent = id === '2027' ? '자연형 선유도공원' : '네온 스카이라인 · 드론 · UAM';
+    },
+    setInterior(id) {
+      for (const [iid, btn] of interiorBtns) { const on = iid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     },
     setReadout(r) {
       $('[data-role="x"]').textContent = fmt(r.x);
