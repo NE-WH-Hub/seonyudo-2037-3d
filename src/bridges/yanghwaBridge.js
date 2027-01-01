@@ -749,10 +749,24 @@ export function buildYanghwaBridge(matLib) {
       return [p.x + (E[0] - p.x) * k, p.z + (E[1] - p.z) * k];
     };
     const ysCurb = ys.map((y) => y + curbH);
+    // v3.7.2: 연석 개구부(curbGaps — 장애인주차장 진입 apron 자리)는 연석을 끊어 차도 노면과 apron 이 바로 만나게 한다
+    const gaps = R.curbGaps || [];
+    const inGap = (p) => gaps.some((g) => p.d > g.d0 && p.d < g.d1);
     for (const sgn of [-1, 1]) {
-      const a = R.pts.map((p) => edgeAt(p, sgn, 0.0)), b = R.pts.map((p) => edgeAt(p, sgn, curb));
-      const th = R.pts.map((p, i) => Math.max(0.30, (ys[i] + curbH) - Math.min(p.gL, p.gR, p.gC) + 0.45));
-      gateRoadGrp.add(solidRibbonMesh(sgn < 0 ? a : b, sgn < 0 ? b : a, ysCurb, ysCurb, th, M.concreteCap, `gate-road-curb-${sgn < 0 ? 'l' : 'r'}`));
+      let run = [];
+      const flush = () => {
+        if (run.length >= 2) {
+          const a = run.map((p) => edgeAt(p, sgn, 0.0)), b = run.map((p) => edgeAt(p, sgn, curb));
+          const yc = run.map((p) => p.y + curbH);
+          const th = run.map((p) => Math.max(0.30, (p.y + curbH) - Math.min(p.gL, p.gR, p.gC) + 0.45));
+          gateRoadGrp.add(solidRibbonMesh(sgn < 0 ? a : b, sgn < 0 ? b : a, yc, yc, th, M.concreteCap, `gate-road-curb-${sgn < 0 ? 'l' : 'r'}-${run[0].i}`));
+        }
+        run = [];
+      };
+      for (const p of R.pts) {
+        if (inGap(p)) flush(); else run.push(p);
+      }
+      flush();
     }
     // 3) 차선 도색 — 흰 가장자리선(양측, 폭 0.15 m: 가장자리 안쪽 0.27…0.42) · 노란 중심선(폭 0.15)
     const paintEdge = (sgn, insetA, insetB, mat, name) => {

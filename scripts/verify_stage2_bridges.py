@@ -448,6 +448,7 @@ JSON.stringify(out);
         and GR['halfWidth'] == 2.5 and abs(GR['width'] - 5.0) < 1e-9 and GR['mouthHalf'] == 4.4
         and abs(GR['mouthWidth'] - (OPEN['road']['s1'] - OPEN['road']['s0'])) < 1e-6 and abs(gr_mouth_w - GR['mouthWidth']) < 0.01
         and GR['flareLen'] == 13.0
+        and len(GR['curbGaps']) == 1 and 64.0 <= GR['curbGaps'][0]['d0'] <= 68.0 and 69.0 <= GR['curbGaps'][0]['d1'] <= 74.0
         and gr_d0_left_err < 0.01 and gr_d0_right_err < 0.01
         and abs(GR['moPlaza']['u1'] - GR['moPlaza']['u0'] - 14.0) < 1e-9 and abs(GR['moPlaza']['v1'] - 14.1) < 1e-9
         and len(GR['columns']) == 0 and len(GR['bents']) == 0 and GR['crossesRiver'] is False
@@ -461,7 +462,7 @@ JSON.stringify(out);
         and all(p['hw'] >= 2.5 - 1e-9 for p in gr_pts) and gr_pts[0]['hw'] == 4.4 and gr_pts[-1]['hw'] == 2.5,
         f"start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 낙차 {GR['drop']:.3f} m · 평균 경사 {GR['grade']*100:.2f}% (최대 {GR['maxGrade']*100:.2f}% @ d {gr_prof['flatStart']-gr_prof['sagLen']:.0f}…) "
         f"· 완화 상 {gr_prof['topEase']:.0f} m / 하 {gr_prof['sagLen']:.0f} m · d {gr_prof['flatStart']:.0f} m 착지 y {gr_prof['yLand']:.2f} → 평탄 {gr_prof['flatLen']:.1f} m(구배 {gr_flat_grade_max*100:.2f}%) "
-        f"· 폭 {GR['width']} m(출구 {GR['mouthWidth']:.2f} m · 플레어 {GR['flareLen']:.0f} m) · 첫 단면 개구부 일치 오차 L {gr_d0_left_err*1000:.1f} mm / R {gr_d0_right_err*1000:.1f} mm "
+        f"· 폭 {GR['width']} m(출구 {GR['mouthWidth']:.2f} m · 플레어 {GR['flareLen']:.0f} m) · 첫 단면 개구부 일치 오차 L {gr_d0_left_err*1000:.1f} mm / R {gr_d0_right_err*1000:.1f} mm · 장애인주차장 연석 개구부 d {GR['curbGaps'][0]['d0']:.1f}–{GR['curbGaps'][0]['d1']:.1f} m "
         f"· 최대 성토높이(융합 지형 대비) {GR['maxFill']:.2f} m(d={GR['maxFillD']:.1f}) · 자연 지형 대비 최대 {GR['maxFillNat']:.2f} m(d={GR['maxFillNatD']:.1f}, 잔디 법면 36% 가 부담) "
         f"· 절토·성토 클램프(지형−노면 최대 {gr_over_max:+.2f} m · 성토 정상 21.55 캡) · 기둥 0기·벤트 0기 · 슬래브 하면−지반 최대 {gr_float_max:+.2f} m")
     # 도보(gateWalk) — 확장 인도 출구 → 성토 사면 화강암 계단 → 수질정화원·관리사무소 사이 보도블록 보행로

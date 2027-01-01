@@ -157,6 +157,7 @@ export const ANCHORS = Object.freeze({
     "seonyujeong": { "name": "선유정", "center": [84.5, -33.5], "size": [18.0, 18.0], "rot": 2.6179938779914944, "dy": 1.1 },
     "cafeteria": { "name": "카페테리아나루", "center": [-57.0, -91.5], "size": [28.0, 22.0], "rot": -0.47123889803846897 },
     "visitorCenter": { "name": "관리사무소(방문자 안내소)", "center": [160.5, 113.4] },
+    "disabledParking": { "name": "남측 장애인주차장(4칸)", "center": [156.3, 138.9], "rot": -1.06, "length": 10.8, "depth": 5.0 },
     "greenPillarGarden": { "name": "녹색기둥의 정원", "center": [57.9, 29.1], "size": [32.0, 30.0], "rot": -0.576 },
     "greenhouses": { "name": "유리 온실 1동(선유도 컨서버토리)", "centers": [[208.7, 92.0]], "rots": [2.5972496193141293], "removed": [{ "id": "greenhouse_1", "center": [219.9, 89.5], "rot": 1.009, "size": [8.0, 22.0] }] },
     "circularSpaces": {

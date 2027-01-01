@@ -879,6 +879,23 @@ export function buildYanghwaLayout() {
     });
     if (i > 0) grMaxGrade = Math.max(grMaxGrade, Math.abs((y - grPts[i - 1].y) / Math.max(1e-9, d - grPts[i - 1].d)));
   }
+  // v3.7.2: 장애인주차장 진입 apron 개구부 — 이 구간의 차도 연석은 끊는다 (apron 이 차도 노면에 바로 접합)
+  const grCurbGaps = [];
+  {
+    const DPK = ANCHORS.island.disabledParking;
+    if (DPK && DPK.center) {
+      const pkc = Math.cos(DPK.rot), pks = Math.sin(DPK.rot);
+      const pkUV = (u, v) => [DPK.center[0] + u * pkc + v * pks, DPK.center[1] - u * pks + v * pkc];
+      let d0 = Infinity, d1 = -Infinity;
+      for (const u of [-2.3, 2.3]) for (const v of [-(DPK.depth / 2) - 0.15, -(DPK.depth / 2) - 2.4]) {
+        const w = pkUV(u, v);
+        const q = GRS.nearest(w[0], w[1]);
+        if (q.d < d0) d0 = q.d;
+        if (q.d > d1) d1 = q.d;
+      }
+      grCurbGaps.push({ d0: Math.max(0, d0 - 0.15), d1: Math.min(grLen, d1 + 0.15) });
+    }
+  }
   const grStart = grPts[0], grEndPt = grPts[grPts.length - 1];
   const gateRoad = {
     id: 'gateRoad', kind: 'ground-hugging-asphalt-road',
@@ -893,6 +910,7 @@ export function buildYanghwaLayout() {
     flareLen: GRS.flareLen, bank: GRS.bank,
     maxFill: grMaxFill, maxFillD: grFillAt,
     maxFillNat: grMaxFillNat, maxFillNatD: grFillNatAt, maxBankRaise: grMaxBank, maxBankRaiseD: grBankAt,
+    curbGaps: grCurbGaps,
     mouthA: roadMouthA, mouthB: roadMouthB, endUV: [GR.endU, moPlazaV1], endY0: plateauY + 0.10,
     moPlaza: { u0: -moPlazaHalfU, u1: moPlazaHalfU, v0: moPlazaV0, v1: moPlazaV1, topY: plateauY + 0.10 },
     pts: grPts, control: grCtrl,
@@ -1194,6 +1212,7 @@ export function buildBridgeSummary() {
         maxFill: rnd(yb.gateRoad.maxFill), endUV: yb.gateRoad.endUV, moPlaza: yb.gateRoad.moPlaza,
         flareLen: yb.gateRoad.flareLen, profile: yb.gateRoad.profile, bank: yb.gateRoad.bank,
         maxFillNat: rnd(yb.gateRoad.maxFillNat), maxBankRaise: rnd(yb.gateRoad.maxBankRaise), maxBankRaiseD: rnd(yb.gateRoad.maxBankRaiseD),
+        curbGaps: yb.gateRoad.curbGaps.map((g) => ({ d0: rnd(g.d0, 2), d1: rnd(g.d1, 2) })),
         columns: yb.gateRoad.columns.length, bents: yb.gateRoad.bents.length, crossesRiver: yb.gateRoad.crossesRiver,
         pts: yb.gateRoad.pts.filter((_, i) => i % 5 === 0 || i === yb.gateRoad.pts.length - 1).map((p) => ({ x: rnd(p.x, 2), z: rnd(p.z, 2), y: rnd(p.y), gC: rnd(p.gC), d: rnd(p.d), hw: rnd(p.hw), fill: rnd(p.fill) })),
         left: yb.gateRoad.pts.filter((_, i) => i % 5 === 0 || i === yb.gateRoad.pts.length - 1).map((p) => p.left.map((v) => rnd(v, 2))),

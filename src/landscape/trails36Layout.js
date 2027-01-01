@@ -221,25 +221,33 @@ export function buildTrails36Layout(ctx) {
 
   // ── 6) 남측 장애인주차장 + 연결로 ───────────────────────────────────────────────
   //  gateRoad 종점 앞마당 남서쪽 · 관리사무소 남측 — 도로(동) · riverLoop(서) 사이의 평탄한 쐐기 부지.
-  const P = { cx: 156.3, cz: 138.9, rot: -1.06, len: 10.8, depth: 5.0, bays: 4, bayW: 2.5, bayD: 4.7, lineW: 0.14, topY: 13.86, padThick: 0.5 };
+  //  v3.7.2: 주차장 앵커를 ANCHORS.island.disabledParking 으로 옮겨(bridgeGeometry 연석 개구부와 공유).
+  const DPA = ANCHORS.island.disabledParking || {};
+  const P = { cx: DPA.center ? DPA.center[0] : 156.3, cz: DPA.center ? DPA.center[1] : 138.9, rot: DPA.rot != null ? DPA.rot : -1.06, len: DPA.length != null ? DPA.length : 10.8, depth: DPA.depth != null ? DPA.depth : 5.0, bays: 4, bayW: 2.5, bayD: 4.7, lineW: 0.14, topY: 13.86, padThick: 0.5 };
   const fP = frame([P.cx, P.cz], P.rot);
-  // 진입 apron: 로컬 -v(도로 쪽) 가장자리에서 gateRoad 연석 바깥까지
+  // 진입 apron(v3.7.2): 차도가 지면까지 내려오고 연석이 개구부로 끊긴 자리 — apron 양 모서리가 차도 노면 안쪽까지 닿도록 잇는다.
   const roadPts = YB.gateRoad.pts.map((p) => ({ x: p.x, z: p.z, hw: p.hw, y: p.y, gC: p.gC }));
-  const edgeC = fP.uv(0, -P.depth / 2);                       // 주차장 도로측 가장자리 중심
-  let best = null;
-  for (let i = 0; i < roadPts.length - 1; i++) {
-    const a = roadPts[i], b = roadPts[i + 1];
-    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    let t = l2 > 0 ? ((edgeC[0] - a.x) * dx + (edgeC[1] - a.z) * dz) / l2 : 0; t = Math.max(0, Math.min(1, t));
-    const qx = a.x + t * dx, qz = a.z + t * dz;
-    const d = Math.hypot(qx - edgeC[0], qz - edgeC[1]);
-    if (!best || d < best.d) {
-      const yy = a.y + (b.y - a.y) * t, gg = a.gC + (b.gC - a.gC) * t;
-      best = { d, qx, qz, hw: a.hw + (b.hw - a.hw) * t, apron: 0.24 + Math.max(0.45, 0.55 * Math.max(0, yy - gg)) };
+  const roadNearest = (x, z) => {
+    let best = Infinity, bh = 2.5, by = 13.9;
+    for (let i = 0; i < roadPts.length - 1; i++) {
+      const a = roadPts[i], b = roadPts[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+      let t = l2 > 0 ? ((x - a.x) * dx + (z - a.z) * dz) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(a.x + t * dx - x, a.z + t * dz - z);
+      if (d < best) { best = d; bh = a.hw + (b.hw - a.hw) * t; by = a.y + (b.y - a.y) * t; }
     }
+    return { dist: best, hw: bh, y: by };
+  };
+  const apronU0 = -2.3, apronU1 = 2.3;
+  const apronV1 = -(P.depth / 2) + 0.02;
+  let apronRun = 0.75;
+  for (let run = 0.5; run <= 3.1; run += 0.05) {
+    const c0 = fP.uv(apronU0, -(P.depth / 2) - run), c1 = fP.uv(apronU1, -(P.depth / 2) - run);
+    const q0 = roadNearest(c0[0], c0[1]), q1 = roadNearest(c1[0], c1[1]);
+    apronRun = run;
+    if (q0.dist <= q0.hw - 0.08 && q1.dist <= q1.hw - 0.08) break;      // 양 모서리가 차도 노면 안쪽에 닿으면 끝
   }
-  const apronRun = Math.max(0.75, best.d - best.hw - best.apron);     // 연석(0.24)+에이프런 바깥에서 도로 접합
-  const apronV1 = -(P.depth / 2) - apronRun;
+  const apronV0 = -(P.depth / 2) - apronRun;
   const bayLineU = [];
   const bayStartU = -((P.bays * P.bayW) / 2);
   for (let k = 0; k <= P.bays; k++) bayLineU.push(+(bayStartU + k * P.bayW).toFixed(2));
@@ -247,10 +255,10 @@ export function buildTrails36Layout(ctx) {
   const parking = {
     id: 'disabledParking', label: '장애인주차장',
     center: [P.cx, P.cz], rot: P.rot, length: P.len, depth: P.depth, topY: P.topY, padThick: P.padThick,
-    apron: { u0: -2.3, u1: 2.3, v0: apronV1, v1: -(P.depth / 2) + 0.02, topY: P.topY + 0.02, roadGap: +apronRun.toFixed(2) },
+    apron: { u0: apronU0, u1: apronU1, v0: apronV0, v1: apronV1, topY: P.topY + 0.02, roadGap: +apronRun.toFixed(2) },
     bays: { count: P.bays, lineU: bayLineU, lineW: P.lineW, v0: +bay.v0.toFixed(2), v1: +bay.v1.toFixed(2), bayW: P.bayW, bayD: P.bayD },
-    // 볼라드 4기 — 진입 apron 양옆 (도로 쪽에서 차량 진입 사이를 비워 둔다)
-    bollards: [[-2.55, apronV1 + 0.12], [2.55, apronV1 + 0.12], [-2.55, -(P.depth / 2) - 0.15], [2.55, -(P.depth / 2) - 0.15]].map((uv, i) => {
+    // 볼라드 4기 — 진입 apron 양옆, 주차장 가장자리 쪽(차도 연석 개구부 앞) — 차량 동선은 apron 중앙을 비운다
+    bollards: [[-2.55, -(P.depth / 2) - 0.12], [2.55, -(P.depth / 2) - 0.12], [-2.55, -(P.depth / 2) - 0.50], [2.55, -(P.depth / 2) - 0.50]].map((uv, i) => {
       const w = fP.uv(uv[0], uv[1]); return { id: `parkingBollard_${i}`, u: uv[0], v: +uv[1].toFixed(2), x: r2(w[0]), z: r2(w[1]), groundY: 13.80, h: 0.92, r: 0.075 };
     }),
     // 안내판 — 주차장 동측 모서리, 도로 쪽을 향해

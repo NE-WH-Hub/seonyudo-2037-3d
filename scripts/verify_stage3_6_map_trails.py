@@ -476,9 +476,9 @@ JSON.stringify({
     link_start_to_lot = seg_dist(link['start'][0], link['start'][1], pk_corners[3], pk_corners[2])   # 주차장 서쪽 가장자리(로컬 +v 변)
     pk_ok = (pk['bays']['count'] == 4 and len(pk['bays']['lineU']) == 5 and len(pk['bollards']) == 4
              and pk['sign']['title'] == '장애인주차장' and road_clear >= 0.25 and rl_clear >= 0.0
-             and 0.5 <= apron['roadGap'] <= 3.0 and len(j_link) >= 1 and link_start_to_lot <= 0.3
+             and 1.5 <= apron['roadGap'] <= 3.0 and len(j_link) >= 1 and link_start_to_lot <= 0.3
              and link['minField'] >= 34.6)
-    chk('S9', '남측 장애인주차장 — 아스팔트 패드 · 구획선 5줄(4칸) · 볼라드 4기 · 안내판 · 차도 에이프런 이격 ≥ 0.25 m · riverLoop 이격 · 진입 apron 이 차도 연석에 접합(0.5~3 m) · parkingLink 가 riverLoop 로 연결',
+    chk('S9', '남측 장애인주차장 — 아스팔트 패드 · 구획선 5줄(4칸) · 볼라드 4기 · 안내판 · 차도 에이프런 이격 ≥ 0.25 m · riverLoop 이격 · 진입 apron 이 차도 노면에 직접 접합(v3.7.2 연석 개구부, 0.5~3 m) · parkingLink 가 riverLoop 로 연결',
         pk_ok,
         f"중심 ({pk['center'][0]},{pk['center'][1]}) rot {pk['rot']} · {pk['length']}×{pk['depth']} m · 상면 y {pk['topY']} · 칸 {pk['bays']['count']} · 선 {len(pk['bays']['lineU'])}줄 · 볼라드 {len(pk['bollards'])}"
         + f" · 차도 이격 {road_clear:.2f} m · riverLoop 이격 {rl_clear:.2f} m · apron roadGap {apron['roadGap']} m · parkingLink {link['length']} m → 접합 {[(j['kind'], j['label']) for j in j_link]}")
