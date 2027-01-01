@@ -13,8 +13,9 @@ export const ZONE_RIVER = 'river';
 // ── 양화대교 교차부 성토 둔덕 (단일 진실 소스) ────────────────────────────────
 // 선유도 섬 상부에서 양화대교(동·서 덱 8차선 + 인도)와 겹치는 구간만 흙을 도로 상판 높이까지 성토한 둔덕.
 //   · 정상(crest): 덱 바깥 가장자리(outerEdgeLat 11.3 m)까지 · 높이 = 양화대교 상판(y 22.00) − 0.45 m = y 21.55
-//   · 서쪽(공원 쪽) 사면: 정상 가장자리 → +18.0 m 폭 smoothstep 하강 → 공원 상부 평탄면(y 13.80),
-//     즉 덱 중심선에서 29.3 m 부터 기존 평탄면 (온실·수질정화원·관리사무소·서·중앙 공원은 그대로 13.80)
+//   · 서쪽(공원 쪽) 사면(v3.7.1): 정상 가장자리 → +34.0 m 폭 smoothstep 하강 → 공원 상부 평탄면(y 13.80),
+//     즉 덱 중심선에서 45.3 m 부터 기존 평탄면 (확장 온실·수질정화원·관리사무소·서·중앙 공원은 그대로 13.80)
+//     사용자 요청(19765 노란 빗금) "기울기를 완만하게" — 종전 18.0 m(최대 경사 64.6%) → 34.0 m(최대 34.2%, 평균 22.8%, 약 1.89배 연장)
 //   · 동쪽(검문소·섬 끝 쪽) 사면: 정상 가장자리 → 검문소 동측 벽면(덱 중심선에서 22.09 m)에서 평탄면 도달 (폭 10.79 m)
 //   · 외곽 호안 사면(폭 30 m)에서는 기존 호안 프로파일과 같은 비율(shore)로 비례해 산책로 y 0.70 · 수면으로 이어짐
 //     (경계 정점 y 0.70 불변 → 호안 스커트·산책로·조류관찰대 불변)
@@ -24,7 +25,7 @@ export const ZONE_RIVER = 'river';
 export const EMBANKMENT = Object.freeze({
   CREST_BELOW_DECK: 0.45,
   CREST_LAT: ANCHORS.yanghwaBridge.outerEdgeLat != null ? ANCHORS.yanghwaBridge.outerEdgeLat : 11.3,
-  WEST_SLOPE_WIDTH: 18.0,
+  WEST_SLOPE_WIDTH: 34.0,
 });
 
 const EMB_DECK_EL = ANCHORS.yanghwaBridge.deckEL != null ? ANCHORS.yanghwaBridge.deckEL : ANCHORS.yanghwaBridge.deckELProvisional;

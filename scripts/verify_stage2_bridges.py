@@ -412,7 +412,7 @@ JSON.stringify(out);
     # 차도(gateRoad) — 확장 추가차선 출구 → 성토 사면 → 관리사무소 남측 앞마당(mo-plaza)
     gr_start_exp = YB['gateRoadStartExpected']
     gr_end_exp = YB['gateRoadEndExpected']
-    chk('S5', '차도(gateRoad · v3.9) — 확장 추가차선 출구(s 11.84…20.65 개구부) → 성토 사면 밀착(성토 띠 + 양측 에이프런, 부유 틈 0·교각 0기) → 관리사무소 남측 앞마당(mo-plaza) 접합 · 폭 5.0 m(출구 8.8 m) · 일정 경사 ≤12%',
+    chk('S5', '차도(gateRoad · v3.9 · v3.7.1 성토 사면 34 m 완만화 반영) — 확장 추가차선 출구(s 11.84…20.65 개구부) → 성토 사면 밀착(성토 띠 + 양측 에이프런, 부유 틈 0·교각 0기) → 관리사무소 남측 앞마당(mo-plaza) 접합 · 폭 5.0 m(출구 8.8 m) · 일정 경사 ≤12%',
         math.hypot(GR['start'][0] - gr_start_exp[0], GR['start'][1] - gr_start_exp[1]) < 0.05
         and math.hypot(GR['end'][0] - gr_end_exp[0], GR['end'][1] - gr_end_exp[1]) < 0.05
         and abs(GR['startY'] - FA['walkY']) < 1e-6
@@ -424,7 +424,7 @@ JSON.stringify(out);
         and abs(GR['moPlaza']['u1'] - GR['moPlaza']['u0'] - 14.0) < 1e-9 and abs(GR['moPlaza']['v1'] - 14.1) < 1e-9
         and len(GR['columns']) == 0 and len(GR['bents']) == 0 and GR['crossesRiver'] is False
         and gr_ok_pts and len(gr_pts) >= 80
-        and GR['maxFill'] <= 6.0 and GR['maxFill'] >= 5.0
+        and GR['maxFill'] <= 5.0 and GR['maxFill'] >= 3.5
         and gr_float_max < GR['maxFill'] + 0.2
         and all(p['hw'] >= 2.5 - 1e-9 for p in gr_pts) and gr_pts[0]['hw'] == 4.4 and gr_pts[-1]['hw'] == 2.5,
         f"start={GR['start']} → end={GR['end']} · L={GR['length']:.2f} m · 낙차 {GR['drop']:.3f} m · 경사 {GR['grade']*100:.2f}% (최대 {GR['maxGrade']*100:.2f}%) "
@@ -434,21 +434,23 @@ JSON.stringify(out);
     gw_dx, gw_dz = GW['end'][0] - GW['start'][0], GW['end'][1] - GW['start'][1]
     gw_len = math.hypot(gw_dx, gw_dz)
     gw_perp = max(abs((p['x'] - GW['start'][0]) * (-gw_dz / gw_len) + (p['z'] - GW['start'][1]) * (gw_dx / gw_len)) for p in gw_pts_all)
-    chk('S5', '도보(gateWalk · v3.9) — 확장 인도 개구부(s −5.14…0.28)에서 성토 사면 화강암 계단(49단·riser 0.166·tread 0.295)으로 곧게 내려가 평탄면(13.96) 보도블록 보행로(폭 5.0 m·양측 연석) → SW 공원 — 수질정화원·관리사무소 사이 통과',
+    chk('S5', '도보(gateWalk · v3.9 → v3.7.1) — 확장 인도 개구부(s −5.14…0.28)에서 완만해진 성토 사면을 3플라이트 화강암 계단(18단×3 + 중간 참 2곳 · riser 0.150 · tread 0.478)으로 내려가 평탄면(13.96) 보도블록 보행로(폭 5.0 m·양측 연석) → SW 공원 — 수질정화원·관리사무소 사이 통과',
         math.hypot(GW['start'][0] - YB['gateWalkStartExpected'][0], GW['start'][1] - YB['gateWalkStartExpected'][1]) < 0.05
         and abs(GW['topY'] - FA['walkY']) < 1e-6 and abs(GW['landY'] - (DAT['parkTopY'] + 0.16)) < 1e-6
         and GW['halfWidth'] == 2.5 and GW['width'] == 5.0 and GW['curb'] == 0.22
         and 95.0 <= GW['length'] <= 102.0
         and gw_perp < 0.05
-        and 48 <= GW['stair']['steps'] <= 52 and GW['stair']['riser'] <= 0.17 and abs(GW['stair']['tread'] - GW['stair']['run'] / GW['stair']['steps']) < 1e-9
+        and 52 <= GW['stair']['steps'] <= 56 and GW['stair']['riser'] <= 0.16 and abs(GW['stair']['tread'] - (GW['stair']['run'] - (GW['stair']['flightCount'] - 1) * GW['stair']['landingLen']) / GW['stair']['steps']) < 1e-9
+        and GW['stair']['flightCount'] == 3 and GW['stair']['flightSteps'] == 18 and abs(GW['stair']['landingLen'] - 1.8) < 1e-9
+        and len(GW['stair']['landings']) == 2 and all(abs(l['d1'] - l['d0'] - 1.8) < 1e-6 for l in GW['stair']['landings'])
         and abs(GW['stair']['topY'] - GW['topY']) < 1e-9 and abs(GW['stair']['bottomY'] - GW['landY']) < 1e-9
         and abs(GW['stair']['rise'] - (GW['topY'] - GW['landY'])) < 1e-9
-        and 13.0 <= GW['stairEndD'] <= 16.5 and GW['flatLen'] >= 75.0
-        and GW['maxTerrainGrade'] >= 0.5 and GW['maxTerrainGrade'] <= 0.7
+        and 27.0 <= GW['stairEndD'] <= 31.5 and GW['flatLen'] >= 65.0
+        and GW['maxTerrainGrade'] >= 0.28 and GW['maxTerrainGrade'] <= 0.40
         and len(GW['columns']) == 0 and len(GW['bents']) == 0 and GW['crossesRiver'] is False
         and gw_land_ok and len(gw_pts_all) >= 100,
         f"start={GW['start']} → end={GW['end']} · L={GW['length']:.2f} m · 폭 {GW['width']} m · 계단 {GW['stair']['steps']}단 riser {GW['stair']['riser']:.3f} tread {GW['stair']['tread']:.3f} "
-        f"· 계단 구간 d 0…{GW['stairEndD']:.2f} m (경사 {GW['stair']['slope']*100:.1f}% · 지반 최대 {GW['maxTerrainGrade']*100:.1f}%) · 평탄 보행로 {GW['flatLen']:.2f} m "
+        f"· 계단 구간 d 0…{GW['stairEndD']:.2f} m (경사 {GW['stair']['slope']*100:.1f}% · 지반 최대 {GW['maxTerrainGrade']*100:.1f}%) · {GW['stair']['flightCount']}플라이트×{GW['stair']['flightSteps']}단 + 랜딩 {len(GW['stair']['landings'])}곳 · 평탄 보행로 {GW['flatLen']:.2f} m "
         f"· 직선 이탈 최대 {gw_perp:.4f} m · 평탄부 landY−지반 {min(gw_land_probe):+.3f}…{max(gw_land_probe):+.3f}")
     # 검문소 직접 진입 데크 + 난간 개구부
     CA = YB['cpAccess']

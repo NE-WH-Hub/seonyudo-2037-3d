@@ -11,7 +11,7 @@ G4  yFromEL 1:1 일치 (kEL = 1.0) · 설계 표고표 · 구 상수(WORLD_SCALE
 G5  경계 단차 연속성 — B↔B′ 공유 경계, 선유도 호안→산책로→사면→상부, 북측 수변 밴드/사면
 G6  수평 datum 회귀 — 원점 (0,0) ↔ 37.5435°N 126.9000°E, 방위, 월드 범위, 수면/수저면
 G7  JS 구문(esprima) · JSON 유효 · heightQuery 런타임 유한성(NaN/Inf 0건) 및 구역/높이 회귀
-G8  양화대교 교차부 성토 둔덕 — 정상 21.55(상판−0.45) · 서 18 m/동 10.79 m 사면 · 검문소 패드 13.80·서벽 기단 접합 · 공원 서·중앙 13.80 보존
+G8  양화대교 교차부 성토 둔덕 — 정상 21.55(상판−0.45) · 서 34 m(v3.7.1 완만화)/동 10.79 m 사면 · 검문소 패드 13.80·서벽 기단 접합 · 확장 온실 자리 13.80 보존
 
 실행: python3 scripts/verify_stage1_ground.py   (종료코드 0 = 전부 통과)
 """
@@ -340,7 +340,7 @@ def main():
 
     # ── G8 양화대교 교차부 성토 둔덕 — 참조 구현 (heightQuery.js EMBANKMENT / islandFillExtra 와 동일 식) ──
     #    정상: 덱 바깥 가장자리 11.3 m 까지 · 높이 = 상판(y 22.00) − 0.45 = 21.55
-    #    서쪽 사면: 11.3 → 29.3 m (폭 18 m) smoothstep 하강 → 공원 상부 13.80
+    #    서쪽 사면: 11.3 → 45.3 m (폭 34 m — v3.7.1 사용자 요청 "기울기를 완만하게"로 18→34 m) smoothstep 하강 → 공원 상부 13.80
     #    동쪽 사면: 11.3 → 검문소 동측 벽면(22.09 m, 폭 10.79 m) 하강 → 평탄면 13.80
     #    외곽 호안 사면에서는 호안 프로파일 비율(shore)에 비례 · 검문소 풋프린트(8.4×34.4 m) 안은 평탄 유지
     def _signed_nearest(x, z, pts):
@@ -359,7 +359,7 @@ def main():
     _YB8 = anchors['yanghwaBridge']; _CP8 = anchors['checkpoint']
     EMB_CREST_Y = _YB8['deckEL'] - 2.50 - 0.45      # EL 24.50 → world y 22.00 − 0.45 = 21.55
     EMB_CREST_LAT = _YB8['outerEdgeLat']
-    EMB_WEST_SLOPE = 18.0
+    EMB_WEST_SLOPE = 34.0
     _cp8_lat = _signed_nearest(_CP8['center'][0], _CP8['center'][1], _YB8['eastDeck'])[1]
     EMB_EAST_TOE = _cp8_lat + _CP8['size'][0] / 2
 
@@ -404,9 +404,9 @@ def main():
     add_emb_probe('emb_crest_e', 256.9, 146.2)      # 동측 덱 중심선(섬 안, 평탄 구간)
     add_emb_probe('emb_crest_w', 246.65, 134.05)    # 서측 덱 중심선
     add_emb_probe('emb_crest_mid', 244.6, 150.1)    # 두 덱 사이(중앙분리대 아래)
-    # 서쪽 사면 — W[5]=(255.1,122.3) 바깥(서) 법선 방향 거리 15 / 20 / 25 / 29.3(발끝) / 32 m
+    # 서쪽 사면 — W[5]=(255.1,122.3) 바깥(서) 법선 방향 거리 15 / 20 / 25 / 30 / 40 / 45.3(발끝) / 48 m
     _wn8 = (-0.8019650455197473, -0.59737096160134)
-    for dd in [15.0, 20.0, 25.0, 29.3, 32.0]:
+    for dd in [15.0, 20.0, 25.0, 30.0, 40.0, 45.3, 48.0]:
         add_emb_probe(f'emb_west_d{dd}', 255.1 + _wn8[0] * dd, 122.3 + _wn8[1] * dd)
     # 동쪽 사면 — E[3]=(251.0,154.4) 바깥(동) 법선 방향 13 / 22.1(발끝) / 25 m
     _en8 = (0.836628137936323, 0.547771265048835)
@@ -743,23 +743,23 @@ JSON.stringify(out);
             crest_ok,
             f"정상 프로브 {[round(v, 2) for v in crest_vals]} · 섬 4 m 격자 hmax {gi['hmax']:.2f} · 월드 hmax {gw['hmax']:.2f}")
 
-        # 사면: 참조 구현(_emb_ref)과 ±0.03 m 일치 · 단조 하강 · 발끝(서 29.3 m · 동 22.1 m)에서 평탄면 13.80
-        slope_ids = ['emb_crest_w', 'emb_west_d15.0', 'emb_west_d20.0', 'emb_west_d25.0', 'emb_west_d29.3', 'emb_west_d32.0',
+        # 사면: 참조 구현(_emb_ref)과 ±0.03 m 일치 · 단조 하강 · 발끝(서 45.3 m · 동 22.1 m)에서 평탄면 13.80
+        slope_ids = ['emb_crest_w', 'emb_west_d15.0', 'emb_west_d20.0', 'emb_west_d25.0', 'emb_west_d30.0', 'emb_west_d40.0', 'emb_west_d45.3', 'emb_west_d48.0',
                      'emb_crest_e', 'emb_east_d13']
         ref_errs = []
         for pid, (x, z) in emb_probes.items():
             want = _emb_ref(x, z); got = probe_map[pid]['y']
             if want is None or abs(got - want) > 0.03:
                 ref_errs.append(f"{pid} {got:.3f}≠{round(want, 3) if want is not None else None}")
-        wv = [probe_map[f'emb_west_d{d}']['y'] for d in [15.0, 20.0, 25.0, 29.3, 32.0]]
+        wv = [probe_map[f'emb_west_d{d}']['y'] for d in [15.0, 20.0, 25.0, 30.0, 40.0, 45.3, 48.0]]
         mono = all(wv[i] > wv[i + 1] - 1e-9 for i in range(len(wv) - 1)) and abs(wv[-1] - 13.80) <= 0.02 and abs(wv[-2] - 13.80) <= 0.02
         ev = {k: probe_map[k]['y'] for k in ['emb_east_d13', 'emb_east_toe', 'emb_east_d25']}
         east_ok = (ev['emb_east_d13'] < EMB_CREST_Y and abs(ev['emb_east_d13'] - _emb_ref(*emb_probes['emb_east_d13'])) <= 0.03
                    and _emb_frac(*emb_probes['emb_east_toe']) <= 1e-3 and _emb_frac(*emb_probes['emb_east_d25']) == 0.0
                    and ev['emb_east_toe'] >= 13.5)
-        chk('G8', '성토 사면 — 서쪽 18 m 폭(11.3→29.3 m) · 동쪽 10.79 m 폭(11.3→22.09 m 검문소 동벽) smoothstep 하강 → 공원 상부 13.80',
+        chk('G8', '성토 사면 — 서쪽 34 m 폭(11.3→45.3 m · v3.7.1 완만화) · 동쪽 10.79 m 폭(11.3→22.09 m 검문소 동벽) smoothstep 하강 → 공원 상부 13.80',
             len(ref_errs) == 0 and mono and east_ok,
-            f"서쪽 d15·20·25·29.3·32 m = {[round(v, 2) for v in wv]} · 동쪽 d13={ev['emb_east_d13']:.2f} → 발끝 {ev['emb_east_toe']:.2f} (d25 {ev['emb_east_d25']:.2f})"
+            f"서쪽 d15·20·25·30·40·45.3·48 m = {[round(v, 2) for v in wv]} · 동쪽 d13={ev['emb_east_d13']:.2f} → 발끝 {ev['emb_east_toe']:.2f} (d25 {ev['emb_east_d25']:.2f})"
             + (f" · 불일치 {'; '.join(ref_errs[:3])}" if ref_errs else ''))
 
         # 검문소 패드(평탄 유지) · 서벽 기단 성토 접합 · 공원 서·중앙 대원 13.80 그대로

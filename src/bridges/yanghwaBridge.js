@@ -779,7 +779,7 @@ export function buildYanghwaBridge(matLib) {
   }
   group.add(gateRoadGrp);
 
-  // ── 4c) 도보(gateWalk · v3.9) — 확장 인도 출구 → 성토 사면 화강암 계단 → 수질정화원·관리사무소 사이 보도블록 보행로 ──
+  // ── 4c) 도보(gateWalk · v3.9 → v3.7.1) — 확장 인도 출구 → 완만해진 성토 사면 3플라이트 화강암 계단 + 중간 참 2곳 → 보도블록 보행로 ──
   const gateWalkGrp = new THREE.Group();
   gateWalkGrp.name = 'yanghwa-gate-walkway';
   {
@@ -788,23 +788,43 @@ export function buildYanghwaBridge(matLib) {
     const dir = W.dir, right = W.right;
     const yaw = yawForDir(dir);
     const ptAt = (d, off = 0) => [W.start[0] + dir[0] * d + right[0] * off, W.start[1] + dir[1] * d + right[1] * off];
-    // 1) 상부 성토 사면 계단 — 넓은 화강암 디딤판(InstancedMesh 박스) · 각 디딤판은 지반 −0.45 m 까지 매립(부유 0)
+    // 1) 상부 성토 사면 계단 — 플라이트별 넓은 화강암 디딤판(Instanced 박스) · 각 디딤판은 지반 −0.45 m 까지 매립(부유 0)
     {
       const batch = new BoxBatch();
-      for (let k = 0; k < W.stair.steps; k++) {
-        const dm = (k + 0.5) * W.stair.tread;
-        const topY = W.topY - (k + 1) * W.stair.riser;
-        const [cx, cz] = ptAt(dm, 0);
+      for (const fl of W.stair.flights) {
+        if (fl.landing) continue;
+        for (let k = 0; k < fl.steps; k++) {
+          const gStep = fl.step0 + k;
+          const dm = fl.d0 + (k + 0.5) * W.stair.tread;
+          const topY = W.topY - (gStep + 1) * W.stair.riser;
+          const [cx, cz] = ptAt(dm, 0);
+          const gmin = Math.min(
+            getGroundHeight(cx, cz),
+            getGroundHeight(cx - right[0] * hw, cz - right[1] * hw),
+            getGroundHeight(cx + right[0] * hw, cz + right[1] * hw),
+          );
+          const h = Math.max(0.32, topY - (gmin - 0.45));
+          batch.add(cx, topY - h / 2, cz, W.stair.tread + 0.03, h, hw * 2, yaw);
+        }
+      }
+      const sm = batch.build('gate-walk-stairs', M.sidewalk);
+      if (sm) gateWalkGrp.add(sm);
+    }
+    // 1b) 중간 참(여유 랜딩) 2곳 — 화강암 판석 슬래브, 같은 폭·지반까지 매립
+    if (W.stair.landings.length) {
+      const lbatch = new BoxBatch();
+      for (const ld of W.stair.landings) {
+        const [cx, cz] = ptAt((ld.d0 + ld.d1) / 2, 0);
         const gmin = Math.min(
           getGroundHeight(cx, cz),
           getGroundHeight(cx - right[0] * hw, cz - right[1] * hw),
           getGroundHeight(cx + right[0] * hw, cz + right[1] * hw),
         );
-        const h = Math.max(0.32, topY - (gmin - 0.45));
-        batch.add(cx, topY - h / 2, cz, W.stair.tread + 0.03, h, hw * 2, yaw);
+        const h = Math.max(0.32, ld.y - (gmin - 0.45));
+        lbatch.add(cx, ld.y - h / 2, cz, ld.d1 - ld.d0 + 0.02, h, hw * 2, yaw);
       }
-      const sm = batch.build('gate-walk-stairs', M.sidewalk);
-      if (sm) gateWalkGrp.add(sm);
+      const lm = lbatch.build('gate-walk-mid-landings', M.granite);
+      if (lm) gateWalkGrp.add(lm);
     }
     // 2) 평탄면 보행로 — 보도블록(화강암) 리본 · 폭 5.0 m · landY 13.86 · 0.35 두께
     {
@@ -821,10 +841,19 @@ export function buildYanghwaBridge(matLib) {
         gateWalkGrp.add(solidRibbonMesh(sgn < 0 ? c0 : c1, sgn < 0 ? c1 : c0, yc, yc, 0.42, M.concreteCap, `gate-walk-curb-flat-${sgn < 0 ? 'l' : 'r'}`));
       }
     }
-    // 3) 사면 계단 양측 챙벽(연석) — 계단 피치선을 따라 하강, 하단은 지반 −0.45 매립
+    // 3) 사면 계단·랜딩 양측 챙벽(연석) — 플라이트/랜딩 단면을 따라 하강, 하단은 지반 −0.45 매립
     {
       const st = W.pts.filter((p) => p.d <= W.stairEndD + 1e-6);
-      const yPitch = (p) => W.topY - (W.topY - W.landY) * (p.d / W.stairEndD) + 0.02;
+      const yPitch = (p) => {
+        for (const fl of W.stair.flights) {
+          if (p.d >= fl.d0 - 1e-6 && p.d <= fl.d1 + 1e-6) {
+            if (fl.landing) return fl.topY + 0.02;
+            const k = Math.min(fl.steps, Math.max(0, Math.ceil((p.d - fl.d0) / W.stair.tread)));
+            return fl.topY - k * W.stair.riser + 0.02;
+          }
+        }
+        return W.landY + 0.02;
+      };
       for (const sgn of [-1, 1]) {
         const c0 = st.map((p) => [p.x + sgn * right[0] * hw, p.z + sgn * right[1] * hw]);
         const c1 = st.map((p) => [p.x + sgn * right[0] * (hw + curb), p.z + sgn * right[1] * (hw + curb)]);

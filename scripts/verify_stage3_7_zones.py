@@ -137,7 +137,7 @@ const out = {
     { name: 'checkpoint', c: BL.checkpoint.center, rot: BL.checkpoint.rot, hu: 4.2, hv: 17.2 },
     { name: 'timeGarden', c: BL.timeGarden.center, rot: BL.timeGarden.rot, hu: 20.5, hv: 20.7 },
     { name: 'waterPurification', c: BL.waterPurification.center, rot: BL.waterPurification.rot, hu: 13.0, hv: 21.75 },
-    { name: 'greenhouse0', c: BL.waterPurification.greenhouses[0].center, rot: BL.waterPurification.greenhouses[0].rot, hu: 4.4, hv: 11.4 },
+    { name: 'greenhouse0', c: BL.waterPurification.greenhouses[0].center, rot: BL.waterPurification.greenhouses[0].rot, hu: 6.8, hv: 13.4 },
     { name: 'cafeteria', c: BL.cafeteria.center, rot: BL.cafeteria.rot, hu: 12.0, hv: 7.5 },
     { name: 'restroom', c: BL.restroom.center, rot: BL.restroom.rot, hu: 4.5, hv: 3.0 },
     { name: 'birdHide', c: BL.birdHide.center, rot: BL.birdHide.rot, hu: 5.5, hv: 2.75 },
@@ -641,14 +641,14 @@ def main():
     O = D['old']
     old_ok = (O['trees'] == 81 and O['willows'] == 10 and O['reeds'] == 297 and O['shrubs'] == 61 and O['rocks'] == 10
               and O['benches'] == 21 and O['lamps'] == 16 and O['signs'] == 7 and O['pergolas'] == 3 and O['picnicSets'] == 3
-              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 4038.6) < 0.5)
+              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 4034.38) < 0.5)
     arch = 'unknown'
     try:
         arch = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'origin/archive/v1-v24'], stderr=subprocess.DEVNULL).decode().strip()
     except Exception as e:
         arch = 'skip(' + type(e).__name__ + ')'
     arch_ok = arch.startswith('skip') or arch.startswith('4b72dee')
-    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 4038.6 m 불변 · archive/v1-v24 4b72dee 미변경',
+    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 4034.38 m 불변(v3.7.1: riverLoop 동측 호 재배치 −8.11 m + waterNorth 연장 +3.89 m = −4.22 m) · archive/v1-v24 4b72dee 미변경',
         old_ok and arch_ok, f"기존 {O} · archive {arch[:12]}")
 
     # ───────────────────────── L1 라이브 ─────────────────────────

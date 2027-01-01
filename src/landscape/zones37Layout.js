@@ -155,7 +155,7 @@ export function buildZones37Layout(ctx) {
     { name: 'checkpoint', f: fCP, hu: 4.2, hv: 17.2 },
     { name: 'timeGarden', f: fTG, hu: 20.5, hv: 20.7 },
     { name: 'waterPurification', f: fWP, hu: 13.0, hv: 21.75 },
-    { name: 'greenhouse0', f: fGH, hu: 4.4, hv: 11.4 },
+    { name: 'greenhouse0', f: fGH, hu: 6.8, hv: 13.4 },
     { name: 'cafeteria', f: fCAF, hu: 12.0, hv: 7.5 },
     { name: 'cafeTerrace', f: fCAF, hu: 11.5, hv: 3.5, vOff: -11.0 },
     { name: 'restroom', f: fRM, hu: 4.5, hv: 3.0 },
@@ -1375,23 +1375,24 @@ export function buildZones37Layout(ctx) {
       let tn = 0;
       for (let t = 0; t < 140 && tn < 6; t++) { const a = rand() * 6.283, rr = 17 + rand() * 11; const p = fMO.uv(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.8); if (addTree('Z9', p[0], p[1], 'random', rand, { minField: 8.5 })) tn++; }
     }
-    // ② 유리 온실 1 주변 — 텃밭·전시 화단·화분
+    // ② 유리 온실 1(선유도 컨서버토리) 주변 — 남서 포털 앞 파르테르 화단 4기·화분·벤치·조명·안내판
+    //    v3.7.1: 확장(12.8×26.0)으로 건물 밖으로 밀려난 화단·벤치·화분은 포털 앞 광장과 남서 잔디 쪽으로 재배치
     {
-      for (const [u, v, rot, w, d] of [[-8.6, -7.0, 0.0, 5.0, 1.6], [-8.6, -3.6, 0.0, 5.0, 1.6], [8.8, -6.0, 0.0, 4.4, 1.6], [8.8, -1.8, 0.0, 4.4, 1.6]]) {
+      for (const [u, v, rot, w, d] of [[0.4, -14.9, 0.0, 3.6, 1.5], [5.8, -14.9, 0.0, 3.6, 1.5], [0.4, -17.6, 0.0, 3.6, 1.5], [5.8, -17.6, 0.0, 3.6, 1.5]]) {
         const p = fGH.uv(u, v);
         addBed('Z9', p[0], p[1], gh0.rot + rot, w, d);
       }
       for (let k = 0; k < 6; k++) {
-        const p = fGH.uv(-6.5 + (k % 3) * 6.5, 12.6 + Math.floor(k / 3) * 1.6);
+        const p = fGH.uv(k % 2 ? 7.4 : -1.6, -13.9 - Math.floor(k / 2) * 2.0);
         addPotted('Z9', p[0], p[1], k % 2 ? 'potted_a' : 'pot_clay', 1.25);
       }
-      const maskGH = (rnd) => { const a = rnd() * 6.283, rr = 11 + rnd() * 8; return fGH.uv(Math.cos(a) * rr * 1.05, Math.sin(a) * rr * 0.72); };
+      const maskGH = (rnd) => { const a = rnd() * 6.283, rx = 9.0 + rnd() * 6.5, rv = 14.4 + rnd() * 7.5; return fGH.uv(Math.cos(a) * rx, Math.sin(a) * rv); };
       scatterModel('flowers', 'flowers', gFlowers, 'Z9', MIX_FLOWER, 22, 280, maskGH, rand, { minField: 8.0, spacing: 0.9, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
       scatterModel('shrubs', 'shrubs', gShrubs, 'Z9', MIX_SHRUB, 8, 160, maskGH, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.5] } });
-      addBench('Z9', ...fGH.uv(-7.4, 12.8), gh0.rot, 'greenhouse');
-      addBench('Z9', ...fGH.uv(7.6, 12.8), gh0.rot + Math.PI, 'greenhouse');
-      addLamp('Z9', ...fGH.uv(7.8, 14.6), {});
-      addSign('Z9', ...fGH.uv(-8.2, 14.2), gh0.rot, '유리 온실 · 식물원', 'Glasshouse · Plant Display & Nursery');
+      addBench('Z9', ...fGH.uv(-1.9, -14.2), gh0.rot, 'greenhouse');
+      addBench('Z9', ...fGH.uv(8.1, -14.2), gh0.rot + Math.PI, 'greenhouse');
+      addLamp('Z9', ...fGH.uv(-2.0, -12.6), {});
+      addSign('Z9', ...fGH.uv(8.4, -12.6), gh0.rot, '유리 온실 · 선유도 컨서버토리', 'Seonyudo Conservatory · Glasshouse');
       scatterTrees('Z9', 6, 120, maskGH, 'random', rand, { minField: 8.5 });
     }
     // ③ 양화대교 성토 사면 녹화 — 낮은 관목·초본·작은 나무(시야 안 가리게 frac 0.05~0.42)

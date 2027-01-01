@@ -403,14 +403,15 @@ JSON.stringify(out);
         CP['size'] == [8.4, 34.4] and abs(CP['rot'] + 0.51) < 1e-9 and abs(CP['height'] - 10.6) < 1e-6
         and abs(CP['floor1Y'] - 13.92) < 1e-6 and abs(CP['bodyTopY'] - 24.52) < 1e-6 and CP['floorEL3'] == 24.5,
         f"floor1 {CP['floor1Y']:.2f} · floor2 {CP['floor2Y']:.2f} · floor3 {CP['floor3Y']:.2f} · bodyTop {CP['bodyTopY']:.2f}")
-    chk('B1', '시간의 정원(rot +57°)·수생식물원 41×41.4 · 수질정화원(rot −32°) 26×43.5 + 유리 온실 1동(v3.9: 온실 2 삭제 · 온실1 207.1,91.6 rot +148.8° · 8×22 m · 처마 3.0 · 용마루 4.7)',
+    chk('B1', '시간의 정원(rot +57°)·수생식물원 41×41.4 · 수질정화원(rot −32°) 26×43.5 + 유리 온실 1동(v3.7.1 리디자인: 선유도 컨서버토리 · 208.7,92.0 rot +148.8° · 12.8×26.0 = 332.8 m²[구 176 m²의 1.891배] · 처마 4.5 · 용마루 7.4 · 기둥 29기)',
         TG['size'] == [41.0, 41.4] and WP['size'] == [26.0, 43.5] and WP['greenhouseCount'] == 1 and len(WP['greenhouses']) == 1
         and abs(TG.get('rot', 0) - 0.9948376736367679) < 1e-9 and abs(WP.get('rot', 0) + 0.5585053606381855) < 1e-9
-        and [g['center'] for g in WP['greenhouses']] == [[207.1, 91.6]]
+        and [g['center'] for g in WP['greenhouses']] == [[208.7, 92.0]]
         and [g['id'] for g in WP['greenhouses']] == ['greenhouse_0']
         and abs(WP['greenhouses'][0]['rot'] - 2.5972496193141293) < 1e-9
-        and all(g['size'] == [8.0, 22.0] and abs(g['eaveY'] - g['floorY'] - 3.0) < 1e-6 and abs(g['ridgeY'] - g['floorY'] - 4.7) < 1e-6 for g in WP['greenhouses'])
-        and all(g['postCount'] == 24 for g in WP['greenhouses'])
+        and all(g['size'] == [12.8, 26.0] and abs(g['eaveY'] - g['floorY'] - 4.5) < 1e-6 and abs(g['ridgeY'] - g['floorY'] - 7.4) < 1e-6 for g in WP['greenhouses'])
+        and all(g['postCount'] == 29 for g in WP['greenhouses'])
+        and abs(WP['greenhouses'][0]['footprintM2'] - 332.8) < 1e-6
         and len(WP['greenhouses']) == 1 and WP['greenhouses'][0]['allZoneA'] is True,
         f"TG rot {TG.get('rot', 0):.6f} · WP rot {WP.get('rot', 0):.6f} · 온실 {[g['center'] for g in WP['greenhouses']]} rot {[round(g['rot'], 4) for g in WP['greenhouses']]} · 기둥 {[g['postCount'] for g in WP['greenhouses']]} · eave {WP['greenhouses'][0]['eaveY']:.2f} ridge {WP['greenhouses'][0]['ridgeY']:.2f}")
     chk('B1', '카페테리아 나루(24×15 · center (−57,−91.5) rot −27° · EL 16.80=y 14.30 테라스 — 지반 12.56~13.80 위에 기초 −0.5 매립·바닥 +0.5) · 화장실(9×6) · 원형공간 4개 · 원형 수조 3기 · 조류관찰대',

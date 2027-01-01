@@ -124,7 +124,7 @@ export const ANCHORS = Object.freeze({
       "control": [[209.4, 155.0], [202.9, 158.5], [196.7, 160.0], [190.8, 159.6], [185.2, 158.6], [180.0, 157.1], [175.4, 154.9], [171.5, 151.4], [168.3, 147.1], [165.5, 142.2], [163.0, 136.9], [160.5, 131.8], [158.1, 128.1]]
     },
     "gateWalk": {
-      "halfWidth": 2.5, "curb": 0.22, "curbH": 0.10, "riser": 0.165,
+      "halfWidth": 2.5, "curb": 0.22, "curbH": 0.10, "riser": 0.1504, "flightSteps": 18, "landingLen": 1.8,
       "startS": -2.43, "startLat": 13.4, "end": [145.0, 84.7]
     }, 
     "checkpointAccess": { "openingHalf": 2.5, "latIn": 9.7, "latOut": 14.3 },
@@ -148,7 +148,7 @@ export const ANCHORS = Object.freeze({
     "cafeteria": { "name": "카페테리아나루", "center": [-57.0, -91.5], "size": [28.0, 22.0], "rot": -0.47123889803846897 },
     "visitorCenter": { "name": "관리사무소(방문자 안내소)", "center": [160.5, 113.4] },
     "greenPillarGarden": { "name": "녹색기둥의 정원", "center": [57.9, 29.1], "size": [32.0, 30.0], "rot": -0.576 },
-    "greenhouses": { "name": "유리 온실 1동", "centers": [[207.1, 91.6]], "rots": [2.5972496193141293], "removed": [{ "id": "greenhouse_1", "center": [219.9, 89.5], "rot": 1.009 }] },
+    "greenhouses": { "name": "유리 온실 1동(선유도 컨서버토리)", "centers": [[208.7, 92.0]], "rots": [2.5972496193141293], "removed": [{ "id": "greenhouse_1", "center": [219.9, 89.5], "rot": 1.009, "size": [8.0, 22.0] }] },
     "circularSpaces": {
       "name": "원형공간 4개",
       "items": [
@@ -198,8 +198,12 @@ export const ANCHORS = Object.freeze({
       "roofOverhang": 1.3, "slabT": 0.38
     },
     "greenhouses": {
-      "size": [8.0, 22.0], "floorOffset": 0.12, "eaveH": 3.0, "ridgeH": 4.7,
-      "postSpacing": 3.0, "postSize": 0.13, "embed": 0.5
+      "size": [12.8, 26.0], "floorOffset": 0.12, "eaveH": 4.5, "ridgeH": 7.4,
+      "postSpacing": 2.725, "postSize": 0.18, "embed": 0.5,
+      "atrium": { "u0": -2.4, "u1": 4.6, "v0": -10.6, "v1": 12.4 },
+      "wing": { "u0": -6.4, "u1": -2.4, "v0": -8.8, "v1": 8.8, "eaveH": 2.75, "midH": 3.45, "highH": 4.15, "midU": -4.4 },
+      "lantern": { "halfW": 0.95, "rise": 0.85, "v0": -6.2, "v1": 8.6 },
+      "portal": { "u0": 1.0, "u1": 5.2, "v0": -12.8, "v1": -10.6, "h": 3.5 }
     },
     "timeGarden": {
       "curbH": 0.55, "curbT": 0.45, "embed": 0.7, "waterOffset": 0.30, "crossU": [-6.2, 6.2], "crossV": [-6.4, 6.4],

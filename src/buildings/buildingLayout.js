@@ -399,7 +399,9 @@ export function layoutWaterPurification() {
     };
   });
 
-  // 유리 온실 1동(v3.9: 온실 2 삭제) — anchors.island.greenhouses (centers 1 · rots[동별] · size [8, 22])
+  // 유리 온실 1동(v3.7.1 리디자인: 선유도 컨서버토리) — anchors.island.greenhouses (centers 1 · rots[동별] · size [12.8, 26.0])
+  //  · 비대칭 멀티베이: 하이 아트리움(박공 · 용마루 천창 루버 · 노출 철골 트러스) + 동측 계단식 글래스 윙 + 남서 목재/스틸 포털
+  //  · area 12.8×26.0 = 332.8 m² (구 8×22 = 176 m² 의 1.891배) · 로컬 u∈[-6.4, 6.4], v∈[-13, 13]
   const GH = ANCHORS.island.greenhouses, GS = ANCHORS.stage3.greenhouses;
   const ghRots = GH.rots || GH.centers.map(() => GH.rot);
   const greenhouses = GH.centers.map((c, gi) => {
@@ -409,25 +411,41 @@ export function layoutWaterPurification() {
     const floorY = r.groundCenterY + GS.floorOffset;
     const eaveY = floorY + GS.eaveH;
     const ridgeY = floorY + GS.ridgeH;
+    const AT = GS.atrium, WG = GS.wing, PT = GS.portal;
     const posts = [];
-    const nu = 2; const nv = Math.max(2, Math.round(GS.size[1] / GS.postSpacing));
-    for (let iu = 0; iu <= nu; iu++) {
-      for (let iv = 0; iv <= nv; iv++) {
-        const u = -GS.size[0] / 2 + (GS.size[0] * iu) / nu;
-        const v = -GS.size[1] / 2 + (GS.size[1] * iv) / nv;
-        const p = fr.uv(u, v);
-        const s = blSample(p[0], p[1]);
-        posts.push({ id: `gh${gi}_post_${iu}_${iv}`, u, v, x: p[0], z: p[1], groundY: s.groundY, baseY: s.groundY - GS.embed, topY: eaveY, inRiver: s.inRiver });
-      }
+    const pushPost = (role, u, v, topY, size) => {
+      const p = fr.uv(u, v);
+      const s = blSample(p[0], p[1]);
+      posts.push({ id: `gh${gi}_post_${posts.length}`, role, u, v, x: p[0], z: p[1], groundY: s.groundY, baseY: s.groundY - GS.embed, topY, size: size || GS.postSize, inRiver: s.inRiver });
+    };
+    // 아트리움 철골 포털 프레임 기둥 (u=AT.u0 · AT.u1 양열, v 방향 9프레임)
+    const nA = Math.max(2, Math.round((AT.v1 - AT.v0) / GS.postSpacing));
+    for (let iv = 0; iv <= nA; iv++) {
+      const v = AT.v0 + ((AT.v1 - AT.v0) * iv) / nA;
+      pushPost('atrium', AT.u0, v, eaveY);
+      pushPost('atrium', AT.u1, v, eaveY);
     }
+    // 동측 윙(계단식 저층부) 외측 다크 스틸 기둥 (u=WG.u0)
+    const nW = Math.max(2, Math.round((WG.v1 - WG.v0) / 2.2));
+    for (let iv = 0; iv <= nW; iv++) {
+      const v = WG.v0 + ((WG.v1 - WG.v0) * iv) / nW;
+      pushPost('wing', WG.u0, v, floorY + WG.highH);
+    }
+    // 남서 포털 캐노피 기둥 2기
+    pushPost('portal', PT.u0 + 0.25, PT.v0 + 0.28, floorY + PT.h);
+    pushPost('portal', PT.u1 - 0.25, PT.v0 + 0.28, floorY + PT.h);
+    // 월드 좌표 풋프린트 네 모서리(지반 안착 확인용)
+    const floodCorners = [[-GS.size[0] / 2, -GS.size[1] / 2], [GS.size[0] / 2, -GS.size[1] / 2], [GS.size[0] / 2, GS.size[1] / 2], [-GS.size[0] / 2, GS.size[1] / 2]];
     return {
       id: `greenhouse_${gi}`, center: c.slice(), rot: ghRots[gi], size: GS.size.slice(), frame: fr,
       groundY: r.groundCenterY, minCornerGroundY: r.minCornerGroundY, baseY, floorY, eaveY, ridgeY,
+      atrium: AT, wing: WG, lantern: GS.lantern, portal: PT,
       rect: r, posts, postCount: posts.length,
       allPostsEmbedded: posts.every((p) => p.baseY <= p.groundY - GS.embed + BL_EPS),
       allZoneA: r.allZoneA,
       floorToRidge: ridgeY - floorY, eaveToRidge: ridgeY - eaveY,
       floorAboveGround: floorY - r.maxCornerGroundY,
+      footprintM2: +(GS.size[0] * GS.size[1]).toFixed(2),
     };
   });
 
@@ -674,7 +692,7 @@ export function buildBuildingsSummary() {
         id: g.id, center: g.center, rot: g.rot, size: g.size,
         groundY: r3(g.groundY), minCornerGroundY: r3(g.minCornerGroundY), baseY: r3(g.baseY), floorY: r3(g.floorY), eaveY: r3(g.eaveY), ridgeY: r3(g.ridgeY),
         postCount: g.postCount, allPostsEmbedded: g.allPostsEmbedded, allZoneA: g.allZoneA,
-        floorToRidge: r3(g.floorToRidge), eaveToRidge: r3(g.eaveToRidge), floorAboveGround: r3(g.floorAboveGround),
+        floorToRidge: r3(g.floorToRidge), eaveToRidge: r3(g.eaveToRidge), floorAboveGround: r3(g.floorAboveGround), footprintM2: g.footprintM2,
         posts: g.posts.map((p) => ({ baseY: r3(p.baseY), groundY: r3(p.groundY), topY: r3(p.topY), inRiver: p.inRiver })),
       })),
       greenhouseCount: L.waterPurification.greenhouseCount,

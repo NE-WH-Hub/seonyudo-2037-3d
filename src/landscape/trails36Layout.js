@@ -181,8 +181,8 @@ export function buildTrails36Layout(ctx) {
   }
 
   // ── 3) 수질정화원 · 환경계류 — 북측 순환로 + 내부 격벽 덱·동서 교행로 ───────────────
-  // 북측 순환로: riverLoop 북서 대각(-13.4,-25.8) → 북변(v=-23.5) → riverLoop 동측(19.0,-11.2)
-  const wn = [fW.uv(-10.6, -28.3), fW.uv(-11.4, -25.6), fW.uv(-11.4, -23.1), fW.uv(13.9, -23.1), fW.uv(19.0, -11.2)];
+  // 북측 순환로: riverLoop 북서 대각(-13.4,-25.8) → 북변(v=-23.5) → riverLoop 북동(riverLoop 새 정렬 206.0,79.0 · 로컬 17.2,-7.9)
+  const wn = [fW.uv(-10.6, -28.3), fW.uv(-11.4, -25.6), fW.uv(-11.4, -23.1), fW.uv(13.9, -23.1), fW.uv(17.2, -7.9)];
   defs.push({ id: 'waterNorth', label: '수질정화원 북측 순환로', kind: 'grid', hw: T36.gridHw, cps: wn, straight: true, surface: 'granite' });
   defs.push({ id: 'waterCrossW', label: '수질정화원 서측 교행로', kind: 'grid', hw: T36.gridHw, cps: [fW.uv(-17.8, 0), fW.uv(-14.2, 0)], straight: true, surface: 'granite' });
   defs.push({ id: 'waterCrossE', label: '수질정화원 동측 교행로', kind: 'grid', hw: T36.gridHw, cps: [fW.uv(14.2, 0), fW.uv(17.3, 0)], straight: true, surface: 'granite' });

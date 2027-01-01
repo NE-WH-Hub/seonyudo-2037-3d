@@ -70,7 +70,8 @@ function lsExclusions(L) {
   addRect(L.waterPurification.frame, L.waterPurification.size[0], L.waterPurification.size[1], 1.8);
   for (const g of L.waterPurification.greenhouses) addRect(g.frame, g.size[0], g.size[1], 1.8);
   // v3.9: 유리 온실 2 삭제 — 교목·관목·바위 배치 PRNG 열을 v3.8.2 와 1:1 로 보존하기 위해 삭제된 온실 2 자리의 제외 사각형만 그대로 둔다
-  for (const g of (IS.greenhouses.removed || [])) addRect(lsFrame(g.center.slice(), g.rot), ANCHORS.stage3.greenhouses.size[0], ANCHORS.stage3.greenhouses.size[1], 1.8);
+  // v3.7.1: 온실 1 확장(12.8×26)과 무관하게 삭제된 온실 2는 당시 크기(8×22) 그대로 — PRNG 열 보존
+  for (const g of (IS.greenhouses.removed || [])) addRect(lsFrame(g.center.slice(), g.rot), (g.size && g.size[0]) || 8.0, (g.size && g.size[1]) || 22.0, 1.8);
   addRect(L.cafeteria.frame, L.cafeteria.size[0], L.cafeteria.size[1], 2.0);
   addRect(L.restroom.frame, L.restroom.size[0], L.restroom.size[1], 1.8);
   addRect(L.birdHide.frame, L.birdHide.size[0], L.birdHide.size[1], 1.2);
