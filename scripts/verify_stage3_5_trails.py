@@ -255,8 +255,9 @@ JSON.stringify({
         and all(2.8 - 1e-6 <= t['width'] <= 3.2 + 1e-6 for t in river) \
         and all(2.4 - 1e-6 <= t['width'] <= 3.2 + 1e-6 for t in spurs) \
         and all(4.0 - 1e-6 <= t['width'] <= 5.0 + 1e-6 for t in ramps)
-    chk('T1', '산책로 3.5 계층 — 중앙 주 산책로 4.0~4.5 m · 외곽 수변 2.8~3.2 m · 시설 지선 2.4~3.2 m · 북측 강변 경사로 4.0~5.0 m (전 본 폭 범위 내)',
-        len(main) == 1 and len(river) == 2 and len(spurs) == 11 and len(ramps) == 1 and w_ok,
+    chk('T1', '산책로 3.5 계층 — 중앙 주 산책로 4.0~4.5 m · 외곽 수변 2.8~3.2 m · 시설 지선 2.4~3.2 m(12본: v3.7.3 spurCircularSpaces 추가) · 북측 강변 경사로 4.0~5.0 m (전 본 폭 범위 내)',
+        # v3.7.3: spurCircularSpaces(원형공간 광장 진입 지선 · 2.7 m) 추가 — 11본 → 12본
+        len(main) == 1 and len(river) == 2 and len(spurs) == 12 and len(ramps) == 1 and w_ok,
         f"주 {main[0]['width']} m({main[0]['length']} m) · 수변 " + ' · '.join(f"{t['id']} {t['width']} m" for t in river)
         + f" · 지선 {len(spurs)}본 " + ' '.join(f"{t['width']}" for t in spurs)
         + f" · 경사로 {ramps[0]['id']} {ramps[0]['width']} m({ramps[0]['length']} m)")
@@ -348,7 +349,7 @@ JSON.stringify({
     low_ground = [(t['id'], s['i'], s['groundY']) for t in land_trails for s in t['stations'] if s['groundY'] < 13.70]
     fills = [(t['id'], s['i'], s['fill']) for t in land_trails for s in t['stations'] if s['fill'] > 0.03]
     # v3.6: 하부 강변 일주(lowerRiverside)는 호안 밴드(y 0.70)라 양화대교 성토부 아래에서도 지반 상승 0 — 성토 검사는 평탄면 산책로에만 적용(하부는 verify_stage3_6 S2)
-    chk('T4', '부지 적합 — 3.5 평탄면 산책로 14본: 전 표본 섬 지반 A · 평탄면(field ≥ 34.6) · 지반 ≥ 13.70 · 전 산책로 성토부(fill) 회피(최대 0.03)',
+    chk('T4', '부지 적합 — 3.5 평탄면 산책로 15본(main 1 + river 2 + spur 12: v3.7.3 spurCircularSpaces 포함): 전 표본 섬 지반 A · 평탄면(field ≥ 34.6) · 지반 ≥ 13.70 · 전 산책로 성토부(fill) 회피(최대 0.03)',
         not bad_zone and not low_field and not low_ground and not fills,
         f"최저 field {min(s['field'] for t in land_trails for s in t['stations']):.1f} · 최저 지반 {min(s['groundY'] for t in land_trails for s in t['stations']):.2f}"
         + (f" · 위반 zone {bad_zone[:2]} field {low_field[:2]} ground {low_ground[:2]} fill {fills[:2]}" if (bad_zone or low_field or low_ground or fills) else ' · 3.5 평탄면 14본 전 표본 성토 회피'))

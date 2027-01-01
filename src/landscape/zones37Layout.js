@@ -167,12 +167,8 @@ export function buildZones37Layout(ctx) {
     { name: 'parkingApron', f: fPark, hu: 2.3, hv: 0.7, vOff: -2.95 },
     { name: 'observatoryDeck', f: fOB, hu: OB.meta.length / 2 + 1.0, hv: OB.meta.width / 2 + 1.0 },
   ];
-  const circs = [
-    { name: 'circleTheater', x: -125.0, z: -12.0, r: 12.5 },
-    { name: 'circlePlay', x: -97.0, z: -4.0, r: 11.0 },
-    { name: 'circleClass', x: -121.0, z: 12.0, r: 9.5 },
-    { name: 'circleShelter', x: -94.0, z: 20.0, r: 8.5 },
-  ];
+  // v3.7.3: 원형공간 4개 제외 원은 하드코딩 대신 ANCHORS(→ LB.circularSpaces)에서 그대로 읽는다 (이동 시 자동 동기)
+  const circs = (LB.circularSpaces && LB.circularSpaces.items ? LB.circularSpaces.items : []).map((c) => ({ name: c.name, x: c.center[0], z: c.center[1], r: c.radius }));
   for (const b of (LB.circularBasins && LB.circularBasins.basins ? LB.circularBasins.basins : [])) circs.push({ name: b.id, x: b.center[0], z: b.center[1], r: b.radius + 0.4 });
   // 선유도선착장(부잔교 + 접속 도교 2줄)
   const pier = trails.pier;
@@ -782,22 +778,26 @@ export function buildZones37Layout(ctx) {
     scatterModel('grass', 'grass', gGrass, 'Z2', MIX_GRASS, 30, 300, maskMad, rand, { minField: 8.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8] } });
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════
   // 구역 3 — 원형소극장 · 환경교실 · 환경놀이마당 · 원형쉼터 (네 개의 원형공간)
-  // ═══════════════════════════════════════════════════════════════════════════
+  //  v3.7.3: 원형공간 4개가 평탄면 안쪽으로 이동(anchors.js) → 이 구역의 둘레 식생·벤치·탁자·안내판·가로등·화분·쓰레기통도
+  //  모두 LB.circularSpaces(새 중심)에서 상대 위치로 계산해 따라간다(하드코딩 좌표 없음).
+  // ═══════════════════════════════════════════════════════════════
   {
     const rand = mulberry32(Z37.seed + 303);
+    const CS = LB.circularSpaces.items;
     const circles = [
-      { name: 'theater', x: -125.0, z: -12.0, r: 12.5 },
-      { name: 'play', x: -97.0, z: -4.0, r: 11.0 },
-      { name: 'class', x: -121.0, z: 12.0, r: 9.5 },
-      { name: 'shelter', x: -94.0, z: 20.0, r: 8.5 },
+      { name: 'theater', x: CS[0].center[0], z: CS[0].center[1], r: CS[0].radius },
+      { name: 'play', x: CS[1].center[0], z: CS[1].center[1], r: CS[1].radius },
+      { name: 'class', x: CS[2].center[0], z: CS[2].center[1], r: CS[2].radius },
+      { name: 'shelter', x: CS[3].center[0], z: CS[3].center[1], r: CS[3].radius },
     ];
+    const TH = circles[0], PL = circles[1], CL = circles[2], SH = circles[3];
     function ringMask(c, r0, r1) {
       return (rnd) => { const a = rnd() * Math.PI * 2, rr = r0 + rnd() * (r1 - r0); return [c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr]; };
     }
     for (const c of circles) {
-      // 극장·교실 주변 관목 띠 + 들꽃 + 초본
+      // 극장·교실 주변 관목 띄 + 들꽃 + 초본
       scatterModel('shrubs', 'shrubs', gShrubs, 'Z3', MIX_SHRUB, c.name === 'theater' ? 18 : 12, 260, ringMask(c, c.r + 1.6, c.r + 6.5), rand, { minField: 6.0, spacing: 1.4, trailGap: 0.65, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.4], fern: [1.1, 1.9], shrub_c: [0.9, 1.5], shrub_d: [0.9, 1.6], nettle: [0.8, 1.4], weed: [0.7, 1.2] } });
       scatterModel('flowers', 'flowers', gFlowers, 'Z3', MIX_FLOWER, c.name === 'theater' ? 20 : 14, 220, ringMask(c, c.r + 1.7, c.r + 6.0), rand, { minField: 6.0, spacing: 0.85, scales: { flower_a: [1.0, 1.7], flower_b: [1.0, 1.7], flower_c: [1.0, 1.6], flower_d: [1.0, 1.7], dandelion: [1.2, 1.9] } });
       scatterModel('grass', 'grass', gGrass, 'Z3', MIX_GRASS, c.name === 'theater' ? 27 : 17, 300, ringMask(c, c.r + 1.5, c.r + 6.5), rand, { minField: 6.0, spacing: 0.7, scales: { grass_a: [0.9, 1.4], grass_b: [1.0, 1.8], grass_c: [1.0, 1.5] } });
@@ -812,30 +812,32 @@ export function buildZones37Layout(ctx) {
     }
     // 원형극장 무대 디테일 벤치 6기 (객석 가장자리 바깥 둘레, 중심을 향함)
     for (const ang of [2.55, 3.35, 3.95, 0.35, 1.05, 1.75]) {
-      const r = 12.5 + 2.4;
-      const x = -125.0 + Math.cos(ang) * r, z = -12.0 + Math.sin(ang) * r;
+      const r = TH.r + 2.4;
+      const x = TH.x + Math.cos(ang) * r, z = TH.z + Math.sin(ang) * r;
       // 중심을 향하는 방향: rotY 규약(uv 프레임) — 로컬 +v 가 world 로 (sin=−?) : rot = atan2 방식 대신 프레임 정합
       addBench('Z3', x, z, Math.atan2(-(Math.cos(ang)), Math.sin(ang)) + Math.PI / 2 * 0, 'theater');
     }
-    // 환경교실 앞 학습 테이블 6기 (glb picnic_table) — 원 둘레 바깥
-    for (const [dx, dz, ry] of [[-18.5, 12.0, 0.4], [-24.0, 8.0, 0.9], [-23.0, 17.0, 1.3], [-14.0, 21.5, 0.2], [-121.0 + 12.0, 12.0 + 6.0, 1.2], [-121.0 - 8.0, 12.0 - 8.5, 0.6]]) {
-      const x = dx, z = dz;
+    // 환경교실 앞 학습 테이블 6기 (glb picnic_table) — 환경교실 원주 바깥(둘레 r+3.0) 상대 배치
+    for (const ang of [0.8, 2.4, 3.6, 4.6, 5.5, 0.1]) {
+      const r = CL.r + 3.0;
+      const x = CL.x + Math.cos(ang) * r, z = CL.z + Math.sin(ang) * r;
+      const ry = +(ang + 0.4).toFixed(3);
       const land = propOK(x, z, 0.9, { minField: 5.6, spacing: 1.6 });
       if (land) { out.tables.push({ id: nid('z37table_'), model: 'picnic_table', x: z3(x), z: z3(z), y: z3(land.groundY), rotY: z3(ry), zone: 'Z3' }); gProps.add(x, z); note('Z3', 'decor'); }
     }
-    // 환경놀이마당·원형쉼터 벤치 + 안내판
-    addBench('Z3', ...(() => { const a = 0.6; return [-97 + Math.cos(a) * 13.6, -4 + Math.sin(a) * 13.6]; })(), 0.6, 'play');
-    addBench('Z3', ...(() => { const a = 3.7; return [-97 + Math.cos(a) * 13.6, -4 + Math.sin(a) * 13.6]; })(), 3.7, 'play');
-    addBench('Z3', ...(() => { const a = 2.0; return [-94 + Math.cos(a) * 11.0, 20 + Math.sin(a) * 11.0]; })(), 2.0, 'shelter');
-    addBench('Z3', ...(() => { const a = 5.0; return [-94 + Math.cos(a) * 11.0, 20 + Math.sin(a) * 11.0]; })(), 5.0, 'shelter');
-    addSign('Z3', -111.2, -22.5, 0.9, '원형소극장 · 환경교실', 'Circular Theater & Eco Classroom · 4 Circular Spaces');
-    addSign('Z3', -108.5, 6.5, 1.2, '환경놀이마당', 'Eco Play Yard');
-    addLamp('Z3', -139.0, -19.0, {});
-    addLamp('Z3', -110.0, 24.0, {});
-    addLamp('Z3', -136.5, 4.0, {});
-    addLamp('Z3', -82.5, 3.0, {});
-    for (const [dx, dz] of [[-133.5, 1.5], [-108.0, 12.0], [-84.5, 26.5], [-133.0, -6.0]]) addPotted('Z3', dx, dz, 'pot_clay', 1.15);
-    for (const [dx, dz] of [[-110.5, -5.5], [-112.0, -2.0], [-84.0, -1.0], [-85.0, 17.5]]) addBin('Z3', dx, dz, {});
+    // 환경놀이마당·원형쉼터 벤치 + 안내판(원주 상대 좌표)
+    addBench('Z3', ...(() => { const a = 0.6; return [PL.x + Math.cos(a) * (PL.r + 2.6), PL.z + Math.sin(a) * (PL.r + 2.6)]; })(), 0.6, 'play');
+    addBench('Z3', ...(() => { const a = 3.7; return [PL.x + Math.cos(a) * (PL.r + 2.6), PL.z + Math.sin(a) * (PL.r + 2.6)]; })(), 3.7, 'play');
+    addBench('Z3', ...(() => { const a = 2.0; return [SH.x + Math.cos(a) * (SH.r + 2.5), SH.z + Math.sin(a) * (SH.r + 2.5)]; })(), 2.0, 'shelter');
+    addBench('Z3', ...(() => { const a = 5.0; return [SH.x + Math.cos(a) * (SH.r + 2.5), SH.z + Math.sin(a) * (SH.r + 2.5)]; })(), 5.0, 'shelter');
+    addSign('Z3', TH.x + 13.8, TH.z - 10.5, 0.9, '원형소극장 · 환경교실', 'Circular Theater & Eco Classroom · 4 Circular Spaces');
+    addSign('Z3', PL.x - 4.2, PL.z + 12.3, 1.2, '환경놀이마당', 'Eco Play Yard');
+    addLamp('Z3', TH.x - 14.0, TH.z - 7.0, {});
+    addLamp('Z3', CL.x + 11.0, CL.z + 12.0, {});
+    addLamp('Z3', TH.x - 11.5, TH.z + 16.0, {});
+    addLamp('Z3', PL.x + 14.5, PL.z + 7.0, {});
+    for (const [dx, dz] of [[TH.x - 8.5, TH.z + 13.5], [CL.x + 9.5, CL.z - 10.5], [SH.x + 9.5, SH.z + 6.5], [TH.x - 14.5, TH.z + 6.5]]) addPotted('Z3', dx, dz, 'pot_clay', 1.15);
+    for (const [dx, dz] of [[TH.x + 14.5, TH.z + 6.5], [CL.x + 9.0, CL.z - 14.0], [PL.x + 13.0, PL.z + 3.0], [SH.x + 12.0, SH.z - 5.0]]) addBin('Z3', dx, dz, {});
   }
 
   // ═══════════════════════════════════════════════════════════════════════════

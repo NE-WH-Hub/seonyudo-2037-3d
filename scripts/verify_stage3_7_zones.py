@@ -144,8 +144,8 @@ const out = {
     { name: 'seonyuMadang', c: ANCHORS.island.seonyuMadang.center, rot: ANCHORS.island.seonyuMadang.rot, hu: 12.0, hv: 9.5 },
     { name: 'parkingPad', c: TR.parking.center, rot: TR.parking.rot, hu: 5.4, hv: 2.5 },
   ],
-  circles: [{ name: 'theater', x: -125.0, z: -12.0, r: 12.5 }, { name: 'play', x: -97.0, z: -4.0, r: 11.0 },
-            { name: 'class', x: -121.0, z: 12.0, r: 9.5 }, { name: 'shelter', x: -94.0, z: 20.0, r: 8.5 }].concat(circB.map((b) => ({ name: b.id, x: b.x, z: b.z, r: b.r + 0.4 }))),
+  // v3.7.3: 원형공간 4개 좌표는 하드코딩 대신 BL.circularSpaces(ANCHORS)에서 그대로 읽는다
+  circles: (BL.circularSpaces.items || []).map((c, i) => ({ name: ['theater', 'play', 'class', 'shelter'][i] || c.id, x: c.center[0], z: c.center[1], r: c.radius })).concat(circB.map((b) => ({ name: b.id, x: b.x, z: b.z, r: b.r + 0.4 }))),
   meta: {
     gpCols, gpPlanters,
     tg: { c: BL.timeGarden.center, rot: BL.timeGarden.rot, size: BL.timeGarden.size, waterY: BL.timeGarden.waterY, topY: BL.timeGarden.topY },
@@ -641,14 +641,14 @@ def main():
     O = D['old']
     old_ok = (O['trees'] == 81 and O['willows'] == 10 and O['reeds'] == 297 and O['shrubs'] == 61 and O['rocks'] == 10
               and O['benches'] == 21 and O['lamps'] == 16 and O['signs'] == 7 and O['pergolas'] == 3 and O['picnicSets'] == 3
-              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 4034.38) < 0.5)
+              and O['planterBoxes'] == 6 and O['trailCount'] == 29 and abs(O['trailLength'] - 4065.44) < 0.5)
     arch = 'unknown'
     try:
         arch = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'origin/archive/v1-v24'], stderr=subprocess.DEVNULL).decode().strip()
     except Exception as e:
         arch = 'skip(' + type(e).__name__ + ')'
     arch_ok = arch.startswith('skip') or arch.startswith('4b72dee')
-    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 4034.38 m 불변(v3.7.1: riverLoop 동측 호 재배치 −8.11 m + waterNorth 연장 +3.89 m = −4.22 m) · archive/v1-v24 4b72dee 미변경',
+    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 29본 4065.44 m(v3.7.3: riverLoop 서측 원형공간 우회 굽이 정리 −7.92 m + spurCircularSpaces 신설 +38.98 m = +31.06 m) · archive/v1-v24 4b72dee 미변경',
         old_ok and arch_ok, f"기존 {O} · archive {arch[:12]}")
 
     # ───────────────────────── L1 라이브 ─────────────────────────

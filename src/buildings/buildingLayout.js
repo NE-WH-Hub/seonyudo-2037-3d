@@ -503,23 +503,38 @@ export function layoutRestroom() {
 }
 
 // ── 10. 원형공간 4개 (원형극장 · 환경놀이마당 · 환경교실 · 원형쉼터) ──────────
+// 2027-01-01 (v3.7.3): 4곳 모두 평탄면(y 13.80) 안쪽으로 이동 — 중심 1점이 아니라 외주 32점을 전부 검사한다.
+//   · topY = maxRingG + 0.07 → 전 외주 지반보다 0.07 m 높음(반달처럼 지형에 묻히는 외주 0건)
+//   · baseY = minRingG − 0.8 → 전 외주 지반보다 0.8 m 아래까지 기단 드럼이 내려가 공중 부유 0건
+//   · onSlope = 중심·외주 어느 한 점이라도 평탄면(y 13.80 ± 0.05)을 벗어나거나 수역이면 true
+const CIRCULAR_RING_N = 32;
 export function layoutCircularSpaces() {
   const items = ANCHORS.island.circularSpaces.items;
+  const parkTopY = yFromEL(DESIGN_EL.parkTop);
   const out = items.map((it, idx) => {
     const c = blSample(it.center[0], it.center[1]);
-    const ringN = 16;
-    let minG = c.groundY;
-    for (let k = 0; k < ringN; k++) {
-      const a = (k / ringN) * Math.PI * 2;
+    let minG = c.inRiver ? WATER_Y : c.groundY;
+    let maxG = c.inRiver ? WATER_Y : c.groundY;
+    let minField = c.inRiver ? 0 : c.field;
+    let ringInRiver = 0;
+    for (let k = 0; k < CIRCULAR_RING_N; k++) {
+      const a = (k / CIRCULAR_RING_N) * Math.PI * 2;
       const s = blSample(it.center[0] + Math.cos(a) * it.radius, it.center[1] + Math.sin(a) * it.radius);
-      if ((s.inRiver ? 0 : s.groundY) < minG) minG = s.inRiver ? WATER_Y : s.groundY;
+      const g = s.inRiver ? WATER_Y : s.groundY;
+      if (s.inRiver) ringInRiver++;
+      if (g < minG) minG = g;
+      if (g > maxG) maxG = g;
+      if (!s.inRiver && s.field < minField) minField = s.field;
     }
-    const topY = c.groundY + 0.07;
+    const topY = maxG + 0.07;
     const baseY = minG - 0.8;
     return {
       id: `circular_${idx}`, name: it.name, center: it.center.slice(), radius: it.radius,
-      groundY: c.groundY, topY, minGroundY: minG, baseY, field: c.field,
-      onSlope: c.groundY < yFromEL(DESIGN_EL.parkTop) - 0.05,
+      groundY: c.groundY, topY, minGroundY: minG, maxGroundY: maxG, baseY, field: c.field, minRingField: minField,
+      ringN: CIRCULAR_RING_N, ringInRiver,
+      rimClearance: +(topY - maxG).toFixed(3),           // 최소 상면−외주 지반 여유(반달 매립 0: > 0)
+      baseEmbedMin: +(minG - baseY).toFixed(3),          // 최소 기단 매립 깊이(부유 0: ≥ 0.5)
+      onSlope: (c.inRiver ? WATER_Y : c.groundY) < parkTopY - 0.05 || minG < parkTopY - 0.05 || maxG > parkTopY + 0.05 || ringInRiver > 0,
       embedded: baseY <= minG - 0.5 + BL_EPS,
     };
   });
@@ -709,7 +724,7 @@ export function buildBuildingsSummary() {
       center: L.restroom.center, rot: L.restroom.rot, size: L.restroom.size, floorY: r3(L.restroom.floorY), baseY: r3(L.restroom.baseY), roofY: r3(L.restroom.roofY),
       allZoneA: L.restroom.allZoneA, allPlateau: L.restroom.allPlateau, baseEmbedded: L.restroom.baseEmbedded, minCornerGroundY: r3(L.restroom.rect.minCornerGroundY),
     },
-    circularSpaces: L.circularSpaces.items.map((c) => ({ id: c.id, name: c.name, center: c.center, radius: c.radius, groundY: r3(c.groundY), topY: r3(c.topY), minGroundY: r3(c.minGroundY), baseY: r3(c.baseY), embedded: c.embedded, onSlope: c.onSlope })),
+    circularSpaces: L.circularSpaces.items.map((c) => ({ id: c.id, name: c.name, center: c.center, radius: c.radius, groundY: r3(c.groundY), topY: r3(c.topY), minGroundY: r3(c.minGroundY), maxGroundY: r3(c.maxGroundY), baseY: r3(c.baseY), field: r3(c.field), minRingField: r3(c.minRingField), ringN: c.ringN, ringInRiver: c.ringInRiver, rimClearance: c.rimClearance, baseEmbedMin: c.baseEmbedMin, embedded: c.embedded, onSlope: c.onSlope })),
     circularBasins: { rampEnd: r2(L.circularBasins.rampEnd), count: L.circularBasins.count, basins: L.circularBasins.basins.map((b) => ({ id: b.id, center: r2(b.center), radius: b.radius, groundY: r3(b.groundY), wallTopY: r3(b.wallTopY), baseY: r3(b.baseY), waterY: r3(b.waterY), field: r3(b.field), onPlateau: b.onPlateau })) },
     birdHide: {
       center: r2(L.birdHide.center), rot: r3(L.birdHide.rot), size: L.birdHide.size, deckY: r3(L.birdHide.deckY), innerGroundY: r3(L.birdHide.innerGroundY), stepFromWalkway: r3(L.birdHide.stepFromWalkway),

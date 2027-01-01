@@ -48,6 +48,17 @@ function lsFrame(center, rot) {
   };
 }
 
+// ── v3.7.3: 기본 조경 PRNG(seed 20371230) 스트림 보존용 레거시 제외 원 ─────────
+//  원형공간 4개가 평탄면 안쪽으로 이동(anchors.js)하면서 lsExclusions 의 제외 원을 새 좌표로 바꾸면 교목·관목·바위
+//  추출 순서가 달라져 공원 전역의 기존 배치가 흔들린다. 그래서 제외 원은 v3.7.2 좌표(r+1.6) 그대로 두어 스트림을 보존하고,
+//  새 원형공간 자리(r+1.6)에 걸린 교목·관목·바위만 배치 후 결정론적으로 비킨다(lsClearOfCircularSpaces · 공유 PRNG 미소비).
+const LEGACY_CIRCLE_EXCLUSIONS = [
+  { x: -125.0, z: -12.0, r: 12.5 + 1.6 },
+  { x: -97.0, z: -4.0, r: 11.0 + 1.6 },
+  { x: -121.0, z: 12.0, r: 9.5 + 1.6 },
+  { x: -94.0, z: 20.0, r: 8.5 + 1.6 },
+];
+
 // ── 제외 구역: 건물·정원·광장 footprint (rect: 로컬 u,v 반폭 / circle: 반경) ─────
 function lsExclusions(L) {
   const rects = [];
@@ -95,7 +106,7 @@ function lsExclusions(L) {
     walkHalf: gw.halfWidth,
     rects: [],
   };
-  for (const c of L.circularSpaces.items) circles.push({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 });
+  for (const c of LEGACY_CIRCLE_EXCLUSIONS) circles.push({ x: c.x, z: c.z, r: c.r });
   for (const b of L.circularBasins.basins) circles.push({ x: b.center[0], z: b.center[1], r: b.radius + 1.4 });
   // 전망대 하강로(경사로·계단) · 원형 수조 여유 — 교목 배치 후 재배치 검사(lsClearOfObservatory) 전용.
   // 기존 trees/shrubs/rocks 배치의 PRNG 열을 바꾸지 않기 위해 위 rects·circles 에는 넣지 않는다.
@@ -215,6 +226,73 @@ function lsExcluded(ex, x, z) {
     if (Math.hypot(x - c.x, z - c.z) <= c.r) return true;
   }
   return false;
+}
+
+// ── v3.7.3: 새 원형공간 자리 비우기 ──────────────────────────────────────────
+//  LEGACY_CIRCLE_EXCLUSIONS 로 기본 배치(PRNG 스트림)를 그대로 둔 채, 새 원형공간 4곳의 원주(r+1.6)에
+//  걸린 교목·관목·바위만 가까운 유효 자리로 결정론적으로 비킨다(공유 PRNG 미소비 · 개수 불변).
+function lsInExRects(ex, x, z) {
+  for (const r of ex.rects) {
+    const uv = lsInFrame(r.frame, x, z);
+    if (Math.abs(uv[0]) <= r.hu && Math.abs(uv[1]) <= r.hv) return true;
+  }
+  return false;
+}
+
+function lsCircleClearAt(circs, x, z) {
+  let m = Infinity;
+  for (const c of circs) { const d = Math.hypot(x - c.x, z - c.z) - c.r; if (d < m) m = d; }
+  return m;
+}
+
+function lsClearOfCircularSpaces(trees, shrubs, rocks, trails, L, ex) {
+  const circs = L.circularSpaces.items.map((c) => ({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 }));
+  const trailGapAt = (x, z) => {
+    let best = Infinity;
+    for (const t of trails) {
+      for (const st of t.stations) { const d = Math.hypot(x - st.x, z - st.z) - t.hw; if (d < best) best = d; }
+    }
+    return best;
+  };
+  const moved = [];
+  const relocate = (item, kind) => {
+    const padT = kind === 'trees' ? 0.9 : 0.6;                 // 산책로 회랑 여유(applyTrailClearance 와 같은 pad)
+    const minD = kind === 'trees' ? 5.0 : (kind === 'shrubs' ? 2.4 : 3.0);
+    const peers = kind === 'trees' ? trees : (kind === 'shrubs' ? shrubs : rocks);
+    const valid = (x, z) => {
+      const s = lsSample(x, z);
+      if (s.inRiver || s.zone !== 'A_seonyudo' || s.field < 7.0) return null;
+      if (lsInExRects(ex, x, z)) return null;
+      const mCirc = lsCircleClearAt(circs, x, z);
+      if (mCirc < 0) return null;
+      const mTrail = trailGapAt(x, z) - padT;
+      if (mTrail < 0) return null;
+      for (const o of peers) { if (o !== item && Math.hypot(o.x - x, o.z - z) < minD) return null; }
+      for (const o of shrubs) if (kind !== 'shrubs' && Math.hypot(o.x - x, o.z - z) < 2.4) return null;
+      for (const o of rocks) if (kind !== 'rocks' && Math.hypot(o.x - x, o.z - z) < 3.0) return null;
+      return { s, margin: Math.min(mCirc, mTrail) };
+    };
+    let best = null;
+    for (let r = 2.0; r <= 30.0 + 1e-9 && !best; r += 0.5) {
+      for (let a = 0; a < 36; a++) {
+        const ang = (a / 36) * Math.PI * 2;
+        const x = item.x + Math.cos(ang) * r, z = item.z + Math.sin(ang) * r;
+        const v = valid(x, z);
+        if (v && (!best || v.margin > best.margin + 1e-9)) best = { x, z, r, ...v };
+      }
+    }
+    if (!best) return false;
+    moved.push({ id: item.id, type: item.type || item.model, kind, by: 'circle', from: [+item.x.toFixed(3), +item.z.toFixed(3)], to: [+best.x.toFixed(3), +best.z.toFixed(3)], radius: best.r });
+    item.x = best.x; item.z = best.z;
+    item.groundY = best.s.groundY;
+    if (item.baseY !== undefined) item.baseY = best.s.groundY - 0.35;
+    if (item.y !== undefined) item.y = best.s.groundY;
+    return true;
+  };
+  for (const t of trees) if (lsCircleClearAt(circs, t.x, t.z) < 0) relocate(t, 'trees');
+  for (const s of shrubs) if (lsCircleClearAt(circs, s.x, s.z) < 0) relocate(s, 'shrubs');
+  for (const rk of rocks) if (lsCircleClearAt(circs, rk.x, rk.z) < 0) relocate(rk, 'rocks');
+  return moved;
 }
 
 // ── 섬 외곽 폴리곤 헬퍼 ──────────────────────────────────────────────────────
@@ -646,6 +724,9 @@ export function buildLandscapeLayout(Lbuildings) {
     buildingsLayout: Lbuildings,
   });
   const trailMoves = trailClear.moves;
+  // v3.7.3: 새 원형공간 자리(r+1.6)에 걸린 교목·관목·바위를 결정론적으로 비킨다(공유 PRNG 미소비 · 레거시 제외 원으로 스트림 보존)
+  const circleCleared = lsClearOfCircularSpaces(trees, shrubs, rocks, trails.trails.concat(trails.clearanceExtras || []), Lbuildings, ex);
+  for (const mv of circleCleared) if (mv.kind === 'trees') relocatedTrees.push(mv);
   // v3.9.2: 선유도선착장 접속 도교를 가로막는 수양버들 1그루를 호안 산책로를 따라 비킨다
   const pierWillowMoves = lsClearOfNorthPier(willows, trees);
   // v3.6: 직선 도보 가장자리에 걸친 피크닉 탁자 1세트 바깥으로
@@ -662,12 +743,14 @@ export function buildLandscapeLayout(Lbuildings) {
     layout: { trees, willows, reeds, shrubs, rocks, props },
     islandRing: ring37, islandCentroid: [cx37, cz37], islandBBox: [minX37, minZ37, maxX37, maxZ37],
   });
-  const treesValid = trees.every((t) => t.groundY >= 0 && !lsExcluded(ex, t.x, t.z));
+  const circNow = Lbuildings.circularSpaces.items.map((c) => ({ x: c.center[0], z: c.center[1], r: c.radius + 1.6 }));
+  const treesValid = trees.every((t) => t.groundY >= 0 && !lsInExRects(ex, t.x, t.z) && lsCircleClearAt(circNow, t.x, t.z) >= 0);
   const willowsValid = willows.every((w) => w.groundY >= 0 && !lsExcluded(ex, w.x, w.z));
   return {
     seed: 20371230,
     trees, treeCount: trees.length, treesValid,
     relocatedTrees,
+    circleCleared,
     willows, willowCount: willows.length, willowsValid,
     reeds, reedCount: reeds.length,
     shrubs, shrubCount: shrubs.length,
@@ -709,6 +792,7 @@ export function buildLandscapeSummary(Lbuildings) {
     },
     treeCount: L.treeCount, treesValid: L.treesValid,
     relocatedTrees: L.relocatedTrees,
+    circleCleared: L.circleCleared || [],
     willowCount: L.willowCount, willowsValid: L.willowsValid,
     reedCount: L.reedCount, shrubCount: L.shrubCount, rockCount: L.rockCount,
     benchCount: L.benchCount, lampCount: L.lampCount, signCount: L.signCount,

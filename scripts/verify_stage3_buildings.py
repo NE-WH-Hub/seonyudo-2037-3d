@@ -487,6 +487,15 @@ JSON.stringify(out);
         BS['circularBasins']['count'] == 3 and all(b['onPlateau'] and b['field'] >= 34.6 and abs(b['radius'] - 3.0) < 1e-9 for b in cb)
         and all(abs(b['waterY'] - b['groundY'] - 0.45) < 1e-6 for b in cb),
         ' | '.join(f"{b['id']} {b['center']} field {b['field']:.1f}" for b in cb))
+    # ───────────────────────────── B4b 원형공간 4개 평탄면 안착 (v3.7.3) ─────────────
+    #  외주 32점 전부 지반 13.80(평탄면 · field ≥ 34.6) · onSlope false · topY > 외주 최고 지반(반달 매립 0) · baseY ≤ 외주 최저 지반 − 0.5(공중 부유 0)
+    cs = BS['circularSpaces']
+    cs_flat = all(c['onSlope'] is False and abs(c['groundY'] - 13.80) < 1e-3 and abs(c['minGroundY'] - 13.80) < 1e-3
+                  and abs(c['maxGroundY'] - 13.80) < 1e-3 and c['minRingField'] >= 34.6 and c['ringN'] >= 32 and c['ringInRiver'] == 0 for c in cs)
+    cs_rim = all(c['topY'] > c['maxGroundY'] + 0.05 and c['baseY'] <= c['minGroundY'] - 0.5 + 1e-9 and c['embedded'] for c in cs)
+    chk('B4', '원형공간 4개 외주 32점 전부 평탄면(y 13.80 · field ≥ 34.6) — onSlope false · 반달 매립 0(topY=외주 최고+0.07) · 공중 부유 0(baseY=외주 최저−0.8) · 수역 침범 0',
+        len(cs) == 4 and cs_flat and cs_rim,
+        ' | '.join(f"{c['name']} ({c['center'][0]:.1f},{c['center'][1]:.1f}) r{c['radius']} 외주 {c['minGroundY']:.2f}~{c['maxGroundY']:.2f} top {c['topY']:.2f} base {c['baseY']:.2f} field≥{c['minRingField']:.1f}" for c in cs))
 
     # ───────────────────────────── B5 조경·식생 ──────────────────────────────────
     chk('B5', '섬 상부 교목 군락 82그루 — 전부 지반 A · 지반 −0.35 m 뿌리 매립 · 건물/수역 비겹침',
