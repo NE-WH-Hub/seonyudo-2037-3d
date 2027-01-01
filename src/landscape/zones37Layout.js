@@ -109,7 +109,7 @@ export const STREAM_POOLS = Object.freeze([
 // 상태 집계 도우미
 function makeStats() {
   const s = {};
-  for (const z of Z37.zoneIds) s[z] = { items: 0, trees: 0, shrubs: 0, grass: 0, flowers: 0, reeds: 0, rocks: 0, aquatics: 0, pads: 0, ivy: 0, benches: 0, lamps: 0, signs: 0, bins: 0, decor: 0 };
+  for (const z of Z37.zoneIds) s[z] = { items: 0, trees: 0, shrubs: 0, grass: 0, flowers: 0, reeds: 0, rocks: 0, aquatics: 0, pads: 0, ivy: 0, vines: 0, benches: 0, lamps: 0, signs: 0, bins: 0, decor: 0 };
   return s;
 }
 
@@ -401,7 +401,7 @@ export function buildZones37Layout(ctx) {
       bridge: streamBridge, stepping: steppingStones,
       minHw: z3(Math.min.apply(null, streamStations.map((s) => s.hw))), maxHw: z3(Math.max.apply(null, streamStations.map((s) => s.hw))),
     },
-    trees: [], willows: [], reeds: [], shrubs: [], grass: [], flowers: [], rocks: [], aquatics: [], pads: [], ivy: [],
+    trees: [], willows: [], reeds: [], shrubs: [], grass: [], flowers: [], rocks: [], aquatics: [], pads: [], ivy: [], vines: [],
     benches: [], lamps: [], signs: [], bins: [], parasols: [], tables: [], potted: [], decks: [], stoneLanterns: [],
     bikeRacks: [], binoculars: [], beds: [], decals: [],
     stats,
@@ -768,7 +768,9 @@ export function buildZones37Layout(ctx) {
     addLamp('Z2', ...fMad.uv(-8.8, 12.4), {});
     addLamp('Z2', ...fMad.uv(8.8, -12.4), {});
     addLamp('Z2', ...fMad.uv(13.0, 12.4), {});
-    addSign('Z2', ...fMad.uv(-12.6, 12.6), fMad.rot, '선유마당', 'Seonyu Madang · Open Plaza');
+    // v3.7.4: 원형극장이 북서(−112.5,−57 · r12.5)로 고정되며 광장 남서 모서리(구 안내판 자리 uv −12.6,12.6 = −109.5,−64.3)가 원 안에 들어갔다
+    // → 선유마당 안내판을 원과 겹치지 않는 북서 모서리(uv −13.0,−12.6)로 옮김.
+    addSign('Z2', ...fMad.uv(-13.0, -12.6), fMad.rot, '선유마당', 'Seonyu Madang · Open Plaza');
     addBin('Z2', ...fMad.uv(11.0, 12.2), {});
     addBin('Z2', ...fMad.uv(-11.5, -12.3), {});
     // 광장 둘레 화단·관목·들꽃 (광장 테두리 밖 13–20 m 띠)
@@ -956,61 +958,265 @@ export function buildZones37Layout(ctx) {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 구역 6 — 시간의 정원 & 수생식물원
+  // 구역 6 — 시간의 정원 & 수생식물원 (v3.7.4: 반지하 생태공원 + 상부 육교 + 하강 계단)
   // ═══════════════════════════════════════════════════════════════════════════
   {
     const rand = mulberry32(Z37.seed + 606);
-    // ① 정원 수조 안 수생식물 — 9칸(십자 격벽 + 교행 덱) 안쪽에 연꽃·수련·부들·창포 패치
-    {
-      const WU = LB.timeGarden.size[0] / 2, WV = LB.timeGarden.size[1] / 2;   // 20.5 · 20.7
-      const wallU = [-6.2, 6.2], wallV = [-6.4, 6.4];
-      const uc = [-13.2, 0, 13.2], vc = [-13.5, 0, 13.5];
-      const cellMask = (cu, cv, du, dv) => (rnd) => {
-        const u = cu + (rnd() * 2 - 1) * du, v = cv + (rnd() * 2 - 1) * dv;
-        for (const w of wallU) if (Math.abs(u - w) < 1.55) return null;
-        for (const w of wallV) if (Math.abs(v - w) < 1.55) return null;
-        return [u, v];
-      };
-      function addAquatic(kind, u, v, s, h, extra) {
-        const p = fTG.uv(u, v);
-        const a = Object.assign({ id: nid('z37aq_'), basin: 'time', kind, u: z3(u), v: z3(v), x: z3(p[0]), z: z3(p[1]), y: z3(LB.timeGarden.waterY + 0.012), h: h || 1, s: z3(s), rotY: z3(rand() * 6.28) }, extra || {});
-        out.aquatics.push(a); note('Z6', 'aquatics');
-        return a;
-      }
-      // 연꽃 8기 (모서리 4칸 + 중앙)
-      for (const [cu, cv] of [[-13.2, -13.5], [13.2, -13.5], [-13.2, 13.5], [13.2, 13.5]]) { addAquatic('lotus', cu + (rand() - 0.5) * 1.2, cv + (rand() - 0.5) * 1.2, 1.15 + rand() * 0.35, 0.55); }
-      addAquatic('lotus', -2.6, -2.4, 0.9, 0.5); addAquatic('lotus', 2.4, 2.6, 0.9, 0.5);
-      addAquatic('lotus', 13.2, 0.0, 0.95, 0.5); addAquatic('lotus', -13.2, 0.2, 0.95, 0.5);
-      // 수련 패치 16
-      for (let k = 0; k < 16; k++) {
-        const cu = uc[k % 3], cv = vc[Math.floor(k / 3) % 3];
-        const m = cellMask(cu, cv, 3.6, 3.4)(rand); if (!m) continue;
-        addAquatic('lily', m[0], m[1], 1.0 + rand() * 0.7, 1);
-      }
-      // 부들·갈대 패치 46 (셀 가장자리)
-      let bn = 0;
-      for (let t = 0; t < 500 && bn < 46; t++) {
-        const cu = uc[t % 3], cv = vc[Math.floor(t / 3) % 3];
-        const m = cellMask(cu, cv, 4.9, 4.6)(rand); if (!m) continue;
-        addAquatic('blade', m[0], m[1], 1.0 + rand() * 0.5, 1.15 + rand() * 0.75); bn++;
-      }
-      // 창포(붓꽃) 30
-      let ir = 0;
-      for (let t = 0; t < 400 && ir < 30; t++) {
-        const cu = uc[t % 3], cv = vc[Math.floor(t / 3) % 3];
-        const m = cellMask(cu, cv, 4.9, 4.6)(rand); if (!m) continue;
-        addAquatic('iris', m[0], m[1], 1.0 + rand() * 0.5, 0.75 + rand() * 0.45); ir++;
-      }
-      // 물 위 작은 잎(부레옥잠·개구리밥) 18
-      for (let k = 0; k < 18; k++) {
-        const cu = uc[k % 3], cv = vc[Math.floor(k / 3) % 3];
-        const m = cellMask(cu, cv, 4.2, 4.0)(rand); if (!m) continue;
-        addAquatic('float', m[0], m[1], 0.8 + rand() * 0.6, 1);
-      }
-      // 수생식물 총 클러스터 집계
-      note('Z6', 'pads', out.aquatics.filter((a) => a.basin === 'time' && (a.kind === 'lily' || a.kind === 'lotus')).reduce((acc, a) => acc + (a.kind === 'lily' ? 7 : 5), 0));
+    const TG = LB.timeGarden;
+    const TGs = TG.sunken;
+    const innerU = TGs.innerU, innerV = TGs.innerV, floorY = TG.floorY, waterY = TG.waterY;
+    const pools = TG.pools;
+    const PERG = { u: 18.3, v: 11.0, w: 2.8, d: 3.2 };
+    const wuNear = (v) => Math.abs(Math.abs(v) - 6.4) < 0.9;      // 격벽 교차부(v=±6.4) 회피
+    const wvNear = (u) => Math.abs(Math.abs(u) - 6.2) < 0.9;      // 격벽 교차부(u=±6.2) 회피
+    // 반지하 바닥 장애물 — 계단(랜딩+디딤판), 목재 데크보드·패드, 디딤석, 교각, 퍼골라
+    const tgDeckRects = TG.floor.boardwalks.map((q) => ({ u0: q.u0, u1: q.u1, v0: q.v0, v1: q.v1 }))
+      .concat(TG.floor.pads.map((q) => ({ u0: q.u0, u1: q.u1, v0: q.v0, v1: q.v1 })))
+      .concat(TG.stairs.map((s) => ({ u0: s.landing.u0, u1: s.landing.u1, v0: s.landing.v0, v1: s.landing.v1 })))
+      .concat(TG.stairs.map((s) => {
+        let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+        for (const k of s.steps) { u0 = Math.min(u0, k.u0); u1 = Math.max(u1, k.u1); v0 = Math.min(v0, k.v0); v1 = Math.max(v1, k.v1); }
+        return { u0, u1, v0, v1 };
+      }))
+      .concat([{ u0: PERG.u - PERG.w / 2, u1: PERG.u + PERG.w / 2, v0: PERG.v - PERG.d / 2, v1: PERG.v + PERG.d / 2 }]);
+    const tgStones = TG.floor.stones;
+    const tgPiers = [{ u: -14, v: 15 }, { u: -3, v: 15 }, { u: 12, v: 15 }, { u: 18.5, v: 15 }];
+    function tgBlocked(u, v, margin) {
+      const m = margin == null ? 0.25 : margin;
+      if (Math.abs(u) > innerU - 0.30 - m || Math.abs(v) > innerV - 0.30 - m) return true;
+      for (const wu of [-6.2, 6.2]) if (Math.abs(u - wu) < 0.225 + Math.min(0.35, m)) return true;
+      for (const wv of [-6.4, 6.4]) if (Math.abs(v - wv) < 0.225 + Math.min(0.35, m)) return true;
+      for (const p of pools) { const a2 = (u - p.u) / (p.ru + m + 0.08), b2 = (v - p.v) / (p.rv + m + 0.08); if (a2 * a2 + b2 * b2 < 1) return true; }
+      for (const r of tgDeckRects) if (u > r.u0 - m && u < r.u1 + m && v > r.v0 - m && v < r.v1 + m) return true;
+      for (const st of tgStones) if (Math.hypot(u - st.u, v - st.v) < st.r + 0.42 + m) return true;
+      for (const p of tgPiers) if (Math.abs(u - p.u) < 0.42 + m && Math.abs(v - p.v) < 1.45 + m) return true;
+      return false;
     }
-    // ② 둘레 순환로 바깥 — 벤치·가로등·화분·관목·들꽃·초본
+    const gTGS = { trees: makeGrid(4.6), shrubs: makeGrid(2.4), grass: makeGrid(1.8), flowers: makeGrid(1.4), rocks: makeGrid(1.8), aq: makeGrid(0.95) };
+    function addTgModel(listName, statKey, model, u, v, rand2, opt) {
+      const o = opt || {};
+      const m = o.margin == null ? 0.25 : o.margin;
+      if (tgBlocked(u, v, m)) return false;
+      const grid = gTGS[listName];
+      if (grid && grid.any(u, v, o.spacing == null ? 0.85 : o.spacing)) return false;
+      const p = fTG.uv(u, v);
+      const gy = getGroundHeight(p[0], p[1]);
+      if (Math.abs(gy - floorY) > 0.02) return false;
+      const sMin = o.scaleMin == null ? 0.85 : o.scaleMin, sMax = o.scaleMax == null ? 1.4 : o.scaleMax;
+      const sc = sMin + rand2() * (sMax - sMin);
+      const it = { id: nid('z37' + statKey + '_'), model, x: z3(p[0]), z: z3(p[1]), y: z3(gy), groundY: z3(gy), scale: +sc.toFixed(3), rotY: z3(rand2() * Math.PI * 2), zone: 'Z6', sunken: true, u: z3(u), v: z3(v) };
+      out[listName].push(it); grid.add(u, v); note('Z6', statKey);
+      return true;
+    }
+    function addTgTree(u, v, type, rand2) {
+      if (tgBlocked(u, v, 0.65)) return false;
+      if (gTGS.trees.any(u, v, 4.4)) return false;
+      const p = fTG.uv(u, v); const gy = getGroundHeight(p[0], p[1]);
+      if (Math.abs(gy - floorY) > 0.02) return false;
+      const k = 0.55 + rand2() * 0.15;
+      const tt = type === 'random' ? treeTypes[Math.floor(rand2() * 3)] : type;
+      const h = ((tt === 'pine' ? 5.5 : 4.6) + rand2() * 2.0) * k;
+      const t = {
+        id: nid('z37tree_'), type: tt, x: z3(p[0]), z: z3(p[1]), zone: 'Z6', sunken: true, u: z3(u), v: z3(v),
+        groundY: z3(gy), baseY: z3(gy - 0.35), field: z3(getFieldAt(p[0], p[1], 'A_seonyudo')),
+        trunkH: z3(h * 0.46), trunkR: z3(0.14 + rand2() * 0.08),
+        crownR: z3((tt === 'pine' ? 1.45 : 1.85) * k + rand2() * 0.45),
+        crownH: z3(h * (tt === 'pine' ? 0.62 : 0.58)), rotY: z3(rand2() * Math.PI * 2), tint: +rand2().toFixed(3),
+      };
+      out.trees.push(t); gTGS.trees.add(u, v); note('Z6', 'trees');
+      return true;
+    }
+    function scatterTg(listName, statKey, models, count, tries, mask, rand2, opt) {
+      let n = 0;
+      for (let i = 0; i < tries && n < count; i++) {
+        const p = mask(rand2); if (!p) continue;
+        const m = Array.isArray(models) ? models[Math.floor(rand2() * models.length)] : models;
+        const oo = Object.assign({}, opt || {});
+        if (opt && opt.scales && opt.scales[m]) { oo.scaleMin = opt.scales[m][0]; oo.scaleMax = opt.scales[m][1]; }
+        if (addTgModel(listName, statKey, m, p[0], p[1], rand2, oo)) n++;
+      }
+      return n;
+    }
+    function scatterTgTrees(count, tries, mask, rand2) {
+      let n = 0; const types = ['zelkova', 'maple', 'pine'];
+      for (let i = 0; i < tries && n < count; i++) {
+        const p = mask(rand2); if (!p) continue;
+        if (addTgTree(p[0], p[1], types[Math.floor(rand2() * 3)], rand2)) n++;
+      }
+      return n;
+    }
+    // ① 반지하 습지 소형 수조 4곳 수생식물 — 연꽃 8 · 수련 12 · 부들/갈대 28 · 창포 16 · 부레옥잠 12 = 76클러스터
+    function addTgAquatic(kind, p, u, v, s, h) {
+      const w = fTG.uv(u, v);
+      const a = {
+        id: nid('z37aq_'), basin: 'time', pool: p.id, kind, u: z3(u), v: z3(v), x: z3(w[0]), z: z3(w[1]),
+        y: z3(waterY + 0.012), h: h || 1, s: z3(s), rotY: z3(rand() * 6.28), zone: 'Z6', sunken: true,
+      };
+      out.aquatics.push(a); note('Z6', 'aquatics');
+      return a;
+    }
+    function scatterAquatic(p, kind, count, sMin, sMax, hFn) {
+      let n = 0;
+      for (let t = 0; t < count * 80 && n < count; t++) {
+        const ang = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * 0.92;
+        const u = p.u + Math.cos(ang) * p.ru * rr, v = p.v + Math.sin(ang) * p.rv * rr;
+        if (gTGS.aq.any(u, v, 0.88)) continue;
+        addTgAquatic(kind, p, u, v, sMin + rand() * (sMax - sMin), hFn());
+        gTGS.aq.add(u, v); n++;
+      }
+      return n;
+    }
+    const aqPlan = [
+      { pool: 'poolNW', lotus: 2, lily: 3, blade: 7, iris: 4, float: 3 },
+      { pool: 'poolNE', lotus: 2, lily: 3, blade: 9, iris: 4, float: 3 },
+      { pool: 'poolSW', lotus: 2, lily: 3, blade: 6, iris: 4, float: 3 },
+      { pool: 'poolSE', lotus: 2, lily: 3, blade: 6, iris: 4, float: 3 },
+    ];
+    for (const ap of aqPlan) {
+      const p = pools.find((q) => q.id === ap.pool); if (!p) continue;
+      scatterAquatic(p, 'lotus', ap.lotus, 0.95, 1.25, () => 0.5 + rand() * 0.1);
+      scatterAquatic(p, 'lily', ap.lily, 1.0, 1.6, () => 1);
+      scatterAquatic(p, 'blade', ap.blade, 0.95, 1.35, () => 1.05 + rand() * 0.55);
+      scatterAquatic(p, 'iris', ap.iris, 0.95, 1.35, () => 0.72 + rand() * 0.35);
+      scatterAquatic(p, 'float', ap.float, 0.8, 1.3, () => 1);
+    }
+    note('Z6', 'pads', out.aquatics.filter((a) => a.basin === 'time' && (a.kind === 'lily' || a.kind === 'lotus')).reduce((acc, a) => acc + (a.kind === 'lily' ? 7 : 5), 0));
+
+    // ② 사분면 주제정원 식생 — 방향원(NW) · 고사리원(NE) · 이끼원(SW) · 덩굴원(SE) + 중앙 십자 둘레
+    const mkReg = (u0, u1, v0, v1) => (rnd) => [u0 + rnd() * (u1 - u0), v0 + rnd() * (v1 - v0)];
+    const mNW = mkReg(-19.7, -6.9, -19.9, -6.9);
+    const mNE = mkReg(6.9, 19.7, -19.9, -6.9);
+    const mSW = mkReg(-19.7, -6.9, 6.9, 19.9);
+    const mSE = mkReg(6.9, 19.7, 6.9, 19.9);
+    const mCC = (rnd) => { // 중앙 십자 둘레(벽 안쪽 4개 중앙 방 + 교차부 여백)
+      for (let k = 0; k < 20; k++) { const u = -5.6 + rnd() * 11.2, v = -19.7 + rnd() * 39.4; if (Math.abs(u) > 1.25 || Math.abs(v) < 1.4) return [u, v]; }
+      return [0, 0];
+    };
+    const mCE = (rnd) => { // 중앙 열의 동/서 가장자리(방향원·고사리원과 이웃한 중앙 방)
+      for (let k = 0; k < 20; k++) { const u = -5.6 + rnd() * 11.2, v = (rnd() < 0.5 ? -1 : 1) * (1.4 + rnd() * 18.2); if (Math.abs(u) > 1.2) return [u, v]; }
+      return [3, 3];
+    };
+    const FLOWER_MIX_TG = ['flower_c', 'flower_b', 'flower_a', 'flower_d', 'flower_c', 'flower_b', 'dandelion', 'flower_a'];
+    // 방향원 — 보라·노랑 들꽃 + 향기 관목 + 작은 교목
+    scatterTg('flowers', 'flowers', FLOWER_MIX_TG, 54, 900, mNW, rand, { spacing: 0.82, scales: { flower_a: [1.0, 1.6], flower_b: [1.0, 1.6], flower_c: [0.9, 1.5], flower_d: [1.0, 1.6], dandelion: [1.1, 1.7] } });
+    scatterTg('shrubs', 'shrubs', ['shrub_c', 'shrub_d', 'nettle', 'weed', 'moss', 'shrub_c', 'shrub_d'], 20, 500, mNW, rand, { spacing: 1.25, scales: { shrub_c: [0.9, 1.35], shrub_d: [0.8, 1.25], nettle: [0.7, 1.2], weed: [0.6, 1.05], moss: [0.9, 1.4] } });
+    scatterTg('grass', 'grass', MIX_GRASS, 10, 300, mNW, rand, { spacing: 0.95, scales: { grass_a: [0.95, 1.5], grass_b: [1.0, 1.5], grass_c: [1.0, 1.5] } });
+    scatterTg('rocks', 'rocks', ['rock_b', 'rock_moss'], 2, 120, mNW, rand, { spacing: 1.9, scaleMin: 0.8, scaleMax: 1.4 });
+    scatterTgTrees(2, 220, mNW, rand);
+    // 고사리원 — fern GLB 고밀도 군락 + 이끼·바위 + 작은 교목
+    scatterTg('shrubs', 'shrubs', 'fern', 26, 800, mNE, rand, { spacing: 0.95, scaleMin: 1.05, scaleMax: 1.75 });
+    scatterTg('shrubs', 'shrubs', ['moss', 'shrub_d', 'shrub_c'], 8, 400, mNE, rand, { spacing: 1.3, scales: { moss: [0.9, 1.4], shrub_c: [0.85, 1.25], shrub_d: [0.75, 1.15] } });
+    scatterTg('rocks', 'rocks', ['rock_moss', 'boulder', 'rock_b', 'rock_moss'], 8, 260, mNE, rand, { spacing: 1.8, scaleMin: 0.85, scaleMax: 1.8 });
+    scatterTg('flowers', 'flowers', ['flower_a', 'flower_d', 'flower_c'], 16, 400, mNE, rand, { spacing: 0.9, scales: { flower_a: [0.95, 1.5], flower_c: [0.9, 1.4], flower_d: [0.95, 1.5] } });
+    scatterTg('grass', 'grass', MIX_GRASS, 12, 300, mNE, rand, { spacing: 0.95, scales: { grass_a: [0.95, 1.5], grass_b: [0.95, 1.45], grass_c: [0.95, 1.45] } });
+    scatterTgTrees(2, 220, mNE, rand);
+    // 이끼원 — 이끼 지피 고밀도 + 이끼 바위 + 자연석 + 작은 교목
+    scatterTg('shrubs', 'shrubs', 'moss', 26, 900, mSW, rand, { spacing: 0.95, scaleMin: 1.0, scaleMax: 1.7 });
+    scatterTg('shrubs', 'shrubs', ['shrub_d', 'shrub_c', 'weed'], 6, 320, mSW, rand, { spacing: 1.35, scales: { shrub_c: [0.85, 1.2], shrub_d: [0.75, 1.1], weed: [0.6, 1.0] } });
+    scatterTg('rocks', 'rocks', ['rock_moss', 'boulder', 'rock_b', 'rock_moss'], 12, 320, mSW, rand, { spacing: 1.75, scaleMin: 0.85, scaleMax: 1.9 });
+    scatterTg('grass', 'grass', MIX_GRASS, 12, 300, mSW, rand, { spacing: 0.95, scales: { grass_a: [0.95, 1.45], grass_b: [0.95, 1.45], grass_c: [0.95, 1.45] } });
+    scatterTgTrees(2, 220, mSW, rand);
+    // 덩굴원 — 콘크리트 벽·퍼골라를 타고 오르는 담쟁이/덩굴 카드 + 밑층 관목·초본
+    scatterTg('shrubs', 'shrubs', ['nettle', 'weed', 'shrub_d', 'shrub_c', 'nettle', 'weed'], 18, 600, mSE, rand, { spacing: 1.2, scales: { shrub_c: [0.9, 1.35], shrub_d: [0.8, 1.2], nettle: [0.75, 1.25], weed: [0.65, 1.1] } });
+    scatterTg('grass', 'grass', MIX_GRASS, 14, 320, mSE, rand, { spacing: 0.9, scales: { grass_a: [0.95, 1.5], grass_b: [1.0, 1.5], grass_c: [0.95, 1.45] } });
+    scatterTg('flowers', 'flowers', ['flower_c', 'flower_d', 'flower_b'], 10, 260, mSE, rand, { spacing: 0.95, scales: { flower_b: [0.95, 1.45], flower_c: [0.9, 1.4], flower_d: [0.95, 1.45] } });
+    scatterTg('rocks', 'rocks', ['rock_b', 'rock_moss'], 3, 100, mSE, rand, { spacing: 1.9, scaleMin: 0.8, scaleMax: 1.5 });
+    scatterTgTrees(1, 160, mSE, rand);
+    // 중앙 십자 둘레 — 초본·들꽃·관목·자연석 + 작은 교목
+    scatterTg('flowers', 'flowers', FLOWER_MIX_TG, 14, 400, mCE, rand, { spacing: 0.9, scales: { flower_a: [0.95, 1.5], flower_b: [0.95, 1.5], flower_c: [0.9, 1.4], flower_d: [0.95, 1.5], dandelion: [1.1, 1.6] } });
+    scatterTg('grass', 'grass', MIX_GRASS, 12, 300, mCE, rand, { spacing: 0.95, scales: { grass_a: [0.95, 1.5], grass_b: [0.95, 1.45], grass_c: [0.95, 1.45] } });
+    scatterTg('shrubs', 'shrubs', ['shrub_c', 'shrub_d', 'moss', 'nettle', 'shrub_d', 'weed'], 8, 300, mCE, rand, { spacing: 1.4, scales: { shrub_c: [0.85, 1.25], shrub_d: [0.8, 1.15], moss: [0.9, 1.35], nettle: [0.7, 1.1], weed: [0.6, 1.0] } });
+    scatterTg('rocks', 'rocks', ['rock_moss', 'rock_b', 'boulder'], 3, 120, mCE, rand, { spacing: 1.9, scaleMin: 0.8, scaleMax: 1.5 });
+    scatterTgTrees(1, 160, mCE, rand);
+
+    // ③ 덩굴원 담쟁이·덩굴 카드 — 수조벽 안쪽 면 4면 + 내부 격벽 4면 양측 + 퍼골라 기둥
+    const vineTints = [[0.86, 1.0, 0.78], [0.78, 0.96, 0.72], [0.96, 1.02, 0.70], [0.82, 0.92, 0.74], [0.95, 0.88, 0.66], [0.70, 0.88, 0.66]];
+    function addVine(u, v, y, faceRy, w, h) {
+      const p = fTG.uv(u, v);
+      out.vines.push({
+        x: z3(p[0]), y: z3(y), z: z3(p[1]), w: z3(w), h: z3(h),
+        ry: +(fTG.rot + faceRy).toFixed(4), tint: vineTints[Math.floor(rand() * vineTints.length)], zone: 'Z6', sunken: true,
+      });
+      note('Z6', 'vines');
+    }
+    // 면(面) 로컬 회전: +u벽 안쪽면 법선 −u → −π/2 · −u벽 → +π/2 · +v벽 → π · −v벽 → 0
+    const faceRy = { pu: -Math.PI / 2, mu: Math.PI / 2, pv: Math.PI, mv: 0 };
+    // 외곽 수조벽 안쪽 면 — 4면 각 12장 (계단·격벽 자리 회피)
+    for (const side of ['mu', 'pu', 'mv', 'pv']) {
+      let placed = 0;
+      for (let t = 0; t < 300 && placed < 12; t++) {
+        const a = -18.6 + rand() * 37.2;             // 벽을 따라가는 좌표 (v 또는 u)
+        if (side === 'mu' || side === 'pu') {
+          if (Math.abs(Math.abs(a) - 6.2) < 0.7) continue;         // 격벽 교차부
+          if (side === 'mu' && a > -20.3 && a < -11.3) continue;    // 서측 계단 뒤
+          if (side === 'pu' && a > 10.3 && a < 19.3) continue;      // 동측 계단 뒤
+        } else {
+          if (Math.abs(Math.abs(a) - 6.4) < 0.7) continue;
+          if (side === 'pv' && a > 10.2 && a < 19.3) continue;      // 동측 계단 뒤
+        }
+        const w = 0.95 + rand() * 0.55, h = 1.15 + rand() * 1.35;
+        const cy = floorY + 0.65 + h / 2 + rand() * 1.3;
+        if (cy + h / 2 > TG.topY - 0.5) continue;
+        const pos = (side === 'mu') ? [-innerU + 0.05, a] : (side === 'pu') ? [innerU - 0.05, a] : (side === 'mv') ? [a, -innerV + 0.05] : [a, innerV - 0.05];
+        addVine(pos[0], pos[1], cy, faceRy[side], w, h); placed++;
+      }
+    }
+    // 내부 격벽 4면 양측 — 개구부(±12.6·0 / ±13.2·0) 회피
+    for (const wu of [-6.2, 6.2]) {
+      for (const sgn of [-1, 1]) {
+        let placed = 0;
+        for (let t = 0; t < 160 && placed < 6; t++) {
+          const a = -18.8 + rand() * 37.6;
+          if (Math.abs(Math.abs(a) - 12.6) < 1.5 || Math.abs(a) < 1.5) continue;   // 개구부
+          if (wvNear(a)) continue;
+          const w = 0.8 + rand() * 0.45, h = 0.95 + rand() * 1.1;
+          const cy = floorY + 0.6 + h / 2 + rand() * 1.4;
+          if (cy + h / 2 > 12.9) continue;
+          addVine(wu + sgn * (0.225 + 0.05), a, cy, sgn > 0 ? faceRy.mu : faceRy.pu, w, h); placed++;
+        }
+      }
+    }
+    for (const wv of [-6.4, 6.4]) {
+      for (const sgn of [-1, 1]) {
+        let placed = 0;
+        for (let t = 0; t < 160 && placed < 6; t++) {
+          const a = -18.8 + rand() * 37.6;
+          if (Math.abs(a - 13.2) < 1.5 || Math.abs(a + 13.2) < 1.5 || Math.abs(a) < 1.5) continue;   // 개구부
+          if (wuNear(a)) continue;
+          const w = 0.8 + rand() * 0.45, h = 0.95 + rand() * 1.1;
+          const cy = floorY + 0.6 + h / 2 + rand() * 1.4;
+          if (cy + h / 2 > 12.9) continue;
+          addVine(a, wv + sgn * (0.225 + 0.05), cy, sgn > 0 ? faceRy.pv : faceRy.mv, w, h); placed++;
+        }
+      }
+    }
+    // 퍼골라 기둥·보 덩굴 8장
+    for (let k = 0; k < 8; k++) {
+      const su = k % 2 ? 1 : -1, sv = Math.floor(k / 2) % 2 ? 1 : -1;
+      const u = PERG.u + su * (PERG.w / 2 - 0.12), v = PERG.v + sv * (PERG.d / 2 - 0.12);
+      const h = 1.15 + rand() * 0.5, w = 0.72 + rand() * 0.3;
+      addVine(u, v, floorY + 1.25 + h / 2 + (k >= 4 ? 0.75 : 0), (k % 2 ? 1 : -1) * (Math.PI / 2) + (k >= 4 ? Math.PI / 4 : 0), w, h);
+    }
+
+    // ④ 반지하 바닥 데칼(흙·초지·낙엽) 6장
+    const decalSpecs = [
+      ['leaves', -13.2, -9.8, 0.35, 2.5, 1.7], ['meadow', 13.2, -18.2, 0.1, 3.0, 1.4],
+      ['mud', -16.6, 15.4, 0.5, 2.3, 2.0], ['leaves', 8.6, 15.6, 0.2, 1.8, 1.9],
+      ['meadow', -3.0, -13.2, 0.0, 2.0, 2.6], ['mud', 3.2, 13.6, 0.4, 2.1, 2.3],
+    ];
+    for (const d of decalSpecs) {
+      const w = fTG.uv(d[1], d[2]);
+      addDecal('Z6', d[0], w[0], w[1], fTG.rot + d[3], d[4], d[5], { lift: 0.035 });
+    }
+    // ⑤ 반지하 바닥 벤치 4기 · 안내판 2기 (지반 = floorY 9.20)
+    addBench('Z6', ...fTG.uv(1.95, -4.4), fTG.rot + Math.PI / 2, 'time-sunken-boardwalk', { y: floorY });
+    addBench('Z6', ...fTG.uv(-1.95, 4.4), fTG.rot + Math.PI / 2, 'time-sunken-boardwalk', { y: floorY });
+    addBench('Z6', ...fTG.uv(8.35, -13.2), fTG.rot - Math.PI / 2, 'time-sunken-fern-pond', { y: floorY });
+    addBench('Z6', ...fTG.uv(-10.2, 11.0), fTG.rot + Math.PI / 2, 'time-sunken-moss-pond', { y: floorY });
+    addSign('Z6', ...fTG.uv(-17.0, -10.55), fTG.rot + Math.PI, '시간의 정원 반지하 생태공원', 'Sunken Ecological Garden', { y: floorY });
+    addSign('Z6', ...fTG.uv(9.6, 16.9), fTG.rot - Math.PI / 2, '고사리원 · 이끼원 · 덩굴원', 'Fern · Moss · Vine Garden', { y: floorY });
+
+    // ⑥ 둘레 순환로 바깥 — 벤치·가로등·화분·관목·들꽃·초본 (기존 그대로)
     for (const [u, v] of [[-25.6, -15.0], [25.6, -15.0], [-25.6, 15.0], [25.6, 15.0], [0.0, 26.6], [0.0, -26.6]]) {
       const p = fTG.uv(u, v);
       addBench('Z6', p[0], p[1], fTG.rot + (Math.abs(u) > 20 ? (u < 0 ? Math.PI / 2 : -Math.PI / 2) : 0), 'time-garden-ring');
@@ -1026,16 +1232,16 @@ export function buildZones37Layout(ctx) {
     scatterModel('grass', 'grass', gGrass, 'Z6', MIX_GRASS, 37, 360, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 0.75, scales: { grass_a: [0.95, 1.6], grass_b: [1.0, 1.8], grass_c: [1.0, 1.6] } });
     scatterModel('shrubs', 'shrubs', gShrubs, 'Z6', MIX_SHRUB, 18, 260, (rnd) => { const a = rnd() * 6.283, rr = 26.5 + rnd() * 12; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, rand, { minField: 8.0, spacing: 1.5, scales: { shrub_a: [0.8, 1.3], shrub_b: [1.4, 2.2], fern: [1.1, 1.8], shrub_c: [0.9, 1.4], shrub_d: [0.9, 1.5], moss: [1.0, 1.6] } });
     scatterTrees('Z6', 14, 300, (rnd) => { const a = rnd() * 6.283, rr = 30 + rnd() * 16; const p = fTG.uv(Math.cos(a) * rr * 1.02, Math.sin(a) * rr); return p; }, 'random', rand, { minField: 8.5 });
-    // 정원 수조 가장자리 이끼·담쟁이 돌 (수조 상단 벽 위)
+    // 수조벽 코핑 위 이끼 (y 13.85 = 코핑 13.84 + 0.01 · 안쪽 20.5/20.7 중심선 위)
     for (let k = 0; k < 20; k++) {
-      const side = k % 4, t = (Math.floor(k / 4) + 0.5) / 5 - 0.5;   // −0.4..0.4 (5개씩 고르게)
+      const side = k % 4, t = ((Math.floor(k / 4) + 0.5) / 5 - 0.5) * 0.84;
       let u, v;
-      if (side === 0) { u = t * (LB.timeGarden.size[0] - 2); v = -LB.timeGarden.size[1] / 2 + 0.62; }
-      else if (side === 1) { u = t * (LB.timeGarden.size[0] - 2); v = LB.timeGarden.size[1] / 2 - 0.62; }
-      else if (side === 2) { u = -LB.timeGarden.size[0] / 2 + 0.62; v = t * (LB.timeGarden.size[1] - 2); }
-      else { u = LB.timeGarden.size[0] / 2 - 0.62; v = t * (LB.timeGarden.size[1] - 2); }
+      if (side === 0) { u = t * (LB.timeGarden.size[0] - 1.6); v = -LB.timeGarden.size[1] / 2; }
+      else if (side === 1) { u = t * (LB.timeGarden.size[0] - 1.6); v = LB.timeGarden.size[1] / 2; }
+      else if (side === 2) { u = -LB.timeGarden.size[0] / 2; v = t * (LB.timeGarden.size[1] - 1.6); }
+      else { u = LB.timeGarden.size[0] / 2; v = t * (LB.timeGarden.size[1] - 1.6); }
       const p = fTG.uv(u, v);
-      out.shrubs.push({ id: nid('z37shrubs_'), model: 'moss', x: z3(p[0]), z: z3(p[1]), y: z3(LB.timeGarden.topY + 0.02), groundY: z3(LB.timeGarden.topY + 0.02), scale: +((0.9 + rand() * 0.5)).toFixed(3), rotY: z3(rand() * 6.28), zone: 'Z6' });
+      out.shrubs.push({ id: nid('z37shrubs_'), model: 'moss', x: z3(p[0]), z: z3(p[1]), y: z3(LB.timeGarden.topY + 0.01), groundY: z3(getGroundHeight(p[0], p[1])), scale: +((0.9 + rand() * 0.5)).toFixed(3), rotY: z3(rand() * 6.28), zone: 'Z6', coping: true });
       note('Z6', 'shrubs');
     }
   }
@@ -1539,7 +1745,7 @@ export function buildZones37Layout(ctx) {
   const counts = {
     trees: out.trees.length, willows: out.willows.length, reeds: out.reeds.length, shrubs: out.shrubs.length,
     grass: out.grass.length, flowers: out.flowers.length, rocks: out.rocks.length, aquatics: out.aquatics.length,
-    pads: Object.keys(stats).reduce((a, k) => a + stats[k].pads, 0), ivy: out.ivy.length, benches: out.benches.length, lamps: out.lamps.length,
+    pads: Object.keys(stats).reduce((a, k) => a + stats[k].pads, 0), ivy: out.ivy.length, vines: out.vines.length, benches: out.benches.length, lamps: out.lamps.length,
     signs: out.signs.length, bins: out.bins.length, parasols: out.parasols.length, tables: out.tables.length,
     potted: out.potted.length, decks: out.decks.length, stoneLanterns: out.stoneLanterns.length,
     bikeRacks: out.bikeRacks.length, binoculars: out.binoculars.length, beds: out.beds.length, decals: out.decals.length,

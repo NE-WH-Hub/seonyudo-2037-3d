@@ -176,6 +176,7 @@ def main():
     anchors = extract_json_object(anchors_src, 'const ANCHORS = Object.freeze(')
     hq_src = read('src/terrain/heightQuery.js')
     grs_src = read('src/terrain/gateRoadShape.js')
+    tgs_src = read('src/terrain/timeGardenShape.js')
 
     G = {g['id']: g for g in grounds_data['grounds']}
     R = {k: unique_ring(v['points']) for k, v in G.items()}
@@ -329,7 +330,8 @@ def main():
         return len(probes) - 1
 
     # 기본 고정 프로브
-    add_probe('origin', 0, 0, {'zone': 'A_seonyudo', 'y': 13.80, 'band': 'plateau'})
+    # v3.7.4: 원점 (0,0) 은 시간의 정원 반지하 생태공원 내부 — 지형을 4.60 m 절토해 y 9.20(바닥).
+    add_probe('origin', 0, 0, {'zone': 'A_seonyudo', 'y': 9.20, 'band': 'plateau', 'sunken': True})
     add_probe('island_plateau_east', 138, 79, {'zone': 'A_seonyudo', 'y': 13.80, 'band': 'plateau'})
     add_probe('island_arch_spring_south', SG['archSpringSouth'][0], SG['archSpringSouth'][1], {'zone': 'B_yanghwa_park', 'y': 4.0})
     add_probe('island_checkpoint', CP['center'][0], CP['center'][1], {'zone': 'A_seonyudo', 'y': 13.80})
@@ -425,6 +427,8 @@ def main():
     add_emb_probe('emb_park_gh1', *_ISa['greenhouses']['centers'][0])
     add_emb_probe('emb_park_purif', *_ISa['waterPurificationGarden']['center'])
     add_emb_probe('emb_park_mgmt', *_ISa['visitorCenter']['center'])
+    # v3.7.4: 원점(0,0)이 시간의 정원 반지하 절토면이 되어, 공원 중앙 평탄면 대표점을 추가한다.
+    add_emb_probe('emb_park_central', -25.0, -10.0)
 
     # 선유도 남측 호안 → 산책로 → 사면 → 상부 단면 프로파일
     ia, ib = 80, 81  # seonyudo_outline edge (81.9,163.0) → (149.7,197.6)
@@ -510,6 +514,7 @@ const GROUNDS = {json.dumps(grounds_data, ensure_ascii=False)};
 {datum_js}
 {anchors_js}
 {grs_js}
+{strip_esm(tgs_src)}
 {hq_js}
 const __probes = {json.dumps(probes, ensure_ascii=False)};
 const out = {{}};
@@ -568,7 +573,7 @@ JSON.stringify(out);
         'MWL→0.00, HWL→11.34, 산책로3.2→0.70, 둔치6.5→4.00, 도심12→9.50, 상부16.3→13.80, crest18.106→15.606')
     # 설계 표고 → 월드 y 대조
     expected_y = {
-        'origin': 13.80, 'island_plateau_east': 13.80, 'island_arch_spring_south': 4.00,
+        'origin': 9.20, 'island_plateau_east': 13.80, 'island_arch_spring_south': 4.00,
         'island_checkpoint': 13.80, 'far_b2': 9.50, 'b_park_center': 4.00, 'b2_plateau': 9.50,
         'river_east': 0.0, 'river_mid_north': 0.0,
     }
@@ -577,9 +582,9 @@ JSON.stringify(out);
         p = probe_map.get(pid)
         if not p or abs(p['y'] - want) > 0.05:
             y_match_err.append(f"{pid}={None if not p else round(p['y'], 3)}≠{want}")
-    chk('G4', '지반 상면 EL 표 일치 (±0.05 m) — 선유도 상부 y+13.80 · 둔치 y+4.00 · 도심 y+9.50 · 수면 y0.00',
+    chk('G4', '지반 상면 EL 표 일치 (±0.05 m) — 선유도 상부 y+13.80 · 둔치 y+4.00 · 도심 y+9.50 · 수면 y0.00 · 시간의 정원 반지하 원점 y+9.20(v3.7.4 절토)',
         len(y_match_err) == 0 and probe_map.get('origin', {}).get('zone') == 'A_seonyudo',
-        ', '.join(y_match_err) if y_match_err else 'probe 9점 OK')
+        ', '.join(y_match_err) if y_match_err else 'probe 10점 OK · origin(시간의 정원 반지하) 9.20 · island_plateau_east 13.80')
 
     # 구 상수 부재 (WORLD_SCALE · kEL 0.42)
     legacy_hits = []
@@ -769,10 +774,10 @@ JSON.stringify(out);
         cp_ok = (abs(probe_map['emb_cp_center']['y'] - 13.80) <= 0.02 and abs(probe_map['emb_cp_pad_e']['y'] - 13.80) <= 0.02
                  and abs(probe_map['emb_cp_east_out']['y'] - 13.80) <= 0.02 and probe_map['emb_cp_west_out']['y'] > 20.0
                  and abs(probe_map['emb_cp_west_out']['y'] - _emb_ref(*emb_probes['emb_cp_west_out'])) <= 0.03)
-        park_ok = all(abs(probe_map[k]['y'] - 13.80) <= 0.02 for k in ['emb_park_gh1', 'emb_park_purif', 'emb_park_mgmt', 'origin'])
+        park_ok = all(abs(probe_map[k]['y'] - 13.80) <= 0.02 for k in ['emb_park_gh1', 'emb_park_purif', 'emb_park_mgmt', 'emb_park_central'])
         chk('G8', '검문소 패드·서벽 기단 접합 — 중심·동벽 13.80(3F↔데크 단차 0 유지) · 서벽 바깥 성토 > 20 m · 공원 서·중앙 13.80 그대로',
             cp_ok and park_ok,
-            f"검문소 중심 {probe_map['emb_cp_center']['y']:.2f} · 패드 {probe_map['emb_cp_pad_e']['y']:.2f} · 동벽 밖 {probe_map['emb_cp_east_out']['y']:.2f} · 서벽 밖 {probe_map['emb_cp_west_out']['y']:.2f} · 온실 {probe_map['emb_park_gh1']['y']:.2f} · 수질정화원 {probe_map['emb_park_purif']['y']:.2f} · 관리사무소 {probe_map['emb_park_mgmt']['y']:.2f}")
+            f"검문소 중심 {probe_map['emb_cp_center']['y']:.2f} · 패드 {probe_map['emb_cp_pad_e']['y']:.2f} · 동벽 밖 {probe_map['emb_cp_east_out']['y']:.2f} · 서벽 밖 {probe_map['emb_cp_west_out']['y']:.2f} · 온실 {probe_map['emb_park_gh1']['y']:.2f} · 수질정화원 {probe_map['emb_park_purif']['y']:.2f} · 관리사무소 {probe_map['emb_park_mgmt']['y']:.2f} · 중앙 {probe_map['emb_park_central']['y']:.2f}")
     else:
         chk('G8', '양화대교 교차부 성토 둔덕', False, 'quickjs 없음')
 

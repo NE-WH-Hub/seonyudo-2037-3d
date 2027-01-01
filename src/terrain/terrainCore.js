@@ -107,6 +107,8 @@ export function buildAdaptiveGround(def, opts) {
     edgeLenOverride = {},
     detailEdgeFn = null,           // (x,z) → 국소 최대 모서리 길이(Infinity = 제한 없음). v3.7.2 gateRoad 법면 세분화
     onPass = null,
+    holes = [],                    // v3.7.4: 내부 개구부(구멍) 폴리곤 배열 — 각 항목은 월드 [x,z] 점 배열 (시간의 정원 반지하 수조 개구부)
+    normalHeightFn = null,         // v3.7.4: 법선 중심차분 전용 높이 함수(개구부 가장자리 법선이 절토면에 끌리지 않도록 지상 높이만 사용)
   } = opts;
   const spec = getProfileSpec(def.profile);
   const profile = def.profile;
@@ -122,9 +124,20 @@ export function buildAdaptiveGround(def, opts) {
   };
 
   for (const p of def.pts) addVertex(p[0], p[1]);
+  // v3.7.4: 내부 개구부(hole) — 수조벽 안쪽 면 사각형을 삼각망의 진짜 구멍으로 넣는다(earcut holes).
+  //   hole 경계 정점은 heightFn 이 지상 높이(13.80)를 돌려주므로 지형면은 개구부 주변에서 평탄하게 유지되고,
+  //   개구부 안쪽은 메시 삼각형 자체가 없다(가짜 박스 아님 — 실제 절토 개구).
+  const holePts = (holes || []).map((h) => h.map((p) => [p[0], p[1]]));
+  for (const h of holePts) for (const p of h) addVertex(p[0], p[1]);
 
   let tris = [];
-  for (const face of triangulatePolygon(def.pts)) {
+  const faceList = (typeof THREE.ShapeUtils.triangulateShape === 'function')
+    ? THREE.ShapeUtils.triangulateShape(
+      def.pts.map((p) => new THREE.Vector2(p[0], p[1])),
+      holePts.map((h) => h.map((p) => new THREE.Vector2(p[0], p[1]))),
+    )
+    : triangulatePolygon(def.pts);
+  for (const face of faceList) {
     const t = orientUp([face[0], face[1], face[2]], vx, vz);
     // 면적 0 퇴화 삼각형 제거
     const area2 = (vz[t[1]] - vz[t[0]]) * (vx[t[2]] - vx[t[0]]) - (vx[t[1]] - vx[t[0]]) * (vz[t[2]] - vz[t[0]]);
@@ -304,10 +317,11 @@ export function buildAdaptiveGround(def, opts) {
   for (let i = 0; i < n; i++) {
     if (profile === 'park') { normals[i * 3 + 1] = 1; continue; }
     const x = vx[i], z = vz[i];
-    const hxp = heightAt(x + nEps, z, fieldFn(x + nEps, z));
-    const hxm = heightAt(x - nEps, z, fieldFn(x - nEps, z));
-    const hzp = heightAt(x, z + nEps, fieldFn(x, z + nEps));
-    const hzm = heightAt(x, z - nEps, fieldFn(x, z - nEps));
+    const nH = normalHeightFn || heightAt;
+    const hxp = nH(x + nEps, z, fieldFn(x + nEps, z));
+    const hxm = nH(x - nEps, z, fieldFn(x - nEps, z));
+    const hzp = nH(x, z + nEps, fieldFn(x, z + nEps));
+    const hzm = nH(x, z - nEps, fieldFn(x, z - nEps));
     const nx = -(hxp - hxm) / (2 * nEps);
     const nz = -(hzp - hzm) / (2 * nEps);
     const ny = 1.0;

@@ -98,14 +98,14 @@
 | `verify_stage3_6_map_trails.py` | **S1~S10 ALL PASS** |
 
 - 총 **28본 4,038.60 m** (주 395.45 + 수변 1,289.78 + 지선 86.76 + 경사로 33.99 + 하부 일주 1,686.81 + 격자 545.81) · 표본 4,095 · 접합 49(trail 36 · walkway 1 · facility 6 · end 3 · pier 2 · deck 1) · 개구부 8 · 격벽 덱 6 ·
-  - **v3.7.3b 현행**: 28본 4,054.95 m (원형공간 4개 실제 위치 복귀 — riverLoop 북측 호 +62.91 m · mainSpine 북측 호 +34.50 m · westMadang/westFan 재설계 −68.92 m · `spurCircularSpaces` 폐기 −38.98 m) · 표본 4,107 · 접합 50 — 상세는 README · `docs/STAGE3_5_TRAILS.md`.
-  - v3.7.3b에서 원형공간 4개가 실제 사진 위치(원형극장 −110.5,−50.5 · 환경놀이마당 −129,−31 · 환경교실 −99,−28 · 원형쉼터 −115.5,−16)로 복귀해, mainSpine·riverLoop 는 원형극장 북측을 도는 큰 호(반지름 약 24 m / 17 m)로 우회하고 westMadang 은 riverLoop 내측 호(−107,−66.5), westFan 은 mainSpine(−92,−61)에 접합한다. 계단 44단.
+  - **v3.7.4 현행**: 28본 **3,971.24 m** (원형공간 4개 사용자 JSON 고정 — riverLoop 평탄면 남서 가장자리 우회 1,270.60→1,195.09 −75.51 m · westMadang 33.90→27.41(mainSpine 접합) · westFan 18.81→17.21 −8.09 m · `spurTimeGarden/SE` 시간의 정원 반지하 개구부 정리 −0.11 m · grid 479.50→471.41) · 표본 4,023 · 접합 58 · 개구부 18 · 격벽 덱 2(수질정화원)·계단 14단 + 시간의 정원 육교 7세그·하강 계단 2곳 — 상세는 README · `docs/STAGE3_5_TRAILS.md`.
+  - v3.7.4: 원형공간 4개가 사용자 편집 JSON 값(원형극장 −112.5,−57 r12.5 · 환경놀이마당 −127,−34.5 r11.0 · 환경교실 −98,−37 r9.0 · 원형쉼터 −108,−20.5 r8.0)으로 고정되어, mainSpine 은 원형극장 북측 큰 호(원주 여유 1.89 m)를 그대로 유지하고 riverLoop 는 평탄면 남서 가장자리(호안 경계 안쪽 2~4 m · field ≥ 35.7)를 따라 원형쉼터·환경놀이마당 남쪽을 지나 기존 서측 구간(−155,−36.2)에 접합한다. westMadang 은 선유마당(−102,−80.5)에서 mainSpine(−102.5,−70.9)으로, westFan 은 같은 지점에서 mainSpine(−92,−61)으로 이어진다. 정원 격벽 덱은 수질정화원 2본·14단만 남기고 시간의 정원은 반지하 생태공원 육교 7세그·하강 계단 2곳(54단)으로 전환됐다.
 
 ## 9. 공개 훅 (`window.__SY_TRAILS`)
 ```js
 window.__SY_TRAILS = {
   ready: true, count: 28, totalLengthM: 4038.6,
-  byKind: { main: 395.45, river: 1289.78, spur: 86.76, ramp: 33.99, lower: 1686.81, grid: 545.81 },
+  byKind: { main: 429.95, river: 1261.15, spur: 87.93, ramp: 33.99, lower: 1686.81, grid: 471.41 },  // v3.7.4
   hierarchy: [ …main · river · spur · lower · grid · ramp ],
   trails: [ { id:'lowerRiverside', kind:'lower', length:1686.81, width:3.3, closed:true, surface:'concrete', gaps:3, … }, … ],
   junctions: [ { id, x, z, kind:'trail|walkway|plaza|facility|end|pier|deck', label, trails:[…] }, … ],

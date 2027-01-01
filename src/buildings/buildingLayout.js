@@ -8,6 +8,7 @@
 import { yFromEL, DESIGN_EL, OBSERVATORY_DECK_EL, RIVER_BED_Y, WATER_Y } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
 import { getGroundHeight, getZoneAt, getFieldAt, ZONE_RIVER } from '../terrain/heightQuery.js';
+import { tgsTimeGardenStructure } from '../terrain/timeGardenShape.js';
 import { buildYanghwaLayout, buildObservatoryLayout, vNorm, vRight, vAdd, vScale } from '../bridges/bridgeGeometry.js';
 
 const BL_EPS = 1e-6;
@@ -312,54 +313,85 @@ export function layoutCheckpoint() {
   };
 }
 
-// ── 6. 시간의 정원 & 수생식물원 (41×41.4 · 격벽 수반 + 수면) ─────────────────
+// ── 6. 시간의 정원 & 수생식물원 (v3.7.4: 반지하 생태공원 + 상부 육교 + 하강 계단) ──────────
+//  2027-01-01 (v3.7.4): 사용자 지도 19778(노랑=시간의 정원 · 보라=가로 1줄·세로 3줄) 기반 전면 리빌드.
+//   · 지반(y 13.80)에서 4.60 m 절토한 반지하 생태정원(바닥 9.20 · 수조벽 안쪽 개구부 innerU 20.275 × innerV 20.475).
+//   · 외곽 콘크리트 수조벽 4면 (baseY 8.60 → topY 13.84 코핑) · 내부 십자 격벽 4면(구조벽 + 통행 개구부 3곳씩)
+//   · 상부 육교(데크교): 가로 1줄(timeBridgeH u=+6.2) + 세로 3줄(v=-6.4·+6.4·+15.0) — 상면 13.90 · 폭 2.6 m
+//   · 하강 계단 2곳(북서 timeStairW · 남동 timeStairE) 27 디딤판 + 지상 랜딩(13.90) · 외곽 추락방지 난간
+//   · 반지하 바닥: 습지 소형 수조 4곳(수면 9.30) · 중앙 십자 목재 데크보드 · 디딤석 4줄
+//  기하 단일 진실 소스: src/terrain/timeGardenShape.js (heightQuery 지형 절토와 같은 값)
 export function layoutTimeGarden() {
   const A = ANCHORS.island.timeGarden, S = ANCHORS.stage3.timeGarden;
   const rot = A.rot || 0;
   const frame = blFrame(A.center.slice(), rot);
   const W = A.size[0], D = A.size[1];
-  const rect = blRectInfo(frame, W, D);
-  const groundY = rect.groundCenterY;                  // 13.80
-  const topY = groundY + S.curbH;
-  const baseY = rect.minCornerGroundY - S.embed;
-  const waterY = groundY + S.waterOffset;
-  // 격벽: 외곽 테두리(두께 curbT) + 내부 십자 격벽 (u=crossU, v=crossV)
-  const walls = [];
-  const t = S.curbT;
-  const hu = W / 2, hv = D / 2;
-  walls.push({ id: 'per_u0', a: [-hu, -hv], b: [-hu, hv], kind: 'perimeter' });
-  walls.push({ id: 'per_u1', a: [hu, -hv], b: [hu, hv], kind: 'perimeter' });
-  walls.push({ id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter' });
-  walls.push({ id: 'per_v1', a: [-hu, hv], b: [hu, hv], kind: 'perimeter' });
-  for (let i = 0; i < S.crossU.length; i++) walls.push({ id: `cross_u${i}`, a: [S.crossU[i], -hv + t], b: [S.crossU[i], hv - t], kind: 'cross' });
-  for (let i = 0; i < S.crossV.length; i++) walls.push({ id: `cross_v${i}`, a: [-hu + t, S.crossV[i]], b: [hu - t, S.crossV[i]], kind: 'cross' });
-  const wallList = walls.map((w) => {
-    // 격벽을 8 m 간격으로 샘플링해 각 지점 지반 높이 확인
+  const st = tgsTimeGardenStructure();
+  const T = st.tg;
+  const t = S.curbT, hu = W / 2, hv = D / 2;
+  const groundY = T.groundY;                 // 13.80 공원 상부 평탄면
+  const topY = T.wallTopY;                   // 13.84 수조벽 상단(코핑)
+  const floorY = T.floorY;                   // 9.20 반지하 바닥
+  const baseY = floorY - T.floorEmbed;       // 8.60 바닥 슬래브 하면
+  const waterY = T.waterY;                   // 9.30 습지 소형 수조 수면
+  // 외곽 수조벽 4면 — 두께 curbT=0.45, baseY→topY (개구부는 수조벽 안쪽 면 innerU·innerV)
+  const walls = [
+    { id: 'per_u0', a: [-hu, -hv], b: [-hu, hv], kind: 'perimeter' },
+    { id: 'per_u1', a: [hu, -hv], b: [hu, hv], kind: 'perimeter' },
+    { id: 'per_v0', a: [-hu, -hv], b: [hu, -hv], kind: 'perimeter' },
+    { id: 'per_v1', a: [-hu, hv], b: [hu, hv], kind: 'perimeter' },
+  ].map((w) => {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
-    const n = Math.max(2, Math.ceil(L / 8));
-    let minG = Infinity;
-    for (let k = 0; k <= n; k++) {
-      const f = k / n;
-      const u = w.a[0] + (w.b[0] - w.a[0]) * f, v = w.a[1] + (w.b[1] - w.a[1]) * f;
-      const p = frame.uv(u, v);
-      const s = blSample(p[0], p[1]);
-      if (s.groundY < minG) minG = s.groundY;
-    }
     return {
-      id: w.id, kind: w.kind, a: w.a.slice(), b: w.b.slice(),
-      length: L, thickness: t, topY, minGroundY: minG, baseY: minG - S.embed,
-      embedded: minG - S.embed <= minG + BL_EPS,
+      id: w.id, kind: w.kind, a: w.a.slice(), b: w.b.slice(), length: L, thickness: t,
+      topY, minGroundY: groundY, baseY, embedded: baseY <= groundY - S.embed + BL_EPS,
+      innerFace: w.id === 'per_u0' ? -T.innerU : w.id === 'per_u1' ? T.innerU : w.id === 'per_v0' ? -T.innerV : T.innerV,
     };
   });
+  // 풋프린트 네 모서리의 구역·거리장(지반 높이는 절토 전 평탄면 13.80 기준 — 개구부 안은 y 9.20)
+  const rect = blRectInfo(frame, W, D);
+  const cornerChecks = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, v]) => {
+    const p = frame.uv(u, v);
+    const zone = getZoneAt(p[0], p[1]);
+    const field = zone === ZONE_RIVER ? 0 : getFieldAt(p[0], p[1], zone);
+    return { zone, field };
+  });
+  const allZoneA = cornerChecks.every((c) => c.zone === 'A_seonyudo');
+  const allPlateau = cornerChecks.every((c) => c.field >= 34.6 - 1e-6);
+  const overpass = {
+    count: st.overpass.length,
+    horizontalCount: st.overpass.filter((d) => d.axis === 'v').length,
+    verticalLines: S.overpass.verticals.map((v) => v.v),
+    deckTopY: T.deckTopY, plankT: T.plankT, beamH: T.beamH, beamW: T.beamW, width: T.bridgeW, railH: T.railH,
+    clearAboveFloor: +(T.deckTopY - T.floorY).toFixed(3),
+    stepToRing: +(T.deckTopY - (groundY + 0.09)).toFixed(3),          // 0.01 ≤ 0.05 (timeRing 상면 13.89)
+    decks: st.overpass.map((d) => ({
+      id: d.id, axis: d.axis, coord: d.coord, a0: d.a0, a1: d.a1, length: +(d.a1 - d.a0).toFixed(2),
+      topY: d.topY, bottomY: d.bottomY, clearAboveFloor: +(d.topY - floorY).toFixed(3), width: d.width,
+      support: d.support, piers: (d.piers || []).slice(), railGaps: d.railGaps || [],
+    })),
+  };
+  const stairs = st.stairs.map((s) => ({
+    id: s.id, runAxis: s.runAxis, across: s.across.slice(), topCoord: s.topCoord, dir: s.dir.slice(),
+    landing: Object.assign({}, s.landing), ringGap: s.ringGap.slice(),
+    stepCount: s.stepCount, rise: s.rise, tread: s.tread, run: s.run, width: s.width, length: s.length,
+    topY: s.topY, bottomY: s.bottomY, bottomCoord: s.bottomCoord,
+    steps: s.steps.map((k) => ({ i: k.i, u0: k.u0, u1: k.u1, v0: k.v0, v1: k.v1, topY: k.topY, bottomY: k.bottomY })),
+  }));
   return {
     id: 'timeGarden', center: A.center.slice(), rot, size: [W, D], frame,
-    groundY, topY, baseY, waterY, curbH: S.curbH, curbT: S.curbT,
-    basinDepthNominal: S.basinDepthNominal, rect,
-    walls: wallList, wallCount: wallList.length,
-    allZoneA: rect.allZoneA, allPlateau: rect.allPlateau,
-    waterAboveGround: waterY > groundY + BL_EPS,
-    waterBelowCurb: waterY < topY,
-    baseEmbedded: baseY <= rect.minCornerGroundY - S.embed + BL_EPS,
+    groundY, topY, floorY, baseY, waterY,
+    curbH: T.wallTopOffset, curbT: t, basinDepthNominal: S.basinDepthNominal, depth: T.depth,
+    sunken: { depth: T.depth, floorY, floorEmbed: T.floorEmbed, innerU: T.innerU, innerV: T.innerV, wallTopY: T.wallTopY, partitionTopY: T.partitionTopY, waterY, baseY },
+    rect, walls, wallCount: walls.length,
+    partitions: st.partitions, partitionCount: st.partitions.length,
+    partitionOpeningsTotal: st.partitions.reduce((a, p) => a + p.openings.length, 0),
+    overpass, stairs, stairCount: stairs.length,
+    rimRail: st.rimRail, pools: st.pools, poolCount: st.pools.length, floor: st.floor,
+    allZoneA, allPlateau,
+    waterAboveGround: waterY > floorY + BL_EPS, waterBelowCurb: waterY < topY,
+    baseEmbedded: baseY <= groundY - T.floorEmbed + BL_EPS,
+    holeCorners: st.holeCorners,
   };
 }
 
@@ -692,9 +724,24 @@ export function buildBuildingsSummary() {
       windowBands: L.checkpoint.windowBands.map((b) => ({ y0: r3(b.y0), y1: r3(b.y1) })),
     },
     timeGarden: {
-      center: L.timeGarden.center, rot: L.timeGarden.rot, size: L.timeGarden.size, groundY: r3(L.timeGarden.groundY), topY: r3(L.timeGarden.topY), baseY: r3(L.timeGarden.baseY), waterY: r3(L.timeGarden.waterY),
+      center: L.timeGarden.center, rot: L.timeGarden.rot, size: L.timeGarden.size, groundY: r3(L.timeGarden.groundY), topY: r3(L.timeGarden.topY), baseY: r3(L.timeGarden.baseY), floorY: r3(L.timeGarden.floorY), depth: r3(L.timeGarden.depth), waterY: r3(L.timeGarden.waterY),
       curbH: L.timeGarden.curbH, curbT: L.timeGarden.curbT, basinDepthNominal: L.timeGarden.basinDepthNominal,
-      wallCount: L.timeGarden.wallCount, walls: L.timeGarden.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY) })),
+      sunken: { depth: r3(L.timeGarden.sunken.depth), floorY: r3(L.timeGarden.sunken.floorY), innerU: r3(L.timeGarden.sunken.innerU), innerV: r3(L.timeGarden.sunken.innerV), wallTopY: r3(L.timeGarden.sunken.wallTopY), partitionTopY: r3(L.timeGarden.sunken.partitionTopY), waterY: r3(L.timeGarden.sunken.waterY), baseY: r3(L.timeGarden.sunken.baseY) },
+      wallCount: L.timeGarden.wallCount, walls: L.timeGarden.walls.map((w) => ({ id: w.id, length: r3(w.length), baseY: r3(w.baseY), minGroundY: r3(w.minGroundY), topY: r3(w.topY), embedded: w.embedded, innerFace: r3(w.innerFace) })),
+      partitionCount: L.timeGarden.partitionCount, partitionOpeningsTotal: L.timeGarden.partitionOpeningsTotal,
+      partitions: L.timeGarden.partitions.map((p) => ({ id: p.id, axis: p.axis, coord: p.coord, thickness: p.thickness, topY: r3(p.topY), baseY: r3(p.baseY), openings: p.openings.map((o) => ({ at: o.at, w: o.w, h: o.h })), boxes: p.boxes.map((b) => ({ a0: r3(b.a0), a1: r3(b.a1), y0: r3(b.y0), y1: r3(b.y1), kind: b.kind })) })),
+      overpass: {
+        count: L.timeGarden.overpass.count, horizontalCount: L.timeGarden.overpass.horizontalCount, verticalLines: L.timeGarden.overpass.verticalLines.slice(),
+        deckTopY: r3(L.timeGarden.overpass.deckTopY), plankT: L.timeGarden.overpass.plankT, beamH: L.timeGarden.overpass.beamH, beamW: L.timeGarden.overpass.beamW,
+        width: L.timeGarden.overpass.width, railH: L.timeGarden.overpass.railH, clearAboveFloor: r3(L.timeGarden.overpass.clearAboveFloor), stepToRing: r3(L.timeGarden.overpass.stepToRing),
+        decks: L.timeGarden.overpass.decks.map((d) => ({ id: d.id, axis: d.axis, coord: r3(d.coord), a0: r3(d.a0), a1: r3(d.a1), length: d.length, topY: r3(d.topY), bottomY: r3(d.bottomY), clearAboveFloor: r3(d.clearAboveFloor), width: d.width, support: d.support, piers: d.piers.slice(), railGaps: d.railGaps.map((g) => ({ c: g.c, half: g.half })) })),
+      },
+      stairs: L.timeGarden.stairs.map((s) => ({ id: s.id, runAxis: s.runAxis, across: s.across.slice(), topCoord: s.topCoord, dir: s.dir.slice(), landing: { u0: s.landing.u0, u1: s.landing.u1, v0: s.landing.v0, v1: s.landing.v1, topY: r3(s.landing.topY) }, ringGap: s.ringGap.slice(), stepCount: s.stepCount, rise: s.rise, tread: s.tread, run: s.run, width: s.width, length: s.length, topY: r3(s.topY), bottomY: r3(s.bottomY), bottomCoord: s.bottomCoord, steps: s.steps.map((k) => ({ i: k.i, u0: k.u0, u1: k.u1, v0: k.v0, v1: k.v1, topY: r3(k.topY), bottomY: r3(k.bottomY) })) })),
+      rimRail: L.timeGarden.rimRail.map((r) => ({ id: r.id, fixedAxis: r.fixedAxis, coord: r.coord, baseY: r3(r.baseY), height: r.height, openings: r.openings.map((o) => o.slice()), segments: r.segments.map((sg) => sg.slice()) })),
+      pools: L.timeGarden.pools.map((p) => ({ id: p.id, u: p.u, v: p.v, ru: p.ru, rv: p.rv, waterY: r3(p.waterY), label: p.label })),
+      poolCount: L.timeGarden.poolCount,
+      floor: { topOffset: L.timeGarden.floor.topOffset, boardwalks: L.timeGarden.floor.boardwalks.map((b) => ({ id: b.id, u0: b.u0, u1: b.u1, v0: b.v0, v1: b.v1, topY: b.topY })), pads: L.timeGarden.floor.pads.map((b) => ({ id: b.id, u0: b.u0, u1: b.u1, v0: b.v0, v1: b.v1, topY: b.topY })), stones: L.timeGarden.floor.stones.map((s2) => ({ id: s2.id, path: s2.path, u: s2.u, v: s2.v, y: s2.y, r: s2.r })) },
+      holeCorners: L.timeGarden.holeCorners.map((p) => r2(p)),
       allZoneA: L.timeGarden.allZoneA, allPlateau: L.timeGarden.allPlateau,
       waterAboveGround: L.timeGarden.waterAboveGround, waterBelowCurb: L.timeGarden.waterBelowCurb, baseEmbedded: L.timeGarden.baseEmbedded,
     },

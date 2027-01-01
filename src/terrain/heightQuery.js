@@ -8,6 +8,7 @@
 import { yFromEL, elFromY, WATER_Y, DESIGN_EL } from '../config/datum.js';
 import { ANCHORS } from '../config/anchors.js';
 import { gateRoadBankProfile } from './gateRoadShape.js';
+import { isSunkenInterior, TG_SHAPE } from './timeGardenShape.js';
 
 export const ZONE_RIVER = 'river';
 
@@ -389,9 +390,12 @@ export function getHeightFromField(profile, field) {
 
 // 구역 id 를 직접 지정해 높이 조회 (경계선 처리용)
 // 선유도(profile 'island')는 양화대교 교차부 성토 둔덕 + v3.7.2 gateRoad 잔디 성토 벤치 높이를 같은 식으로 더한다.
-export function getHeightInZone(x, z, zoneId, withBank = true) {
+export function getHeightInZone(x, z, zoneId, withBank = true, ignoreSunken = false) {
   const def = state.byId.get(zoneId);
   if (!def) return WATER_Y;
+  // v3.7.4: 시간의 정원 반지하 생태공원 — 수조벽 안쪽면(개구부) 안은 실제 지형을 y 9.20(깊이 4.60 m)로 절토.
+  //   경계선(수조벽 안쪽 면) 위 점은 strict inside 에서 제외 → 지상 13.80 유지(지형 메시 hole 모서리 = 13.80).
+  if (!ignoreSunken && def.profile === 'island' && isSunkenInterior(x, z)) return TG_SHAPE.floorY;
   const base = heightForProfile(def.profile, fieldOfDef(def, x, z));
   if (def.profile === 'island') return base + islandFillExtra(x, z, base, withBank);
   return base;

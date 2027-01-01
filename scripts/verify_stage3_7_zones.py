@@ -18,11 +18,11 @@ Z7  수생식물·담쟁이 — 수생 종류별(연꽃 ≥ 14 · 수련 ≥ 25 
 Z8  소품 배치·높이 — 테라스 위 파라솔·탁자·벤치·가로등 y = 데크 상면(±0.05) & 데크 사각형 안 · 망원경 y = 조류관찰대 데크 + 0.02
     · 전통 석등 2기 선유정 12 m 안 · 자전거 거치대 2기 지반 착지 · 안내판 8기 이상(제목 존재)
 Z9  삼각형 예산 가드 — 경량 배합 확인: 기존 고해상 shrub_a+shrub_b+fern 신규 ≤ 40 · picnic_set 0 · rock(6662tri) 0
-    · 상한: 교목 ≤ 420 · 관목 ≤ 500 · 초본 ≤ 1000 · 들꽃 ≤ 700 (런어웨이 방지)
+    · 상한: 교목 ≤ 420 · 관목 ≤ 600(v3.7.4 반지하 생태공원 +90) · 초본 ≤ 1000 · 들꽃 ≤ 700 (런어웨이 방지)
 Z10 문서·구문·배선·에셋 — esprima 파싱 9파일 · scene.js(__SY_ZONES37) · zones37.js(buildZones37·lite) · 외부 CDN 핫링크 0
     · assetManifest 텍스처 13세트(39장)·모델 29종 = 디스크 1:1 · credits 42개 전부 CC0 Poly Haven · 용량 일치 · docs/STAGE3_7_ZONE_AUDIT.md 9개 구역 절
 Z11 보존 — 기존 3단계 배치 개수 불변(교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6)
-    · 산책로 28본 4054.95 m(v3.7.3b) · archive/v1-v24 커밋 4b72dee 미변경(가능 시)
+    · 산책로 28본 3971.24 m(v3.7.4) · archive/v1-v24 커밋 4b72dee 미변경(가능 시)
 L1  라이브 https://ne-wh-hub.github.io/seonyudo-2037-3d/ — 3.7단계 소스·신규 CC0 에셋 HTTP 200 + sha1 일치
 
 실행: python3 scripts/verify_stage3_7_zones.py            (종료코드 0 = 전부 통과)
@@ -97,7 +97,7 @@ def seg_dist(px, pz, ax, az, bx, bz):
 def build_dump():
     grounds = json.loads(read('src/data/grounds.json'))
     js = "const GROUNDS = %s;\n" % json.dumps(grounds)
-    for f in ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/gateRoadShape.js', 'src/terrain/heightQuery.js', 'src/bridges/bridgeGeometry.js',
+    for f in ['src/config/datum.js', 'src/config/anchors.js', 'src/terrain/gateRoadShape.js', 'src/terrain/timeGardenShape.js', 'src/terrain/heightQuery.js', 'src/bridges/bridgeGeometry.js',
               'src/buildings/buildingLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trailsLayout.js',
               'src/landscape/zones37Layout.js', 'src/landscape/landscapeLayout.js']:
         js += strip_esm(read(f)) + '\n'
@@ -123,7 +123,7 @@ const out = {
   counts: Z.counts, stats: Z.stats, dropped: Z._dropped || [],
   stream: { length: Z.stream.length, stations: Z.stream.stations, pools: Z.stream.pools, bridge: Z.stream.bridge, stepping: Z.stream.stepping, minHw: Z.stream.minHw, maxHw: Z.stream.maxHw, cps: Z.stream.cps },
   trees: withG(Z.trees), willows: withG(Z.willows), reeds: withG(Z.reeds), shrubs: withG(Z.shrubs), grass: withG(Z.grass), flowers: withG(Z.flowers),
-  rocks: withG(Z.rocks), aquatics: Z.aquatics, ivy: Z.ivy, benches: withG(Z.benches), lamps: withG(Z.lamps), signs: withG(Z.signs), bins: withG(Z.bins),
+  rocks: withG(Z.rocks), aquatics: Z.aquatics, ivy: Z.ivy, vines: Z.vines || [], benches: withG(Z.benches), lamps: withG(Z.lamps), signs: withG(Z.signs), bins: withG(Z.bins),
   potted: withG(Z.potted), tables: withG(Z.tables), parasols: withG(Z.parasols), decks: Z.decks, stoneLanterns: withG(Z.stoneLanterns),
   bikeRacks: withG(Z.bikeRacks), binoculars: withG(Z.binoculars), beds: Z.beds, decals: Z.decals,
   trails, extras,
@@ -148,7 +148,7 @@ const out = {
   circles: (BL.circularSpaces.items || []).map((c, i) => ({ name: ['theater', 'play', 'class', 'shelter'][i] || c.id, x: c.center[0], z: c.center[1], r: c.radius })).concat(circB.map((b) => ({ name: b.id, x: b.x, z: b.z, r: b.r + 0.4 }))),
   meta: {
     gpCols, gpPlanters,
-    tg: { c: BL.timeGarden.center, rot: BL.timeGarden.rot, size: BL.timeGarden.size, waterY: BL.timeGarden.waterY, topY: BL.timeGarden.topY },
+    tg: { c: BL.timeGarden.center, rot: BL.timeGarden.rot, size: BL.timeGarden.size, waterY: BL.timeGarden.waterY, topY: BL.timeGarden.topY, floorY: BL.timeGarden.floorY, depth: BL.timeGarden.depth, groundY: BL.timeGarden.groundY, innerU: BL.timeGarden.sunken.innerU, innerV: BL.timeGarden.sunken.innerV, pools: BL.timeGarden.pools, boardwalks: BL.timeGarden.floor.boardwalks, pads: BL.timeGarden.floor.pads, stones: BL.timeGarden.floor.stones, stairs: BL.timeGarden.stairs.map((s) => ({ id: s.id, runAxis: s.runAxis, across: s.across, topCoord: s.topCoord, landing: s.landing, steps: s.steps.map((k) => [k.u0, k.u1, k.v0, k.v1]) })), partitions: BL.timeGarden.partitions.map((p) => ({ id: p.id, axis: p.axis, coord: p.coord, openings: p.openings })) },
     wp: { c: BL.waterPurification.center, rot: BL.waterPurification.rot, size: BL.waterPurification.size, waterY: BL.waterPurification.waterY, topY: BL.waterPurification.topY },
     sj: { c: BL.seonyujeong.center, rot: BL.seonyujeong.rot },
     bh: { c: BL.birdHide.center, rot: BL.birdHide.rot, deckY: BL.birdHide.deckY },
@@ -277,7 +277,7 @@ def main():
         'Z3': {'trees': 18, 'shrubs': 45, 'grass': 65, 'flowers': 55, 'benches': 8, 'lamps': 3, 'signs': 2},
         'Z4': {'trees': 40, 'shrubs': 20, 'grass': 65, 'flowers': 38, 'benches': 5, 'lamps': 3, 'signs': 1},
         'Z5': {'trees': 16, 'reeds': 70, 'shrubs': 20, 'grass': 45, 'flowers': 18, 'rocks': 8, 'benches': 3, 'lamps': 3, 'signs': 1, 'decor': 15},
-        'Z6': {'trees': 20, 'shrubs': 35, 'grass': 32, 'flowers': 28, 'aquatics': 90, 'pads': 110, 'benches': 4, 'lamps': 3},
+        'Z6': {'trees': 20, 'shrubs': 35, 'grass': 32, 'flowers': 28, 'aquatics': 60, 'pads': 75, 'vines': 90, 'rocks': 15, 'benches': 4, 'lamps': 3, 'signs': 2},
         'Z7': {'trees': 36, 'shrubs': 45, 'grass': 45, 'flowers': 60, 'ivy': 380, 'benches': 8, 'lamps': 4, 'decor': 10},
         'Z8': {'trees': 40, 'shrubs': 55, 'grass': 110, 'flowers': 70, 'reeds': 100, 'rocks': 80, 'aquatics': 90, 'pads': 100, 'benches': 10, 'lamps': 6, 'signs': 2},
         'Z9': {'trees': 50, 'shrubs': 50, 'grass': 110, 'flowers': 70, 'reeds': 45, 'rocks': 8, 'decor': 14},
@@ -335,12 +335,12 @@ def main():
     total_trees = D['old']['trees'] + C['trees']
     z3_ok = (C['trees'] >= 330 and total_trees >= 420 and C['willows'] >= 6 and C['reeds'] >= 450 and C['shrubs'] >= 400 and C['grass'] >= 700
              and C['flowers'] >= 480 and C['rocks'] >= 130 and C['aquatics'] >= 200 and C['pads'] >= 250 and C['ivy'] >= 400
-             and C['benches'] >= 50 and C['lamps'] >= 30 and C['signs'] >= 8 and C['bins'] >= 18 and C['potted'] >= 30
+             and C.get('vines', 0) >= 90 and C['benches'] >= 50 and C['lamps'] >= 30 and C['signs'] >= 8 and C['bins'] >= 18 and C['potted'] >= 30
              and C['tables'] >= 15 and C['parasols'] == 8 and C['decks'] == 3 and C['stoneLanterns'] == 2 and C['bikeRacks'] == 2
              and C['binoculars'] == 2 and C['beds'] >= 8 and C['decals'] >= 4 and C['stepping'] == 12)
-    chk('Z3', '전체 신규 밀도·총량 — 신규 교목 ≥ 330(총 ≥ 420) · 수양버들 ≥ 6 · 갈대/억새 ≥ 450 · 관목 ≥ 400 · 초본 ≥ 700 · 들꽃 ≥ 480 · 바위 ≥ 130 · 수생 클러스터 ≥ 200 · 연잎 ≥ 250 · 담쟁이 카드 ≥ 400 · 벤치 ≥ 50 · 가로등 ≥ 30 · 안내판 ≥ 8 · 쓰레기통 ≥ 18 · 화분 ≥ 30 · 탁자 ≥ 15 · 파라솔 8 · 데크 3 · 석등 2 · 자전거 거치대 2 · 망원경 2 · 화단 ≥ 8 · 데칼 ≥ 4',
+    chk('Z3', '전체 신규 밀도·총량 — 신규 교목 ≥ 330(총 ≥ 420) · 수양버들 ≥ 6 · 갈대/억새 ≥ 450 · 관목 ≥ 400 · 초본 ≥ 700 · 들꽃 ≥ 480 · 바위 ≥ 130 · 수생 클러스터 ≥ 200 · 연잎 ≥ 250 · 담쟁이 카드 ≥ 400 · 반지하 덩굴 카드 ≥ 90 · 벤치 ≥ 50 · 가로등 ≥ 30 · 안내판 ≥ 8 · 쓰레기통 ≥ 18 · 화분 ≥ 30 · 탁자 ≥ 15 · 파라솔 8 · 데크 3 · 석등 2 · 자전거 거치대 2 · 망원경 2 · 화단 ≥ 8 · 데칼 ≥ 4',
         z3_ok,
-        f"신규 교목 {C['trees']} + 기존 {D['old']['trees']} = {total_trees}그루 · 수양버들 +{C['willows']} · 갈대 +{C['reeds']} · 관목 +{C['shrubs']} · 초본 +{C['grass']} · 들꽃 +{C['flowers']} · 바위 +{C['rocks']} · 수생 {C['aquatics']} · 연잎 {C['pads']} · 담쟁이 {C['ivy']}")
+        f"신규 교목 {C['trees']} + 기존 {D['old']['trees']} = {total_trees}그루 · 수양버들 +{C['willows']} · 갈대 +{C['reeds']} · 관목 +{C['shrubs']} · 초본 +{C['grass']} · 들꽃 +{C['flowers']} · 바위 +{C['rocks']} · 수생 {C['aquatics']} · 연잎 {C['pads']} · 담쟁이 {C['ivy']} · 반지하 덩굴 {C.get('vines', 0)}")
     print(f"    counts: {json.dumps(C, ensure_ascii=False)}")
 
     # ───────────────────────── Z4 산책로 회랑 ─────────────────────────
@@ -379,6 +379,8 @@ def main():
     # ───────────────────────── Z5 footprint·계류 회랑 ─────────────────────────
     foot_min_tree, foot_who = 1e9, None
     for it in D['trees']:
+        if it.get('sunken'):
+            continue          # v3.7.4 반지하 생태공원(시간의 정원) 내부 교목 — 아래 Z5 반지하 전용 단언에서 검증
         for f in D['foots']:
             m = foot_margin(f, it['x'], it['z'])
             if m < foot_min_tree:
@@ -390,8 +392,10 @@ def main():
     foot_min_small, small_who = 1e9, None
     for key in ['shrubs', 'grass', 'flowers', 'reeds']:
         for it in D[key]:
+            if it.get('sunken') or it.get('coping'):
+                continue      # v3.7.4 반지하 생태공원 내부 식생·수조벽 코핑 이끼 — Z5 반지하 전용 단언
             if key != 'reeds' and it['y'] - it['gy'] > 0.25:
-                continue      # 수조 벽 상단 이끼·기둥 정원 화단 위 식재(구조물 위, Z6 에서 별도 검증)
+                continue      # 기둥 정원 화단 위 식재(구조물 위, Z6 에서 별도 검증)
             for f in D['foots']:
                 m = foot_margin(f, it['x'], it['z'])
                 if m < foot_min_small:
@@ -402,7 +406,7 @@ def main():
                     foot_min_small, small_who = m, f"{it['id']}×{c['name']}"
     rock_foot = 1e9
     for it in D['rocks']:
-        if it.get('kind') in ('bank', 'pool', 'spill'):
+        if it.get('kind') in ('bank', 'pool', 'spill') or it.get('sunken'):
             continue
         for f in D['foots']:
             rock_foot = min(rock_foot, foot_margin(f, it['x'], it['z']))
@@ -432,11 +436,57 @@ def main():
     stream_grass_min, _ = min_clear(D['grass'], lambda it: stream_clear(it['x'], it['z']))
     stream_flower_min, _ = min_clear(D['flowers'], lambda it: stream_clear(it['x'], it['z']))
     bank_clear_min = min([stream_clear(r['x'], r['z']) for r in D['rocks'] if r.get('kind') == 'bank'] or [0])
+    # ── v3.7.4 반지하 생태공원(시간의 정원) 내부 교목·소형식생·바위: 수조벽 안쪽·바닥 9.20 착지 · 수조/동선/격벽/교각/퍼골라 침범 0
+    tgm = D['meta']['tg']
+    def tg_uv2(x, z):
+        dx, dz = x - tgm['c'][0], z - tgm['c'][1]
+        c, s2 = math.cos(tgm['rot']), math.sin(tgm['rot'])
+        return dx * c - dz * s2, dx * s2 + dz * c
+    PERG = {'u': 18.3, 'v': 11.0, 'w': 2.8, 'd': 3.2}
+    def tg_block(u, v):
+        if abs(u) > tgm['innerU'] - 0.30 - 0.12 or abs(v) > tgm['innerV'] - 0.30 - 0.12:
+            return 'rim'
+        for wu in (-6.2, 6.2):
+            if abs(u - wu) < 0.225 - 1e-6:
+                return 'partition'
+        for wv in (-6.4, 6.4):
+            if abs(v - wv) < 0.225 - 1e-6:
+                return 'partition'
+        for p in tgm['pools']:
+            if ((u - p['u']) / p['ru']) ** 2 + ((v - p['v']) / p['rv']) ** 2 < 0.96:
+                return 'pool'
+        for r in tgm['boardwalks'] + tgm['pads'] + [q['landing'] for q in tgm['stairs']]:
+            if r['u0'] - 0.04 < u < r['u1'] + 0.04 and r['v0'] - 0.04 < v < r['v1'] + 0.04:
+                return 'boardwalk'
+        for st in tgm['stones']:
+            if math.hypot(u - st['u'], v - st['v']) < st['r'] + 0.05:
+                return 'stone'
+        for q in tgm['stairs']:
+            for ku0, ku1, kv0, kv1 in q['steps']:
+                if ku0 - 0.03 < u < ku1 + 0.03 and kv0 - 0.03 < v < kv1 + 0.03:
+                    return 'stair'
+        for pu in (-14.0, -3.0, 12.0, 18.5):
+            if abs(u - pu) < 0.30 and abs(v - 15.0) < 1.3:
+                return 'pier'
+        if PERG['u'] - PERG['w'] / 2 - 0.03 < u < PERG['u'] + PERG['w'] / 2 + 0.03 and PERG['v'] - PERG['d'] / 2 - 0.03 < v < PERG['v'] + PERG['d'] / 2 + 0.03:
+            return 'pergola'
+        return None
+    sun_bad = []
+    sun_trees = [t for t in D['trees'] if t.get('sunken')]
+    sun_small = [it for k in ('shrubs', 'grass', 'flowers', 'rocks') for it in D[k] if it.get('sunken')]
+    for it in sun_trees + sun_small:
+        u, v = tg_uv2(it['x'], it['z'])
+        why = tg_block(u, v)
+        if why:
+            sun_bad.append((it['id'], why, round(u, 2), round(v, 2)))
+        if abs(it['gy'] - tgm['floorY']) > 0.02:
+            sun_bad.append((it['id'], 'ground', it['gy']))
     z5_ok = (foot_min_tree >= 1.4 and foot_min_small >= 0.15 and rock_foot >= 0.15 and not deck_foot
-             and stream_tree_min >= 3.0 and stream_shrub_min >= 0.5 and stream_grass_min >= 0.1 and stream_flower_min >= 0.1 and bank_clear_min >= -0.35 and not decal_out)
-    chk('Z5', '건물·수조·광장·원형공간·데크 footprint 침범 0 & 계류 회랑 — 교목 여유 ≥ 1.4 m · 기타 식생/바위 ≥ 0.15 m · 데크는 footprint 밖(카페 테라스만 카페 인접) · 계류: 교목 ≥ 3.0 · 관목 ≥ 0.5 · 초본/들꽃 ≥ 0.1 m · 둑 바위는 회랑 가장자리(≥ −0.35, 물가에 걸침 허용) · 데칼 5종 섬 안(물 위 0)',
+             and stream_tree_min >= 3.0 and stream_shrub_min >= 0.5 and stream_grass_min >= 0.1 and stream_flower_min >= 0.1 and bank_clear_min >= -0.35 and not decal_out
+             and not sun_bad)
+    chk('Z5', '건물·수조·광장·원형공간·데크 footprint 침범 0 & 계류 회랑 & 반지하 생태공원 내부 침범 0 — 교목 여유 ≥ 1.4 m · 기타 식생/바위 ≥ 0.15 m · 데크는 footprint 밖(카페 테라스만 카페 인접) · 계류: 교목 ≥ 3.0 · 관목 ≥ 0.5 · 초본/들꽃 ≥ 0.1 m · 둑 바위는 회랑 가장자리(≥ −0.35, 물가에 걸침 허용) · 데칼 5종 섬 안(물 위 0) · 반지하 내부 식생(교목 '+str(len(sun_trees))+'·소형 '+str(len(sun_small))+'): 수조벽 안쪽·수조/동선(데크보드·패드·디딤석·계단)/격벽/교각/퍼골라 침범 0',
         z5_ok,
-        f"교목 여유 {foot_min_tree:.2f} m({foot_who}) · 소형식생 {foot_min_small:.2f} m({small_who}) · 바위 {rock_foot:.2f} · 데크침범 {deck_foot} · 계류 이격 교목 {stream_tree_min:.2f}/관목 {stream_shrub_min:.2f}/초본 {stream_grass_min:.2f}/들꽃 {stream_flower_min:.2f} · 둑바위 {bank_clear_min:.2f}")
+        f"교목 여유 {foot_min_tree:.2f} m({foot_who}) · 소형식생 {foot_min_small:.2f} m({small_who}) · 바위 {rock_foot:.2f} · 데크침범 {deck_foot} · 계류 이격 교목 {stream_tree_min:.2f}/관목 {stream_shrub_min:.2f}/초본 {stream_grass_min:.2f}/들꽃 {stream_flower_min:.2f} · 둑바위 {bank_clear_min:.2f} · 반지하 침범 {len(sun_bad)} {sun_bad[:3]}")
 
     # ───────────────────────── Z6 지반 착지·부유 0 ─────────────────────────
     quant = 0.021
@@ -514,40 +564,58 @@ def main():
     for b in D['beds']:
         if not (b['groundY'] + 0.25 <= b['topY'] <= b['groundY'] + 0.62):
             bed_bad.append(b['id'])
-    # 연못 밖으로 나가는 수생식물 없음(stream basin 제외)
-    z6_ok = (not off_ground and not tree_base_bad and not willow_bad and stream_field_min <= 0.002 and aq_bad == 0 and not deck_bad and not bed_bad and not elev_bad and not deck_bad_items)
-    chk('Z6', '지반 착지·부유 0 — 전 항목 저장 지반 = getGroundHeight(±0.02) · 구조물 위 식재(기둥 정원 화단·시간의 정원 벽 상단) 정확 착지 · 교목 뿌리 매립(−0.35 m)·field ≥ 8.0 · 수양버들 호안 발치(field 4.55~5.75 · 지반 0.70~0.95) · 계류 표본 평탄면(지반 13.80) · 수생식물 수면 = 정원 수면+0.012 · 앞마당 에이프런 상면 소품 · 데크·화단 상면 > 지반',
+    # v3.7.4 반지하 생태공원(시간의 정원): 바닥 9.20 착지 확인 · 수조벽 코핑 위 이끼 확인
+    sun_floor_bad = []
+    for k in ('trees', 'shrubs', 'grass', 'flowers', 'rocks', 'benches', 'signs'):
+        for it in D[k]:
+            if it.get('gy') is None or not it.get('sunken'):
+                continue
+            yy = it.get('y', it['gy'])
+            if abs(it['gy'] - tg['floorY']) > 0.02 or abs(yy - it['gy']) > 0.012:
+                sun_floor_bad.append((k, it['id'], it.get('y'), it.get('gy')))
+    coping = [q for q in D['shrubs'] if q.get('coping')]
+    coping_bad = []
+    for q in coping:
+        u, v = uv_of(tg, q['x'], q['z'])
+        on_line = (abs(abs(u) - tg['size'][0] / 2) <= 0.03 and abs(v) <= tg['size'][1] / 2 + 0.05) or (abs(abs(v) - tg['size'][1] / 2) <= 0.03 and abs(u) <= tg['size'][0] / 2 + 0.05)
+        if not (on_line and abs(q['y'] - (tg['topY'] + 0.01)) <= 0.011 and abs(q['gy'] - 13.80) <= 0.02):
+            coping_bad.append(q['id'])
+    z6_ok = (not off_ground and not tree_base_bad and not willow_bad and stream_field_min <= 0.002 and aq_bad == 0 and not deck_bad and not bed_bad and not elev_bad and not deck_bad_items
+             and not sun_floor_bad and not coping_bad and len(coping) == 20)
+    chk('Z6', '지반 착지·부유 0 — 전 항목 저장 지반 = getGroundHeight(±0.02) · 구조물 위 식재(기둥 정원 화단) 정확 착지 · 반지하 생태공원 식생·소품·교목 = 바닥 9.20 착지(±0.012) · 수조벽 코핑 이끼 20점(13.85 = 코핑 13.84+0.01 · 능선 ±20.5/±20.7) · 교목 뿌리 매립(−0.35 m)·field ≥ 8.0 · 수양버들 호안 발치(field 4.55~5.75 · 지반 0.70~0.95) · 계류 표본 평탄면(지반 13.80) · 수생식물 수면 = 정원 수면+0.012 · 앞마당 에이프런 상면 소품 · 데크·화단 상면 > 지반',
         z6_ok,
-        f"지반 불일치 {len(off_ground)} · 구조물 위 식재 {elevated}(불량 {len(elev_bad)}) · 데크·관찰대 위 소품 {deck_items}(불량 {len(deck_bad_items)}) · 앞마당 에이프런 소품 {apron_items} · 교목 {len(tree_base_bad)} · 버들 {len(willow_bad)} · 계류지반편차 {stream_field_min:.3f} · 수생 y불일치 {aq_bad} · 데크 {len(deck_bad)} · 화단 {len(bed_bad)}"
+        f"지반 불일치 {len(off_ground)} · 구조물 위 식재 {elevated}(불량 {len(elev_bad)}) · 데크·관찰대 위 소품 {deck_items}(불량 {len(deck_bad_items)}) · 앞마당 에이프런 소품 {apron_items} · 교목 {len(tree_base_bad)} · 버들 {len(willow_bad)} · 계류지반편차 {stream_field_min:.3f} · 수생 y불일치 {aq_bad} · 데크 {len(deck_bad)} · 화단 {len(bed_bad)} · 반지하 바닥 불일치 {len(sun_floor_bad)} {sun_floor_bad[:2]} · 코핑 이끼 {len(coping)}(불량 {len(coping_bad)})"
         + (f" · 예 {off_ground[:3]}" if off_ground else ''))
 
-    # ───────────────────────── Z7 수생식물·담쟁이 ─────────────────────────
+    # ───────────────────────── Z7 수생식물·담쟁이·반지하 덩굴 ─────────────────────────
     kinds = {}
     for a in D['aquatics']:
         kinds[a['kind']] = kinds.get(a['kind'], 0) + 1
     basins = {}
     for a in D['aquatics']:
         basins[a['basin']] = basins.get(a['basin'], 0) + 1
-    # 정원 수조 안쪽 & 격벽·덱 이격
+    # 수생식물: 시간의 정원 = 습지 소형 수조 4곳 안쪽(v3.7.4) · 수질정화원 = 기존 4분할 수반 안쪽
     aq_out, aq_wall = 0, 0
+    aq_pool = {}
     for a in D['aquatics']:
         if a['basin'] == 'time':
             u, v = uv_of(tg, a['x'], a['z'])
-            if abs(u) > tg['size'][0] / 2 - 0.4 or abs(v) > tg['size'][1] / 2 - 0.4:
+            hit = None
+            for p in tg['pools']:
+                e = ((u - p['u']) / p['ru']) ** 2 + ((v - p['v']) / p['rv']) ** 2
+                if e <= 0.95:
+                    hit = p['id']; break
+            if hit is None:
                 aq_out += 1
-            for w in (-6.2, 6.2):
-                if abs(u - w) < 1.3:
-                    aq_wall += 1
-            for w in (-6.4, 6.4):
-                if abs(v - w) < 1.3:
-                    aq_wall += 1
+            else:
+                aq_pool[hit] = aq_pool.get(hit, 0) + 1
         elif a['basin'] == 'water':
             u, v = uv_of(wp, a['x'], a['z'])
             if abs(u) > wp['size'][0] / 2 - 0.4 or abs(v) > wp['size'][1] / 2 - 0.4:
                 aq_out += 1
             if abs(u) < 1.3 or abs(v) < 1.3:
                 aq_wall += 1
-    # 담쟁이
+    # 담쟁이 (녹색기둥 36개)
     ivy = D['ivy']
     cols = D['meta']['gpCols']
     gp = {'c': [57.9, 29.1], 'rot': -0.576}
@@ -566,10 +634,23 @@ def main():
             bad_ivy += 1
         sides[it['col']].add(it['side'])
     cols_ok = all(percol[i] >= 8 and len(sides[i]) >= 3 for i in range(len(cols)))
-    z7_ok = (kinds.get('lotus', 0) >= 14 and kinds.get('lily', 0) >= 25 and kinds.get('blade', 0) >= 80 and kinds.get('iris', 0) >= 50
-             and kinds.get('float', 0) >= 30 and aq_out == 0 and aq_wall == 0 and len(cols) == 36 and cols_ok and bad_ivy == 0)
-    chk('Z7', '수생식물·담쟁이 — 종류별(연꽃 ≥ 14 · 수련 ≥ 25 · 부들/갈대 ≥ 80 · 창포 ≥ 50 · 부레옥잠 ≥ 30) · 정원 수조 안쪽·격벽/덱 이격 ≥ 1.3 m · 담쟁이: 기둥 36개 전부 ≥ 8장 · 기둥 옆면(half+0.045) 부착 · 높이 범위 안',
-        z7_ok, f"종류 {kinds} · 수조 {basins} · 밖 {aq_out} · 격벽걸침 {aq_wall} · 담쟁이 {len(ivy)}장 · 기둥별 최소 {min(percol.values()) if percol else 0}장 · 불량 {bad_ivy}")
+    # v3.7.4 반지하 덩굴원 담쟁이/덩굴 카드 — 수조벽 안쪽 면·내부 격벽 양측·퍼골라 기둥에 부착 · 높이 9.5~13.2 · 카드 90장 이상
+    vines = D.get('vines', [])
+    bad_vines = 0
+    for it in vines:
+        u, v = uv_of(tg, it['x'], it['z'])
+        on_outer = (abs(abs(u) - (tg['innerU'] - 0.05)) <= 0.03 and abs(v) <= 19.0) or (abs(abs(v) - (tg['innerV'] - 0.05)) <= 0.03 and abs(u) <= 19.0)
+        on_part = (abs(abs(u) - 6.2) - 0.275 <= 0.03 and abs(abs(u) - 6.2) - 0.275 >= -0.03) or (abs(abs(v) - 6.4) - 0.275 <= 0.03 and abs(abs(v) - 6.4) - 0.275 >= -0.03)
+        on_perg = 16.9 <= u <= 19.7 and 9.3 <= v <= 12.7
+        if not (on_outer or on_part or on_perg):
+            bad_vines += 1
+        if not (tg['floorY'] + 0.3 <= it['y'] <= 13.2 and 0.5 <= it['w'] <= 1.6 and 0.6 <= it['h'] <= 2.6):
+            bad_vines += 1
+    z7_ok = (kinds.get('lotus', 0) >= 14 and kinds.get('lily', 0) >= 25 and kinds.get('blade', 0) >= 80 and kinds.get('iris', 0) >= 40
+             and kinds.get('float', 0) >= 30 and aq_out == 0 and aq_wall == 0 and len(cols) == 36 and cols_ok and bad_ivy == 0
+             and len(vines) >= 90 and bad_vines == 0 and all(aq_pool.get(p['id'], 0) >= 12 for p in tg['pools']))
+    chk('Z7', '수생식물·담쟁이·반지하 덩굴 — 종류별(연꽃 ≥ 14 · 수련 ≥ 25 · 부들/갈대 ≥ 80 · 창포 ≥ 40[v3.7.4: 반지하 습지 소형 수조 4곳에 16클러스터·수질정화원 26 유지 = 42] · 부레옥잠 ≥ 30) · 시간의 정원 수생 76클러스터는 습지 소형 수조 4곳 안쪽(수조당 ≥ 12) · 수질정화원 수조 안쪽·격벽 이격 ≥ 1.3 m · 녹색기둥 담쟁이 36개 기둥 ≥ 8장(half+0.045 부착) · 반지하 덩굴 카드 ≥ 90장(수조벽 안쪽 면·격벽 양측·퍼골라 부착 · 높이 9.5~13.2)',
+        z7_ok, f"종류 {kinds} · 수조 {basins} · 시간의 정원 습지 수조별 {aq_pool} · 밖 {aq_out} · 수질 격벽걸침 {aq_wall} · 담쟁이 {len(ivy)}장 · 기둥별 최소 {min(percol.values()) if percol else 0}장 · 불량 {bad_ivy} · 반지하 덩굴 {len(vines)}장(불량 {bad_vines})")
 
     # ───────────────────────── Z8 소품 배치·높이 ─────────────────────────
     decks = {d['id']: d for d in D['decks']}
@@ -594,8 +675,9 @@ def main():
     has_picnic_set = any(t['model'] == 'picnic_set' for t in D['tables'])
     has_old_rock = any(r['model'] == 'rock' for r in D['rocks'])
     n_pine = sum(1 for t in D['trees'] if t['type'] == 'pine')
-    z9_ok = (heavy <= 40 and not has_picnic_set and not has_old_rock and C['trees'] <= 420 and C['shrubs'] <= 500 and C['grass'] <= 1000 and C['flowers'] <= 700)
-    chk('Z9', '삼각형 예산 가드 — 신규 고해상 기존모델(shrub_a/b/fern) ≤ 40 · picnic_set 0 · rock(6662tri) 0 · 상한: 교목 ≤ 420 · 관목 ≤ 500 · 초본 ≤ 1000 · 들꽃 ≤ 700 (lite 수관·경량 재데시메이션 배합)',
+    # v3.7.4: 반지하 생태공원 신설 — 관목 상한 500→600 (고사리원 fern 26·이끼원 moss 26 등 경량 모델 위주 90점 추가 · 고해상 fern 은 40 상한 유지)
+    z9_ok = (heavy <= 40 and not has_picnic_set and not has_old_rock and C['trees'] <= 420 and C['shrubs'] <= 600 and C['grass'] <= 1000 and C['flowers'] <= 700)
+    chk('Z9', '삼각형 예산 가드 — 신규 고해상 기존모델(shrub_a/b/fern) ≤ 40 · picnic_set 0 · rock(6662tri) 0 · 상한: 교목 ≤ 420 · 관목 ≤ 600(v3.7.4 반지하 생태공원 +90) · 초본 ≤ 1000 · 들꽃 ≤ 700 (lite 수관·경량 재데시메이션 배합)',
         z9_ok, f"고해상 신규 {heavy} · picnic_set {has_picnic_set} · old rock {has_old_rock} · 소나무 {n_pine} · 교목 {C['trees']} · 관목 {C['shrubs']} · 초본 {C['grass']} · 들꽃 {C['flowers']}")
 
     # ───────────────────────── Z10 문서·구문·배선·에셋 ─────────────────────────
@@ -641,14 +723,14 @@ def main():
     O = D['old']
     old_ok = (O['trees'] == 81 and O['willows'] == 10 and O['reeds'] == 297 and O['shrubs'] == 61 and O['rocks'] == 10
               and O['benches'] == 21 and O['lamps'] == 16 and O['signs'] == 7 and O['pergolas'] == 3 and O['picnicSets'] == 3
-              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 4054.95) < 0.5)
+              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 3971.24) < 0.5)
     arch = 'unknown'
     try:
         arch = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'origin/archive/v1-v24'], stderr=subprocess.DEVNULL).decode().strip()
     except Exception as e:
         arch = 'skip(' + type(e).__name__ + ')'
     arch_ok = arch.startswith('skip') or arch.startswith('4b72dee')
-    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 4054.95 m(v3.7.3b: 원형공간 실제 위치 복귀 — riverLoop 북측 호 +62.91 m·mainSpine 북측 호 +34.50 m·westMadang/westFan 재설계 −69.3 m·spurCircularSpaces 폐기 −38.98 m) · archive/v1-v24 4b72dee 미변경',
+    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 3971.24 m(v3.7.4: 원형공간 4개 JSON 고정 → riverLoop 남서 가장자리 우회 −75.51 m · westMadang 33.90→27.41(−6.49, mainSpine 접합) · westFan 18.81→17.21(−1.60) · 시간의 정원 진입로 정리 −0.11 · 합 −83.71 m) · archive/v1-v24 4b72dee 미변경',
         old_ok and arch_ok, f"기존 {O} · archive {arch[:12]}")
 
     # ───────────────────────── L1 라이브 ─────────────────────────

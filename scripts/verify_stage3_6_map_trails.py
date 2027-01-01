@@ -154,6 +154,7 @@ def main():
         + strip_esm(read('src/config/datum.js')) + '\n'
         + strip_esm(read('src/config/anchors.js')) + '\n'
         + strip_esm(read('src/terrain/gateRoadShape.js')) + '\n'
+        + strip_esm(read('src/terrain/timeGardenShape.js')) + '\n'
         + strip_esm(read('src/terrain/heightQuery.js')) + '\n'
         + strip_esm(read('src/bridges/bridgeGeometry.js')) + '\n'
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
@@ -307,7 +308,7 @@ JSON.stringify({
     lower_ok = (low['kind'] == 'lower' and 3.0 - 1e-6 <= low['width'] <= 3.6 + 1e-6 and low['closed']
                 and low['length'] >= 1600.0 and len(lowst) >= 1000 and low['surface'] == 'concrete' and abs(low['lift'] - 0.10) < 1e-9)
     hier_ok = ('lower' in kinds) and ('grid' in kinds) and ('ramp' in kinds) and len(kinds) == 6
-    chk('S1', '3.6 계층·치수 — 하부 강변 일주 lowerRiverside(kind lower · 3.3 m[3.0~3.6] · 노출 콘크리트 · 폐합) · 정원·광장 격자 12본(kind grid · 2.0~3.0 m) · 계층 6종 (v3.7.3b: westMadang·westFan 재설계로 grid 479.5 m)',
+    chk('S1', '3.6 계층·치수 — 하부 강변 일주 lowerRiverside(kind lower · 3.3 m[3.0~3.6] · 노출 콘크리트 · 폐합) · 정원·광장 격자 12본(kind grid · 2.0~3.0 m) · 계층 6종 (v3.7.4: 원형공간 4개 JSON 고정 → westMadang mainSpine 접합 −6.49 · westFan −1.60 — grid 471.41 m)',
         lower_ok and len(grid_trails) == 12 and grid_w_ok and hier_ok and totals['byKind']['lower'] > 1600 and totals['byKind']['grid'] > 470,
         f"lower {low['width']} m · {low['length']} m · 표본 {len(lowst)} · 표면 {low['surface']} · 폐합 {low['closed']}"
         + f" · grid {len(grid_trails)}본 " + ' '.join(f"{t['id']}({t['width']})" for t in grid_trails)
@@ -402,7 +403,7 @@ JSON.stringify({
         g['nBad'] == 0 and g['liftBad'] == 0 and not viol and g['minField'] >= 34.6 and abs(g['gMin'] - 13.80) < 1e-6 and abs(g['gMax'] - 13.80) < 1e-6,
         f"표본 최소 field {g['minField']} · 지반 {g['gMin']}~{g['gMax']} · lift 위반 {g['liftBad']} · 지반 위반 {g['nBad']} {g['bad']} · 시설 침범 {len(viol)} {viol[:4]}")
 
-    # ───────────────────────── S6 격벽 교행 덱·계단 ─────────────────────────
+    # ───────────────────────── S6 격벽 교행 덱·계단 (v3.7.4: 시간의 정원은 반지하 생태공원·육교·계단으로 전환) ─────────────────────────
     wd = D['wallDecks']
     stp = D['steps']
     tg = D['timeGarden']
@@ -428,10 +429,22 @@ JSON.stringify({
     step_bad = [s['id'] for s in stp if not (13.80 < s['top'] <= 14.40 and s['bottomY'] < 13.79 and s['h'] > 0.2)]
     n_time_deck = len([d for d in wd if d['garden'] == 'time'])
     n_water_deck = len([d for d in wd if d['garden'] == 'water'])
-    chk('S6', '정원 격벽 교행 덱·계단 — 시간의 정원 4본 + 수질정화원 2본(폭 2.0 m · 상면 = 격벽 상단 + 0.04 = 14.39 · 하면 14.05 ≤ 격벽 상단 14.35 → 격벽 위 지지·부유 0 · 정원 내부) · 계단 44단(상면 13.80~14.40 · 하단 매립)',
-        len(wd) == 6 and n_time_deck == 4 and n_water_deck == 2 and not deck_bad and len(stp) == 44 and not step_bad,
+    # v3.7.4 시간의 정원 — 기존 격벽 덱 4본·계단 30단 철거(→ building-timeGarden 육교 7세그먼트·계단 2곳 54단, verify_stage3_buildings B4)
+    ring = D['meta36']['timeRing']
+    ringT = by_id['timeRing']
+    tg_gaps = [g for g in ringT['gaps'] if g['kind'] == 'deck']
+    landings = ring.get('landings', [])
+    tg_new_ok = (abs(ring['floorY'] - 9.20) < 1e-6 and abs(ring['depth'] - 4.60) < 1e-6 and abs(ring['deckTopY'] - 13.90) < 1e-6
+                 and abs(ring['wallTopY'] - 13.84) < 1e-6 and abs(ring['waterY'] - 9.30) < 1e-6
+                 and len(landings) == 10 and len(tg_gaps) == 10
+                 and all(abs(l['padR'] - 1.56) < 1e-6 for l in landings)
+                 and abs(tg['waterY'] - 9.30) < 1e-6 and abs(tg['groundY'] - 13.80) < 1e-6 and abs(tg['wallTopY'] - 13.84) < 1e-6)
+    chk('S6', '정원 격벽 교행 덱·계단 — v3.7.4: 시간의 정원은 반지하 생태공원(바닥 9.20) + 상부 육교(13.90)·계단 2곳으로 전환(기존 격벽 덱 4본·계단 30단 철거) → 수질정화원 격벽 덱 2본(폭 2.0 · 상면 14.39 = 격벽 상단 14.35+0.04 · 하면 14.05) · 계단 14단(수질정화원) 유지 · 둘레 산책로 timeRing 개구부 10곳(육교 8끝+계단 랜딩 2)으로 접합',
+        len(wd) == 2 and n_time_deck == 0 and n_water_deck == 2 and not deck_bad and len(stp) == 14 and not step_bad and tg_new_ok,
         f"덱 {len(wd)}(시간 {n_time_deck} · 수질 {n_water_deck}) · 상면 {sorted(set(d['topY'] for d in wd))} · 하면 {sorted(set(d['bottomY'] for d in wd))} · 두께 {sorted(set(d['thick'] for d in wd))}"
-        + f" · 계단 {len(stp)}단(상면 {min(s['top'] for s in stp):.2f}~{max(s['top'] for s in stp):.2f})" + (f" · 덱 위반 {deck_bad[:4]} · 계단 위반 {step_bad[:4]}" if (deck_bad or step_bad) else ''))
+        + f" · 계단 {len(stp)}단(수질정화원 · 상면 {min(s['top'] for s in stp):.2f}~{max(s['top'] for s in stp):.2f})"
+        + f" · timeRing: 바닥 {ring.get('floorY')} 깊이 {ring.get('depth')}m 육교상면 {ring.get('deckTopY')} 랜딩 {len(landings)}곳 개구부 {len(tg_gaps)}곳"
+        + (f" · 위반 {deck_bad[:4]} {step_bad[:4]}" if (deck_bad or step_bad or not tg_new_ok) else ''))
 
     # ───────────────────────── S7 조경 정리 ─────────────────────────
     cl = D['clear']

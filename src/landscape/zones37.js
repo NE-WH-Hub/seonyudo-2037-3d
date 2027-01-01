@@ -310,6 +310,28 @@ function buildIvy(Z, M) {
   return grp;
 }
 
+// ── v3.7.4 반지하 생태공원 덩굴원 — 수조벽·격벽·퍼골라 담쟁이/덩굴 카드 ─────────────
+function buildVines(Z, M) {
+  const grp = new THREE.Group(); grp.name = 'z37-vines';
+  const list = Z.vines || [];
+  if (!list.length) return grp;
+  const mat = new THREE.MeshStandardMaterial({ map: makeIvyTexture(), alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.9, metalness: 0.0 });
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const inst = new THREE.InstancedMesh(geo, mat, list.length);
+  inst.name = `z37-vine-cards-${list.length}`;
+  list.forEach((it, i) => {
+    setInst(inst, i, it.x, it.y, it.z, it.w, it.h, 1, it.ry, 0, 0);
+    const t = it.tint || [1, 1, 1];
+    inst.setColorAt(i, _c.setRGB(t[0], t[1], t[2]));
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.frustumCulled = false;
+  grp.add(inst);
+  grp.userData = { cards: list.length };
+  return grp;
+}
+
 // ── 벤치 (glb 인스턴싱 · 기존과 같은 1.55 배율) ───────────────────────────────
 function buildBenches37(Z, models) {
   const grp = new THREE.Group(); grp.name = 'z37-benches';
@@ -584,6 +606,7 @@ export function buildZones37(Z, models, M, opts) {
   group.add(buildStream(Z, M));
   group.add(buildAquatics(Z, M));
   group.add(buildIvy(Z, M));
+  group.add(buildVines(Z, M));
   group.add(buildBenches37(Z, models));
   group.add(buildLamps37(Z, M));
   group.add(buildSigns37(Z, M));

@@ -231,6 +231,7 @@ def main():
         + strip_esm(read('src/config/datum.js')) + '\n'
         + strip_esm(read('src/config/anchors.js')) + '\n'
         + strip_esm(read('src/terrain/gateRoadShape.js')) + '\n'
+        + strip_esm(read('src/terrain/timeGardenShape.js')) + '\n'
         + strip_esm(read('src/terrain/heightQuery.js')) + '\n'
         + strip_esm(read('src/bridges/bridgeGeometry.js')) + '\n'
         + strip_esm(read('src/buildings/buildingLayout.js')) + '\n'
@@ -474,10 +475,78 @@ JSON.stringify(out);
         f"tower v {CP['tower']['v0']}…{CP['tower']['v1']} top {CP['tower']['topY']:.2f} · parapet {CP['parapetTopY']:.2f}")
 
     # ───────────────────────────── B4 수경 시설 ──────────────────────────────────
-    chk('B4', '시간의 정원 — 격벽 수반 8벽(외곽 4 + 십자 4) · 수면 > 지반 & < 격벽 상단 (y 14.10 / 지반 13.80 / 상단 14.35)',
-        TG['allZoneA'] and TG['allPlateau'] and TG['wallCount'] == 8 and TG['waterAboveGround'] and TG['waterBelowCurb']
-        and abs(TG['waterY'] - 14.10) < 1e-6 and abs(TG['topY'] - 14.35) < 1e-6 and TG['basinDepthNominal'] == 5.0,
-        f"waterY {TG['waterY']:.2f} · ground {TG['groundY']:.2f} · curb {TG['topY']:.2f} · walls {TG['wallCount']} · 명목 깊이 {TG['basinDepthNominal']} m")
+    # ── v3.7.4: 시간의 정원 반지하 생태공원 + 상부 육교 + 하강 계단 ──
+    _ov = TG['overpass']; _st = TG['stairs']; _sk = TG['sunken']
+    def _inner_ok(w):
+        want = (TG['size'][0] / 2 - 0.225) if w['id'] in ('per_u0', 'per_u1') else (TG['size'][1] / 2 - 0.225)
+        return abs(abs(w['innerFace']) - want) < 1e-6
+    _wallOk = (TG['wallCount'] == 4 and all(w['embedded'] and abs(w['topY'] - 13.84) < 1e-6 and abs(w['baseY'] - 8.60) < 1e-6
+               and _inner_ok(w) for w in TG['walls']))
+    _partOk = (TG['partitionCount'] == 4 and TG['partitionOpeningsTotal'] == 12
+               and all(p['axis'] in ('u', 'v') and abs(p['topY'] - 13.62) < 1e-6 and len(p['openings']) == 3 and len(p['boxes']) >= 7 for p in TG['partitions'])
+               and all(b['y0'] >= 9.04 - 1e-6 and b['y1'] <= 13.62 + 1e-6 for p in TG['partitions'] for b in p['boxes']))
+    chk('B4', '시간의 정원 반지하 콘크리트 수조(v3.7.4) — 지형 4.60 m 절토(y 13.80→9.20) · 외곽 수조벽 4면(두께 0.45 · baseY 8.60→코핑 13.84 · 안쪽 면 20.275×20.475) · 내부 십자 격벽 4면(구조벽 9.05→13.62 · 통행 개구부 12곳) · 습지 소형 수조 4곳(수면 9.30)',
+        TG['allZoneA'] and TG['allPlateau'] and abs(TG['groundY'] - 13.80) < 1e-6 and abs(TG['depth'] - 4.60) < 1e-6
+        and abs(TG['floorY'] - 9.20) < 1e-6 and abs(TG['baseY'] - 8.60) < 1e-6 and abs(TG['topY'] - 13.84) < 1e-6
+        and abs(_sk['innerU'] - 20.275) < 1e-6 and abs(_sk['innerV'] - 20.475) < 1e-6 and abs(_sk['wallTopY'] - 13.84) < 1e-6
+        and abs(_sk['partitionTopY'] - 13.62) < 1e-6 and abs(TG['waterY'] - 9.30) < 1e-6
+        and TG['basinDepthNominal'] == 5.0 and _wallOk and _partOk and TG['poolCount'] == 4
+        and TG['baseEmbedded'] and TG['waterAboveGround'] and TG['waterBelowCurb'],
+        f"ground {TG['groundY']:.2f} → floor {TG['floorY']:.2f} (깊이 {TG['depth']:.2f} m · 슬래브 하면 {TG['baseY']:.2f}) · 코핑 상단 {TG['topY']:.2f} · 수조벽 {TG['wallCount']}면(안쪽 {_sk['innerU']:.3f}×{_sk['innerV']:.3f}) · 격벽 {TG['partitionCount']}면 개구부 {TG['partitionOpeningsTotal']}곳(상단 {_sk['partitionTopY']:.2f}) · 습지 수조 {TG['poolCount']}곳(수면 {TG['waterY']:.2f}, 바닥+{TG['waterY']-TG['floorY']:.2f})")
+    # 육교 7개 세그먼트(가로 1 + 세로 3줄 × 교차부 분할 2 = 7) — 겹침 0 · 지지 구조 · 클리어런스
+    _decks = _ov['decks']
+    def _rect(d):
+        if d['axis'] == 'v': return (d['coord'] - d['width'] / 2, d['coord'] + d['width'] / 2, d['a0'], d['a1'])
+        return (d['a0'], d['a1'], d['coord'] - d['width'] / 2, d['coord'] + d['width'] / 2)
+    _ovl = 0.0
+    for i in range(len(_decks)):
+        for j in range(i + 1, len(_decks)):
+            r1, r2 = _rect(_decks[i]), _rect(_decks[j])
+            ox = min(r1[1], r2[1]) - max(r1[0], r2[0]); oy = min(r1[3], r2[3]) - max(r1[2], r2[2])
+            if ox > 1e-6 and oy > 1e-6: _ovl += ox * oy
+    _vLines = sorted(_ov['verticalLines'])
+    _hDeck = [d for d in _decks if d['axis'] == 'v']
+    _vDecks = [d for d in _decks if d['axis'] == 'u']
+    _hId = _hDeck[0] if _hDeck else None
+    _crossOk = True
+    if _hId:
+        for vv in _vLines:
+            w = [d for d in _vDecks if abs(d['coord'] - vv) < 1e-9]
+            e = [d for d in w if abs(d['a1'] - (_hId['coord'] - _ov['width'] / 2)) < 1e-6]
+            w2 = [d for d in w if abs(d['a0'] - (_hId['coord'] + _ov['width'] / 2)) < 1e-6]
+            if len(w) != 2 or len(e) != 1 or len(w2) != 1: _crossOk = False
+    _pierDecks = [d for d in _vDecks if d['support'] == 'piers']
+    chk('B4', '시간의 정원 상부 육교(데크교 · 사용자 지도 보라색 선) — 가로 1줄(u +6.2 · v 방향) + 세로 3줄(v −6.4·+6.4·+15.0) · 목재 데크 상면 13.90(둘레 산책로 13.89 대비 단차 +0.01 ≤ 0.05) · 폭 2.6 m · 바닥 위 여유 4.70 m · 교차부 겹침 0 · 격벽 지지 4줄 + 강관 기둥 지지 1줄',
+        _ov['horizontalCount'] == 1 and _vLines == [-6.4, 6.4, 15.0] and _ov['count'] == 7 and len(_decks) == 7
+        and abs(_ov['deckTopY'] - 13.90) < 1e-6 and abs(_ov['width'] - 2.6) < 1e-6 and abs(_ov['beamH'] - 0.22) < 1e-6
+        and abs(_ov['stepToRing'] - 0.01) < 1e-6 and _ov['stepToRing'] <= 0.05 and _ov['clearAboveFloor'] >= 4.3
+        and all(abs(d['topY'] - 13.90) < 1e-6 and d['width'] == 2.6 and d['clearAboveFloor'] >= 4.3 and d['bottomY'] >= 13.62 for d in _decks)
+        and _ovl < 1e-6 and _crossOk and len(_hDeck) == 1 and abs((_hDeck[0]['a1'] - _hDeck[0]['a0']) - 45.2) < 1e-6
+        and all(abs(abs(d['coord']) - 6.2) < 1e-6 or abs(abs(d['coord']) - 6.4) < 1e-6 or abs(d['coord'] - 15.0) < 1e-6 for d in _decks)
+        and len(_pierDecks) == 2 and sum(len(d['piers']) for d in _pierDecks) == 4 and all(d['bottomY'] >= 13.62 for d in _pierDecks),
+        f"세그먼트 {_ov['count']} (가로 1 + 세로 6) · 세로줄 {_vLines} · 상면 {_ov['deckTopY']:.2f} · 폭 {_ov['width']} · 보 0.16×{_ov['beamH']} · 여유고 {_ov['clearAboveFloor']:.2f} m · 둘레 단차 +{_ov['stepToRing']:.2f} m · 겹침 {_ovl:.4f} m² · 교차 분할 {_crossOk} · 강관 기둥 {sum(len(d['piers']) for d in _pierDecks)}기")
+    _stOk = (len(_st) == 2 and all(x['stepCount'] == 27 and abs(x['run'] - 8.10) < 1e-6 and abs(x['tread'] - 0.30) < 1e-6
+                                     and abs(x['topY'] - 13.90) < 1e-6 and abs(x['bottomY'] - 9.20) < 1e-6
+                                     and abs(x['landing']['topY'] - 13.90) < 1e-6
+                                     and abs(x['rise'] - (13.90 - 9.20) / 28) < 1e-5
+                                     and len(x['steps']) == 27
+                                     and abs(x['steps'][0]['topY'] - (13.90 - x['rise'])) < 2e-3
+                                     and abs(x['steps'][-1]['topY'] - (9.20 + x['rise'])) < 2e-3
+                                     and all(x['steps'][k]['topY'] > x['steps'][k + 1]['topY'] for k in range(26)) for x in _st))
+    _rr = TG['rimRail']
+    _rrOk = (len(_rr) == 4 and all(abs(r['baseY'] - 13.84) < 1e-6 and abs(r['height'] - 1.05) < 1e-6 for r in _rr)
+             and all(r['openings'] for r in _rr) and sum(len(r['segments']) for r in _rr) >= 10
+             and any(abs(o[0] - (-20.05)) < 1e-6 and abs(o[1] - (-17.45)) < 1e-6 for r in _rr if r['id'] == 'rim_v0' for o in r['openings'])
+             and any(abs(o[0] - 17.8) < 1e-6 and abs(o[1] - 20.3) < 1e-6 for r in _rr if r['id'] == 'rim_u1' for o in r['openings']))
+    _poolOk = all(p['waterY'] == TG['waterY'] and p['ru'] > 2.5 and p['rv'] > 2.2 for p in TG['pools'])
+    _stones = TG['floor']['stones']
+    _floorOk = (len(TG['floor']['boardwalks']) == 3 and len(TG['floor']['pads']) == 2 and len(_stones) >= 45
+                and all(abs(st['y'] - (TG['floorY'] + 0.045)) < 1e-6 for st in _stones)
+                and all(abs(b['topY'] - (TG['floorY'] + 0.07)) < 1e-6 for b in TG['floor']['boardwalks'] + TG['floor']['pads']))
+    chk('B4', '시간의 정원 하강 계단 2곳 + 외곽 추락방지 난간 + 반지하 바닥 동선(v3.7.4) — 27 디딤판×0.30 m ×2 = 54단(랜딩 13.90 → 바닥 9.20 · 단높이 0.1679 · 단차 감소) · 코핑 위 난간 4면(높이 1.05 · 육교 8끝+계단 2곳 개구) · 중앙 십자 목재 데크보드 3 + 화강암 패드 2 + 디딤석 ' + str(len(_stones)) + '개 · 습지 수조 4곳',
+        _stOk and _rrOk and _poolOk and _floorOk
+        and all(s['id'] == 'timeStairW' or s['id'] == 'timeStairE' for s in _st),
+        f"계단 {len(_st)}곳(각 {_st[0]['stepCount']}단 · 단높이 {_st[0]['rise']:.4f} · 런 {_st[0]['run']:.2f} m · 랜딩 {_st[0]['landing']['topY']:.2f}→바닥 {_st[0]['bottomY']:.2f}) · 외곽 난간 {len(_rr)}면(높이 {_rr[0]['height']} · 구간 {sum(len(r['segments']) for r in _rr)}) · 데크보드 {len(TG['floor']['boardwalks'])} · 패드 {len(TG['floor']['pads'])} · 디딤석 {len(_stones)} · 수조 {TG['poolCount']}곳")
     chk('B4', '수질정화원 — 침강 수반 6벽(외곽 4 + 분할 2) · 수면 y 13.86 · 수조 명목 깊이 5.0 m · 평탄면',
         WP['allZoneA'] and WP['allPlateau'] and WP['wallCount'] == 6 and WP['waterAboveGround'] and WP['waterBelowCurb']
         and abs(WP['waterY'] - 13.86) < 1e-6 and abs(WP['topY'] - 14.35) < 1e-6 and WP['basinDepthNominal'] == 5.0,
@@ -487,9 +556,10 @@ JSON.stringify(out);
         BS['circularBasins']['count'] == 3 and all(b['onPlateau'] and b['field'] >= 34.6 and abs(b['radius'] - 3.0) < 1e-9 for b in cb)
         and all(abs(b['waterY'] - b['groundY'] - 0.45) < 1e-6 for b in cb),
         ' | '.join(f"{b['id']} {b['center']} field {b['field']:.1f}" for b in cb))
-    # ───────────────────────────── B4b 원형공간 4개 실제 위치 안착 (v3.7.3b) ─────────────
-    #  v3.7.3b: 원형공간 4개를 실제 사진·지도 위치(S-Map 10 m 실측)로 되돌림 — 중심·외주 최고 지반은 평탄면 13.80,
-    #  원형쉼터(−115.5,−16) 남서 외주 1점만 평탄면 가장자리(지반 13.79 · field 34.1)에 걸침.
+    # ───────────────────────────── B4b 원형공간 4개 고정 위치 안착 (v3.7.4) ─────────────
+    #  v3.7.4: 사용자가 🛠️ 편집 패널로 맞춰 보낸 JSON 값 4개를 anchors.js 기본값에 영구 고정(굽기) —
+    #  원형극장(−112.5,−57) r12.5 · 환경놀이마당(−127,−34.5) r11.0 · 환경교실(−98,−37) r9.0 · 원형쉼터(−108,−20.5) r8.0.
+    #  네 원 모두 중심·외주 32점 전부 평탄면 13.80(가장자리 걸침 0 · minRingField ≥ 40.8).
     #  · 중심 groundY = 13.80 · onSlope false · 외주 32점 지반 13.75~13.80 안(평탄면 또는 가장자리)
     #  · topY = 외주 최고 + 0.07 > 외주 최고 지반(반달 매립 0 · rimClearance 0.07) · baseY = 외주 최저 − 0.8(공중 부유 0) · 수역 0
     cs = BS['circularSpaces']
@@ -497,7 +567,7 @@ JSON.stringify(out);
                   and abs(c['maxGroundY'] - 13.80) < 1e-3 and c['minGroundY'] >= 13.75 - 1e-9
                   and c['minRingField'] >= 34.0 and c['ringN'] >= 32 and c['ringInRiver'] == 0 for c in cs)
     cs_rim = all(c['topY'] > c['maxGroundY'] + 0.05 and c['baseY'] <= c['minGroundY'] - 0.5 + 1e-9 and c['embedded'] for c in cs)
-    chk('B4', '원형공간 4개(실제 위치 v3.7.3b) 외주 32점 지반 13.75~13.80 평탄면·가장자리 — onSlope false · 반달 매립 0(topY=외주 최고+0.07) · 공중 부유 0(baseY=외주 최저−0.8) · 수역 침범 0',
+    chk('B4', '원형공간 4개(v3.7.4 사용자 JSON 고정) 외주 32점 지반 13.80 평탄면 — onSlope false · 반달 매립 0(topY=외주 최고+0.07) · 공중 부유 0(baseY=외주 최저−0.8) · 수역 침범 0',
         len(cs) == 4 and cs_flat and cs_rim,
         ' | '.join(f"{c['name']} ({c['center'][0]:.1f},{c['center'][1]:.1f}) r{c['radius']} 외주 {c['minGroundY']:.2f}~{c['maxGroundY']:.2f} top {c['topY']:.2f} base {c['baseY']:.2f} field≥{c['minRingField']:.1f}" for c in cs))
 
@@ -641,6 +711,8 @@ JSON.stringify(out);
             'src/buildings/buildKit.js', 'src/landscape/landscapeLayout.js', 'src/landscape/vegetation.js', 'src/landscape/props.js', 'src/landscape/index.js',
             'src/landscape/trailsLayout.js', 'src/landscape/trails36Layout.js', 'src/landscape/trails.js',
             'src/bridges/bridgeKit.js', 'src/config/anchors.js', 'src/terrain/terrainCore.js', 'src/ui/hud.js',
+            # v3.7.4: 시간의 정원 반지하 절토·육교·계단(신규 timeGardenShape.js · heightQuery/island) + 원형공간 편집 패널
+            'src/terrain/timeGardenShape.js', 'src/terrain/heightQuery.js', 'src/terrain/island.js', 'src/ui/editorPanel.js',
         ]
         live_ok = True
         live_bad = []

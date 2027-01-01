@@ -96,9 +96,9 @@ export function buildTrails36Layout(ctx) {
   const fT = frame(tg.center, tg.rot), fW = frame(wp.center, wp.rot);
   const tgHu = tg.size[0] / 2, tgHv = tg.size[1] / 2;     // 20.5 · 20.7
   const wpHu = wp.size[0] / 2, wpHv = wp.size[1] / 2;     // 13.0 · 21.75
-  const tgWallTop = r3(tg.groundY + tg.curbH);            // 14.35
+  const tgWallTop = r3(tg.topY);                          // 13.84 (수조벽 코핑 상단) — v3.7.4 반지하 수조
   const wpWallTop = r3(wp.groundY + wp.curbH);            // 14.35
-  const deckTopT = r3(tgWallTop + T36.wallDeck.topOffset);   // 14.39
+  const deckTopT = r3(tg.overpass.deckTopY);              // 13.90 육교 상면 (timeRing 상면 13.89 + 0.01)
   const deckTopW = r3(wpWallTop + T36.wallDeck.topOffset);   // 14.39
   const gridTop = 13.89;                                   // 지반 13.80 + grid lift 0.09
 
@@ -166,18 +166,21 @@ export function buildTrails36Layout(ctx) {
     }
   };
 
-  // 시간의 정원 내부 격벽 덱 4본: crossU ±6.2 (v 축) · crossV ±6.4 (u 축)
+  // v3.7.4: 시간의 정원은 반지하 생태공원 + 상부 육교(가로 1·세로 3)로 전면 리빌드 —
+  //   기존 격벽 덱 4본·계단 8곳(30단)은 철거됐다(육교·계단은 building-timeGarden 빌더가 담당).
+  //   둘레 순환로(timeRing)는 육교 8개 끝 + 하강 계단 랜딩 2곳이 만나는 자리에서 리본을 끊어(개구부) 접합 패드로 잇는다.
+  //   → 육교 상면 13.90 vs 둘레 산책로 상면 13.89 = 단차 0.01 m(≤ 0.05), z-fight 0.
   const tDeckLift = T36.wallDeck.thick;
-  for (const cu of [-6.2, 6.2]) pushDeck(`timeDeckU${cu > 0 ? 1 : 0}`, 'time', fT, 'v', cu, -(tgHv - 0.225), tgHv - 0.225, deckTopT, tgWallTop, tDeckLift);
-  for (const cv of [-6.4, 6.4]) pushDeck(`timeDeckV${cv > 0 ? 1 : 0}`, 'time', fT, 'u', cv, -(tgHu - 0.225), tgHu - 0.225, deckTopT, tgWallTop, tDeckLift);
-  // 시간의 정원 덱 끝 → 둘레 순환로 계단 8곳
-  for (const cu of [-6.2, 6.2]) {
-    pushSteps(`timeStepU${cu > 0 ? 1 : 0}N`, fT, 'v', cu, -(tgHv - 0.225), tr.v0 + T36.gridHw, deckTopT, gridTop, 4, 13.35);
-    pushSteps(`timeStepU${cu > 0 ? 1 : 0}S`, fT, 'v', cu, +(tgHv - 0.225), tr.v1 - T36.gridHw, deckTopT, gridTop, 3, 13.35);
-  }
-  for (const cv of [-6.4, 6.4]) {
-    pushSteps(`timeStepV${cv > 0 ? 1 : 0}W`, fT, 'u', cv, -(tgHu - 0.225), tr.u0 + T36.gridHw, deckTopT, gridTop, 4, 13.35);
-    pushSteps(`timeStepV${cv > 0 ? 1 : 0}E`, fT, 'u', cv, +(tgHu - 0.225), tr.u1 - T36.gridHw, deckTopT, gridTop, 4, 13.35);
+  const tgLandings = [
+    ['bridgeH_N', fT.uv(6.2, tr.v0), '시간의 정원 육교 가로줄 북서 끝'], ['bridgeH_S', fT.uv(6.2, tr.v1), '시간의 정원 육교 가로줄 남동 끝'],
+    ['bridgeV0_W', fT.uv(tr.u0, -6.4), '시간의 정원 육교 세로줄1 서끝'], ['bridgeV0_E', fT.uv(tr.u1, -6.4), '시간의 정원 육교 세로줄1 동끝'],
+    ['bridgeV1_W', fT.uv(tr.u0, 6.4), '시간의 정원 육교 세로줄2 서끝'], ['bridgeV1_E', fT.uv(tr.u1, 6.4), '시간의 정원 육교 세로줄2 동끝'],
+    ['bridgeV2_W', fT.uv(tr.u0, 15.0), '시간의 정원 육교 세로줄3 서끝'], ['bridgeV2_E', fT.uv(tr.u1, 15.0), '시간의 정원 육교 세로줄3 동끝'],
+    ['stairW', fT.uv(-18.75, tr.v0), '시간의 정원 서측 하강 계단 랜딩'], ['stairE', fT.uv(tr.u1, 19.05), '시간의 정원 동측 하강 계단 랜딩'],
+  ];
+  for (const [lid, p, label] of tgLandings) {
+    gapCircles.push({ id: 'tg_' + lid, kind: 'deck', x: r2(p[0]), z: r2(p[1]), r: 1.32, padR: 1.56, trailIds: ['timeRing'] });
+    extraJunctions.push({ kind: 'deck', label, x: r2(p[0]), z: r2(p[1]), r: 1.56, trailIds: ['timeRing'] });
   }
 
   // ── 3) 수질정화원 · 환경계류 — 북측 순환로 + 내부 격벽 덱·동서 교행로 ───────────────
@@ -200,20 +203,20 @@ export function buildTrails36Layout(ctx) {
   defs.push({ id: 'lawnEW', label: '잔디마당 동-서 산책로', kind: 'grid', hw: T36.lawnHw, cps: [[148.7, 100.0], [104.0, 100.0], [104.0, 63.2]], straight: true, surface: 'marl' });
 
   // ── 5) 서측 곡선 다갈래 동선 — 선유마당 ~ 원형극장 ~ 바람의언덕 ─────────────────────
-  //  westMadang: 북측 수변 순환로(-101.5,-98.25) → 선유마당(-102,-80.5) → 남동 곡선 → 원형극장 북측 회랑(riverLoop −107,−66.5)
-  //   v3.7.3b: 원형공간 4개 실제 위치 복귀 → v3.7.2의 남쪽 곡선(−107.2,−60 … −125.2,−27.4)은 원형극장(−110.5,−50.5)과 환경놀이마당(−129,−31)을 관통하므로
-  //   선유마당에서 곧장 남동쪽으로 내려와 원형극장 북서 회랑(riverLoop 내측 호)에 접합한다.
+  //  westMadang: 북측 수변 순환로(-101.5,-98.25) → 선유마당(-102,-80.5) → 남측 → 주 산책로(mainSpine) 남서 회랑(−102.5,−70.9)
+  //   v3.7.4: 원형극장이 북서(−112.5,−57 · r12.5)로 고정되며 riverLoop가 남서쪽 가장자리로 재배치됐다.
+  //   → riverLoop 북측 호로 내려가던 끝 구간을 끊고, 바로 앞에서 도를 지나는 주 산책로(mainSpine) 북측 호에 직접 접합한다.
   defs.push({
     id: 'westMadang', label: '선유마당~원형극장 곡선 산책로', kind: 'grid', hw: T36.curveHw,
-    cps: [[-101.5, -98.25], [-102.0, -90.0], [-102.0, -80.5], [-102.0, -73.5], [-103.8, -68.6], [-107.0, -66.5]],
+    cps: [[-101.5, -98.25], [-102.0, -90.0], [-102.0, -80.5], [-102.0, -74.8], [-102.25, -72.0], [-102.5, -70.9]],
     surface: 'marl',
   });
-  //  westFan: 선유마당~원형극장 회랑(−102,−73.5) → 원형극장 북측 → 주 산책로(−92,−61)
-  //   v3.7.3b: v3.7.2의 대각 연결로(−114,−52 → −84.4,−20.6)는 새 원형극장·환경교실 원 내부를 지나므로,
-  //   선유마당에서 내려온 길이 원형극장 북측에서 주 산책로 바깥 호와 이어지도록 회랑 안쪽 짧은 연결로로 재설계.
+  //  westFan: 선유마당~원형극장 회랑(−102,−73.5) → 주 산책로(−92,−61)
+  //   v3.7.4: 원형극장이 6.5 m 북서로 옮기며 v3.7.3b의 가운데 제어점(−101.5,−66.5 · −98.5,−63.5)이 원주 여유 0.82~0.88 m로
+  //   바짝 붙었다 → 제어점을 동쪽으로 1 m 가량 물려 원주 여유 ≥ 1.6 m 확보.
   defs.push({
     id: 'westFan', label: '선유마당~중앙 주 산책로 연결로', kind: 'grid', hw: T36.curveHw,
-    cps: [[-102.0, -73.5], [-103.0, -70.0], [-101.5, -66.5], [-98.5, -63.5], [-94.5, -61.5], [-92.0, -61.0]],
+    cps: [[-102.0, -73.5], [-101.6, -71.6], [-100.8, -68.8], [-99.2, -66.2], [-97.1, -63.4], [-94.5, -61.5], [-92.0, -61.0]],
     surface: 'marl',
   });
   //  westWind: 주 산책로(-57,-6.8) → 바람의언덕 → 남측 수변 순환로(-62,24.3)
@@ -284,7 +287,7 @@ export function buildTrails36Layout(ctx) {
     defs, extraJunctions, gapCircles, wallDecks, steps, parking, clearanceExtras,
     meta: {
       lower: { id: T36.lower.id, width: T36.lower.width, hw: T36.lower.hw, cpCount: LOWER_RIVERSIDE_CP.length },
-      timeRing: { u0: tr.u0, u1: tr.u1, v0: tr.v0, v1: tr.v1, hu: tgHu, hv: tgHv, wallTopY: tgWallTop, deckTopY: deckTopT, waterY: r3(tg.waterY), gridTop },
+      timeRing: { u0: tr.u0, u1: tr.u1, v0: tr.v0, v1: tr.v1, hu: tgHu, hv: tgHv, wallTopY: r3(tg.topY), deckTopY: r3(tg.overpass.deckTopY), waterY: r3(tg.waterY), gridTop, floorY: r3(tg.floorY), depth: r3(tg.depth), landings: tgLandings.map(([lid, p]) => ({ id: lid, x: r2(p[0]), z: r2(p[1]), padR: 1.56 })) },
       water: { hu: wpHu, hv: wpHv, wallTopY: wpWallTop, deckTopY: deckTopW, waterY: r3(wp.waterY), gridTop },
       parking: { center: [P.cx, P.cz], rot: P.rot, length: P.len, depth: P.depth, apron: parking.apron, cornerFields: parking.corners },
     },

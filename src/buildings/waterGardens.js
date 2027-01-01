@@ -3,7 +3,7 @@
 // · 수질정화원: 26×43.5 m 4분할 침강 수반(분할 격벽) + 유리 온실 1동(철골+반투명 유리, 장축 22 m)
 
 import * as THREE from 'three';
-import { makeRoot, addBox, addBeam, addCyl, uvBoxGeometry } from './buildKit.js';
+import { makeRoot, addBox, addBeam, addCyl, uvBoxGeometry, uvCylGeometry } from './buildKit.js';
 
 function buildBasinWalls(group, walls, t, topY, M) {
   for (const w of walls) {
@@ -91,28 +91,198 @@ function addLilyPads(group, M, count, w, d, waterY, seed) {
   group.add(inst);
 }
 
+// ── v3.7.4 시간의 정원 — 반지하 생태공원 + 상부 육교(가로 1·세로 3) + 하강 계단 2곳 ─────────────
+//  · 지형(heightQuery/terrainCore hole)은 수조벽 안쪽 면을 실제로 절토(y 9.20) — 이 빌더는 그 개구부를 콘크리트 수조벽·격벽·바닥으로 마감한다.
+//  · 노출 콘크리트 PBR(물자국·세월감) · 내부 십자 격벽(통행 개구부 3곳씩) · 습지 소형 수조 4곳 · 중앙 십자 목재 데크보드 + 디딤석
+//  · 상부 육교: 목재 데크(상면 13.90) + 철골 보·조이스트 + 강관 기둥(3번째 세로 줄) + 양측 난간(가로 난간은 교차부 개구)
+//  · 외곽 수조벽 코핑 위 추락방지 난간(육교·계단 진입부 개구) · 계단 2곳(27 디딤판 + 양측 경사 난간 + 지상 랜딩)
+function tgRailRun(g, M, a, b, baseA, baseB, o) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+  if (L < 0.35) return;
+  const h = o.h || 1.05, sp = o.spacing || 2.2;
+  const n = Math.max(1, Math.round(L / sp));
+  const pm = o.postMat || M.steelDark;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = a[0] + dx * t, v = a[1] + dz * t, by = baseA + (baseB - baseA) * t;
+    addBox(g, pm, 0.06, h + 0.04, 0.06, u, by + (h + 0.04) / 2, v, { tile: 1.2, name: (o.name || 'tg-rail') + '-post' });
+  }
+  const yA = baseA + h + 0.03, yB = baseB + h + 0.03;
+  addBeam(g, M.woodWarm, [a[0], yA, a[1]], [b[0], yB, b[1]], 0.085, 0.06, { tile: 1.2, name: (o.name || 'tg-rail') + '-handrail' });
+  addBeam(g, M.steelSilver, [a[0], baseA + h * 0.54, a[1]], [b[0], baseB + h * 0.54, b[1]], 0.045, 0.04, { tile: 1.2, name: (o.name || 'tg-rail') + '-midrail' });
+  addBeam(g, M.steelDark, [a[0], baseA + 0.09, a[1]], [b[0], baseB + 0.09, b[1]], 0.035, 0.14, { tile: 1.2, name: (o.name || 'tg-rail') + '-toe' });
+}
+
 export function buildTimeGarden(L, M) {
   const g = makeRoot(L.center, L.rot, 'building-timeGarden');
   g.userData = { kind: 'building', buildingId: 'timeGarden' };
   const W = L.size[0], D = L.size[1], t = L.curbT;
-  buildBasinWalls(g, L.walls, t, L.topY, M);
-  // 수면 (격벽 내부 전체)
-  addWaterPlane(g, M.poolWaterLarge, W - 2 * t, D - 2 * t, L.waterY, 'timeGarden-water');
-  // 격벽 위 징검다리(석재 판)·수생식물·수련잎
-  addAquaticPlants(g, M, [
-    { u: -14, v: -14, r: 2.4, h: 1.3 }, { u: 14, v: -13, r: 2.2, h: 1.2 }, { u: -13, v: 13, r: 2.4, h: 1.3 },
-    { u: 14, v: 14, r: 2.3, h: 1.4 }, { u: 0, v: -14, r: 1.8, h: 1.2 }, { u: 0, v: 14, r: 1.8, h: 1.2 },
-    { u: -15, v: 0, r: 1.6, h: 1.1 }, { u: 15, v: 0, r: 1.6, h: 1.1 },
-  ], L.waterY, 77123);
-  addLilyPads(g, M, 26, W - 6, D - 6, L.waterY, 991);
-  // 중앙 십자 격벽 위 목재 데크 발판 (관찰 산책)
-  addBox(g, M.wood, W - 2 * t - 0.4, 0.08, 1.05, 0, L.topY + 0.04, 0, { tile: 1.8, name: 'timeGarden-deck-u' });
-  addBox(g, M.wood, 1.05, 0.08, D - 2 * t - 0.4, 0, L.topY + 0.04, 0, { tile: 1.8, name: 'timeGarden-deck-v' });
-  // 가장자리 석재 테두리 마감
-  addBox(g, M.graniteDark, W + 0.3, 0.10, 0.5, 0, L.topY + 0.02, -D / 2, { tile: 2.2, name: 'timeGarden-curb' });
-  addBox(g, M.graniteDark, W + 0.3, 0.10, 0.5, 0, L.topY + 0.02, D / 2, { tile: 2.2, name: 'timeGarden-curb' });
-  addBox(g, M.graniteDark, 0.5, 0.10, D + 0.3, -W / 2, L.topY + 0.02, 0, { tile: 2.2, name: 'timeGarden-curb' });
-  addBox(g, M.graniteDark, 0.5, 0.10, D + 0.3, W / 2, L.topY + 0.02, 0, { tile: 2.2, name: 'timeGarden-curb' });
+  const hu = W / 2, hv = D / 2;
+  const groundY = L.groundY, topY = L.topY, floorY = L.floorY, baseY = L.baseY;
+  const innerU = L.sunken.innerU, innerV = L.sunken.innerV;
+  const copingH = 0.10;
+  const wallBodyTop = topY - copingH;                       // 콘크리트 벽체 상단 13.74 · 그 위 화강암 코핑 0.10 → 13.84
+
+  // 1) 외곽 콘크리트 수조벽 4면 (노출 콘크리트 PBR — 물자국·거푸집 결) + 화강암 코핑
+  for (const w of L.walls) {
+    const h = wallBodyTop - baseY, yc = (baseY + wallBodyTop) / 2;
+    const alongU = Math.abs(w.b[1] - w.a[1]) < 1e-6;         // false → u 고정 벽(v 방향 길이)
+    if (alongU) addBox(g, M.concrete, w.length + t, h, t, (w.a[0] + w.b[0]) / 2, yc, w.a[1], { tile: 2.4, name: 'tg-basin-wall' });
+    else addBox(g, M.concrete, t, h, w.length + t, w.a[0], yc, (w.a[1] + w.b[1]) / 2, { tile: 2.4, name: 'tg-basin-wall' });
+    // 벽 하단 물때 띠 (짙은 콘크리트 — 반지하 습기·세월감)
+    if (alongU) addBox(g, M.concreteDark, w.length + t + 0.02, 0.55, t + 0.02, (w.a[0] + w.b[0]) / 2, floorY + 0.30, w.a[1], { tile: 2.0, name: 'tg-wall-damp-band' });
+    else addBox(g, M.concreteDark, t + 0.02, 0.55, w.length + t + 0.02, w.a[0], floorY + 0.30, (w.a[1] + w.b[1]) / 2, { tile: 2.0, name: 'tg-wall-damp-band' });
+  }
+  // 코핑 (화강암 0.58 폭 — 안쪽 0.05 오버행 · 모서리 겹침 0 을 위해 u면은 v면 사이 길이로)
+  for (const sv of [-1, 1]) addBox(g, M.graniteDark, W + 0.13, copingH, 0.58, 0, topY - copingH / 2, sv * hv, { tile: 2.0, name: 'tg-coping' });
+  for (const su of [-1, 1]) addBox(g, M.graniteDark, 0.58, copingH, D + 0.13 - 1.16, su * hu, topY - copingH / 2, 0, { tile: 2.0, name: 'tg-coping' });
+
+  // 2) 반지하 바닥 슬래브 (top = floorY 9.20 · 하면 baseY 8.60)
+  addBox(g, M.soil, innerU * 2, floorY - baseY, innerV * 2, 0, (baseY + floorY) / 2, 0, { tile: 2.8, name: 'tg-floor-slab' });
+
+  // 3) 내부 십자 격벽 4면 (바닥→13.62 · 통행 개구부 3곳씩 · 콘크리트)
+  for (const p of L.partitions) {
+    for (const b of p.boxes) {
+      const len = b.a1 - b.a0, mid = (b.a0 + b.a1) / 2, h = b.y1 - b.y0, yc = (b.y0 + b.y1) / 2;
+      if (p.axis === 'v') addBox(g, M.concrete, p.thickness, h, len, p.coord, yc, mid, { tile: 2.3, name: 'tg-partition' });
+      else addBox(g, M.concrete, len, h, p.thickness, mid, yc, p.coord, { tile: 2.3, name: 'tg-partition' });
+    }
+  }
+
+  // 4) 습지 소형 수조 4곳 (조약돌 둑 타원 + 수면 타원)
+  for (const p of L.pools) {
+    const bed = new THREE.Mesh(new THREE.CircleGeometry(1, 40), M.pebble);
+    bed.rotation.x = -Math.PI / 2; bed.scale.set(p.ru + 0.62, p.rv + 0.62, 1);
+    bed.position.set(p.u, floorY + 0.022, p.v); bed.name = 'tg-pool-bed'; bed.renderOrder = 0; g.add(bed);
+    const rim = new THREE.Mesh(new THREE.CircleGeometry(1, 40), M.mud);
+    rim.rotation.x = -Math.PI / 2; rim.scale.set(p.ru + 1.25, p.rv + 1.25, 1);
+    rim.position.set(p.u, floorY + 0.012, p.v); rim.name = 'tg-pool-mud'; rim.renderOrder = 0; g.add(rim);
+    const wat = new THREE.Mesh(new THREE.CircleGeometry(1, 44), M.pondWater);
+    wat.rotation.x = -Math.PI / 2; wat.scale.set(p.ru, p.rv, 1);
+    wat.position.set(p.u, p.waterY, p.v); wat.name = 'tg-pool-water'; wat.renderOrder = 1; g.add(wat);
+  }
+
+  // 5) 반지하 바닥 산책로 — 중앙 십자 목재 데크보드 · 계단 하단 화강암 패드 · 디딤석
+  for (const b of L.floor.boardwalks) {
+    const w = b.u1 - b.u0, d = b.v1 - b.v0;
+    addBox(g, M.wood, w, 0.07, d, (b.u0 + b.u1) / 2, b.topY - 0.035, (b.v0 + b.v1) / 2, { tile: 1.6, name: 'tg-floor-boardwalk' });
+    // 데크보드 이음 띠 (0.9 m 간격 얇은 woodDark)
+    if (d > w) { for (let k = 1; k * 0.9 < d - 0.3; k++) addBox(g, M.woodDark, w - 0.06, 0.012, 0.05, (b.u0 + b.u1) / 2, b.topY + 0.008, b.v0 + k * 0.9, { tile: 1.4, name: 'tg-board-joint' }); }
+    else { for (let k = 1; k * 0.9 < w - 0.3; k++) addBox(g, M.woodDark, 0.05, 0.012, d - 0.06, b.u0 + k * 0.9, b.topY + 0.008, (b.v0 + b.v1) / 2, { tile: 1.4, name: 'tg-board-joint' }); }
+  }
+  for (const p of L.floor.pads) addBox(g, M.granite, p.u1 - p.u0, 0.10, p.v1 - p.v0, (p.u0 + p.u1) / 2, p.topY - 0.05, (p.v0 + p.v1) / 2, { tile: 1.8, name: 'tg-floor-pad' });
+  if (L.floor.stones.length) {
+    const sg = uvCylGeometry(1, 1, 0.09, 14, 1.6);
+    const inst = new THREE.InstancedMesh(sg, M.graniteDark, L.floor.stones.length);
+    inst.name = `tg-stepping-stones-${L.floor.stones.length}`;
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+    L.floor.stones.forEach((st, i) => {
+      e.set(0, (i * 1.37) % 6.283, 0); q.setFromEuler(e);
+      pos.set(st.u, st.y - 0.045, st.v); sc.set(st.r, 1, st.r * 0.84);
+      mtx.compose(pos, q, sc); inst.setMatrixAt(i, mtx);
+    });
+    inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; g.add(inst);
+  }
+
+  // 6) 상부 육교(보행 데크교) — 가로 1줄 + 세로 3줄 (교차부는 가로 데크가 연속 · 세로 3줄이 양측면에 맞대어 끊김)
+  const ov = L.overpass;
+  const deckTop = ov.deckTopY, plankT = ov.plankT, beamH = ov.beamH, beamW = ov.beamW, bw = ov.width, bHalf = bw / 2;
+  const beamTop = deckTop - plankT, beamBot = beamTop - beamH;
+  for (const d of ov.decks) {
+    const len = d.a1 - d.a0, mid = (d.a0 + d.a1) / 2;
+    const isV = d.axis === 'v';
+    // 목재 데크 상판 (상면 13.90) + 이음 띠
+    if (isV) addBox(g, M.wood, bw, plankT, len, d.coord, deckTop - plankT / 2, mid, { tile: 1.7, name: 'tg-bridge-deck' });
+    else addBox(g, M.wood, len, plankT, bw, mid, deckTop - plankT / 2, d.coord, { tile: 1.7, name: 'tg-bridge-deck' });
+    for (let k = 1; k * 1.8 < len - 0.25; k++) {
+      const a = d.a0 + k * 1.8;
+      if (isV) addBox(g, M.woodDark, bw - 0.04, 0.012, 0.045, d.coord, deckTop + 0.007, a, { tile: 1.4, name: 'tg-bridge-plank-joint' });
+      else addBox(g, M.woodDark, 0.045, 0.012, bw - 0.04, a, deckTop + 0.007, d.coord, { tile: 1.4, name: 'tg-bridge-plank-joint' });
+    }
+    // 철골 주거더 2본 (단면 0.16 × 0.22) + 횡조이스트
+    for (const sd of [-1, 1]) {
+      const off = sd * (bHalf - 0.28);
+      if (isV) addBox(g, M.steelDark, beamW, beamH, len, d.coord + off, beamTop - beamH / 2, mid, { tile: 1.8, name: 'tg-bridge-girder' });
+      else addBox(g, M.steelDark, len, beamH, beamW, mid, beamTop - beamH / 2, d.coord + off, { tile: 1.8, name: 'tg-bridge-girder' });
+    }
+    const nJ = Math.max(1, Math.round(len / 2.2));
+    for (let k = 0; k <= nJ; k++) {
+      const a = d.a0 + (len * k) / nJ;
+      if (isV) addBox(g, M.steelDark, bw - 0.46, 0.10, 0.08, d.coord, beamTop - 0.06, a, { tile: 1.8, name: 'tg-bridge-joist' });
+      else addBox(g, M.steelDark, 0.08, 0.10, bw - 0.46, a, beamTop - 0.06, d.coord, { tile: 1.8, name: 'tg-bridge-joist' });
+    }
+    // 양측 안전 난간 — 가로 데크는 교차부(railGaps)에서 끊는다
+    const gaps = (d.railGaps || []).slice().sort((p, q) => p.c - q.c);
+    for (const sd of [-1, 1]) {
+      const off = sd * (bHalf - 0.075);
+      let cur = d.a0 + 0.12;
+      const end = d.a1 - 0.12;
+      const runs = [];
+      for (const gp of gaps) {
+        const ga = gp.c - gp.half, gb = gp.c + gp.half;
+        if (ga > cur + 0.2) runs.push([cur, Math.min(ga, end)]);
+        cur = Math.max(cur, gb);
+      }
+      if (end > cur + 0.2) runs.push([cur, end]);
+      for (const [ra, rb] of runs) {
+        if (isV) tgRailRun(g, M, [d.coord + off, ra], [d.coord + off, rb], deckTop, deckTop, { h: ov.railH, name: 'tg-bridge-rail' });
+        else tgRailRun(g, M, [ra, d.coord + off], [rb, d.coord + off], deckTop, deckTop, { h: ov.railH, name: 'tg-bridge-rail' });
+      }
+    }
+    // 지지 강관 기둥 (세 번째 세로 줄 — 격벽 없는 곳): 바닥 9.20 → 보 하면 13.63
+    for (const pu of (d.piers || [])) {
+      for (const sd of [-1, 1]) {
+        const off = sd * (bHalf - 0.28);
+        const h = beamBot - floorY;
+        addCyl(g, M.steelDark, 0.135, 0.15, h, pu, floorY + h / 2, d.coord + off, { tile: 1.5, radial: 10, name: 'tg-bridge-pier' });
+        addBox(g, M.steelDark, 0.36, 0.05, 0.36, pu, floorY + 0.025, d.coord + off, { tile: 1.2, name: 'tg-bridge-pier-base' });
+      }
+      addBox(g, M.steelDark, 0.14, 0.14, bw - 0.72, pu, beamBot - 0.09, d.coord, { tile: 1.4, name: 'tg-bridge-pier-cap' });
+    }
+  }
+
+  // 7) 하강 계단 2곳 — 콘크리트 27 디딤판 + 목재/강관 양측 난간 + 지상 랜딩(화강암 13.90)
+  for (const s of L.stairs) {
+    const land = s.landing;
+    const lw = land.u1 - land.u0, ld = land.v1 - land.v0;
+    addBox(g, M.granite, lw, 0.10, ld, (land.u0 + land.u1) / 2, land.topY - 0.05, (land.v0 + land.v1) / 2, { tile: 1.8, name: 'tg-stair-landing' });
+    // 랜딩 가장자리 연석 띠
+    if (s.runAxis === 'v') addBox(g, M.graniteDark, lw + 0.04, 0.06, 0.12, (land.u0 + land.u1) / 2, land.topY + 0.0, land.v0 + 0.06, { tile: 1.6, name: 'tg-stair-landing-curb' });
+    else addBox(g, M.graniteDark, 0.12, 0.06, ld + 0.04, land.u1 - 0.06, land.topY + 0.0, (land.v0 + land.v1) / 2, { tile: 1.6, name: 'tg-stair-landing-curb' });
+    for (const k of s.steps) {
+      const w = k.u1 - k.u0, d = k.v1 - k.v0, h = k.topY - k.bottomY, yc = k.topY - h / 2;
+      addBox(g, M.concrete, w, h, d, (k.u0 + k.u1) / 2, yc, (k.v0 + k.v1) / 2, { tile: 1.6, name: 'tg-stair-step' });
+      // 디딤판 앞코 화강암 논징 (0.03 m)
+      if (s.runAxis === 'v') addBox(g, M.graniteDark, w, 0.03, 0.06, (k.u0 + k.u1) / 2, k.topY + 0.012, k.v1 - 0.03, { tile: 1.4, name: 'tg-stair-nosing' });
+      else addBox(g, M.graniteDark, 0.06, 0.03, d, k.u0 + 0.03, k.topY + 0.012, (k.v0 + k.v1) / 2, { tile: 1.4, name: 'tg-stair-nosing' });
+    }
+    // 양측 경사 난간 — 상단 랜딩(13.90) → 하단 바닥(9.20)
+    const a0 = s.across[0] + 0.08, a1 = s.across[1] - 0.08;
+    if (s.runAxis === 'v') {
+      const vTop = s.topCoord - 0.05, vBot = s.bottomCoord + 0.02;
+      for (const au of [a0, a1]) tgRailRun(g, M, [au, vTop], [au, vBot], s.topY, s.bottomY, { h: 1.02, spacing: 2.0, name: 'tg-stair-rail' });
+    } else {
+      const uTop = s.topCoord + 0.05, uBot = s.bottomCoord - 0.02;
+      for (const av of [a0, a1]) tgRailRun(g, M, [uTop, av], [uBot, av], s.topY, s.bottomY, { h: 1.02, spacing: 2.0, name: 'tg-stair-rail' });
+    }
+  }
+
+  // 7b) 덩굴원 퍼골라 (반지하 바닥 u 18.3 · v 11.0 · 2.8×3.2 m) — 목재 기둥 4 + 상부 보·슬랫 (담쟁이 카드는 zones37 buildVines)
+  {
+    const pu = 18.3, pv = 11.0, pw = 2.8, pd = 3.2, ph = 2.35;
+    const pTop = floorY + ph;
+    for (const su of [-1, 1]) for (const sv of [-1, 1]) addBox(g, M.woodDark, 0.15, ph, 0.15, pu + su * (pw / 2 - 0.12), floorY + ph / 2, pv + sv * (pd / 2 - 0.12), { tile: 1.4, name: 'tg-pergola-post' });
+    for (const su of [-1, 1]) addBox(g, M.woodDark, 0.12, 0.16, pd, pu + su * (pw / 2 - 0.12), pTop + 0.08, pv, { tile: 1.4, name: 'tg-pergola-beam' });
+    for (let k = 0; k < 7; k++) addBox(g, M.wood, pw + 0.35, 0.06, 0.11, pu, pTop + 0.19, pv - pd / 2 + 0.2 + (k * (pd - 0.4)) / 6, { tile: 1.4, name: 'tg-pergola-slat' });
+    for (const sv of [-1, 1]) addBox(g, M.wood, pw, 0.10, 0.09, pu, pTop + 0.12, pv + sv * (pd / 2 - 0.12), { tile: 1.4, name: 'tg-pergola-purlin' });
+  }
+
+  // 8) 외곽 지상 추락방지 난간 — 수조벽 코핑 위(13.84) 둘레, 육교·계단 진입부는 개구
+  for (const r of L.rimRail) {
+    for (const [a, b] of r.segments) {
+      if (r.fixedAxis === 'v') tgRailRun(g, M, [a, r.coord], [b, r.coord], r.baseY, r.baseY, { h: r.height, spacing: 2.1, name: 'tg-rim-rail' });
+      else tgRailRun(g, M, [r.coord, a], [r.coord, b], r.baseY, r.baseY, { h: r.height, spacing: 2.1, name: 'tg-rim-rail' });
+    }
+  }
   return g;
 }
 

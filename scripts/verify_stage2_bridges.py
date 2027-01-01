@@ -85,6 +85,7 @@ def main():
     datum_src = strip_esm(read('src/config/datum.js'))
     anchors_src = strip_esm(read('src/config/anchors.js'))
     grs_src = strip_esm(read('src/terrain/gateRoadShape.js'))
+    tgs_src = strip_esm(read('src/terrain/timeGardenShape.js'))
     hq_src = strip_esm(read('src/terrain/heightQuery.js'))
     bg_src = strip_esm(read('src/bridges/bridgeGeometry.js'))
 
@@ -93,6 +94,7 @@ const GROUNDS = {json.dumps(grounds, ensure_ascii=False)};
 {datum_src}
 {anchors_src}
 {grs_src}
+{tgs_src}
 {hq_src}
 {bg_src}
 configureGrounds(GROUNDS);

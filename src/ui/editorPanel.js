@@ -12,7 +12,8 @@
 //   Δx·Δz·Δy·yaw 오프셋만 더한다. 모든 오프셋이 0 이면 기존 좌표·회전과 100% 동일(부동소수점까지 같은 값).
 // · localStorage 자동 저장/복원 키:
 //     건물    seonyudo2037.buildings.overrides.v2  (v3.8.2 기본값에 사용자 편집 6곳이 구워져 키를 v2 로 승격)
-//     원형공간 seonyudo2037.circular.overrides.v1  (v3.7.3b 신규 — 건물 키와 충돌 없음 · (?resetEdit=1 이면 둘 다 초기화))
+//     원형공간 seonyudo2037.circular.overrides.v2  (v3.7.4: 사용자 JSON 값 4개를 anchors.js 기본값에 구워 키를 v2 로 승격 —
+//              초기화 시 구 v1 키(seonyudo2037.circular.overrides.v1)는 무조건 삭제해 이중 이동·축소 0)
 //   로드 시 구버전 건물 v1·다리 편집 키는 삭제·무시한다.
 // · ☰ 메뉴 HUD 와 상호 배타(onOpenChange) · 선택 시 카메라 650ms 포커스 · 청록 반투명 강조 링 표시
 // · 📋 설정 복사(JSON) — { version, tool, buildings, circularSpaces } : 원형공간 4개의 dx·dz·dy·radius·center 포함
@@ -20,8 +21,10 @@
 import * as THREE from 'three';
 
 export const EDITOR_STORAGE_KEY = 'seonyudo2037.buildings.overrides.v2';
-export const CIRCULAR_STORAGE_KEY = 'seonyudo2037.circular.overrides.v1';
+export const CIRCULAR_STORAGE_KEY = 'seonyudo2037.circular.overrides.v2';
 export const LEGACY_EDITOR_STORAGE_KEYS = ['seonyudo2037.buildings.overrides.v1', 'seonyudo2037.editor.overrides.v2', 'seonyudo2037.editor.overrides.v1'];
+// v3.7.4: 원형공간 키 v1 은 폐기 — 사용자 JSON 값이 기본값으로 구워졌으므로 남아 있으면 이중 적용된다 → 초기화 시 무조건 삭제
+export const LEGACY_CIRCULAR_STORAGE_KEYS = ['seonyudo2037.circular.overrides.v1'];
 
 export const BUILDING_FIELDS = [
   { key: 'dx', label: 'Δx (동+)', min: -40, max: 40, step: 0.5, def: 0, unit: 'm', digits: 1 },
@@ -60,8 +63,8 @@ export const CIRCULAR_TARGETS = [
   { id: 'circular_2', label: '환경교실', root: 'circularSpace-2', index: 2 },
   { id: 'circular_3', label: '원형쉼터', root: 'circularSpace-3', index: 3 },
 ];
-// userData 가 없을 때(방어) 쓰는 기본 반지름 — anchors.js 기본값과 동일
-const CIRCULAR_FALLBACK_RADIUS = [12.5, 11.0, 9.5, 8.5];
+// userData 가 없을 때(방어) 쓰는 기본 반지름 — anchors.js 기본값(v3.7.4)과 동일
+const CIRCULAR_FALLBACK_RADIUS = [12.5, 11.0, 9.0, 8.0];
 
 function targetOf(id) {
   for (const t of BUILDING_TARGETS) if (t.id === id) return t;
@@ -128,9 +131,10 @@ export function createEditorPanel(opts) {
   for (const t of BUILDING_TARGETS) state.offsets[t.id] = zeroOffsets();
   for (const t of CIRCULAR_TARGETS) state.circular[t.id] = zeroCircular();
 
-  // ── 구버전(다리 편집) 저장값 제거 — 새 건물·원형공간 편집 키와 충돌하지 않도록 삭제·무시 ──
+  // ── 구버전(다리 편집 · 원형공간 v1) 저장값 제거 — 새 건물·원형공간 편집 키와 충돌하지 않도록 삭제·무시 ──
   try {
     for (const k of LEGACY_EDITOR_STORAGE_KEYS) window.localStorage.removeItem(k);
+    for (const k of LEGACY_CIRCULAR_STORAGE_KEYS) window.localStorage.removeItem(k);
   } catch (e) { /* 무시 */ }
 
   // ── localStorage 복원 (?resetEdit=1 이면 삭제) ─────────────────────────────
@@ -171,7 +175,7 @@ export function createEditorPanel(opts) {
     let d = null;
     try { d = JSON.parse(raw); } catch (e) { return false; }
     if (!d || typeof d !== 'object') return false;
-    // 저장 형식: { version:1, tool, circularSpaces: { circular_0: {dx,dz,dy,radius}, … } }
+    // 저장 형식: { version:2, tool, circularSpaces: { circular_0: {dx,dz,dy,radius}, … } }
     const src = (d.circularSpaces && typeof d.circularSpaces === 'object') ? d.circularSpaces
       : (d.circular && typeof d.circular === 'object' ? d.circular : null);
     if (!src) return false;
@@ -456,7 +460,7 @@ export function createEditorPanel(opts) {
     try {
       const cc = changedCircular();
       if (Object.keys(cc).length) window.localStorage.setItem(CIRCULAR_STORAGE_KEY, JSON.stringify({
-        version: 1, tool: 'seonyudo-2037-3d circular space editor', circularSpaces: cc,
+        version: 2, tool: 'seonyudo-2037-3d circular space editor', circularSpaces: cc,
       }));
       else window.localStorage.removeItem(CIRCULAR_STORAGE_KEY);
     } catch (e) { /* 저장소 차단 시 무시 */ }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { DESIGN_EL } from '../config/datum.js';
 import { PROFILE_CONST, getFieldAt, getHeightInZone } from './heightQuery.js';
 import { gateRoadDetailEdge } from './gateRoadShape.js';
+import { timeGardenHoleCorners } from './timeGardenShape.js';
 import {
   buildAdaptiveGround, buildSkirt, createSurfaceMaterial, createSkirtMaterial,
 } from './terrainCore.js';
@@ -26,9 +27,13 @@ export function buildIsland(groundDef, textures) {
   group.name = 'ground-A-seonyudo';
   const fieldFn = (x, z) => getFieldAt(x, z, groundDef.id);
   const heightFn = (x, z) => getHeightInZone(x, z, groundDef.id);
+  // v3.7.4: 시간의 정원 반지하 생태공원 — 수조벽 안쪽 면을 지형 삼각망의 실제 구멍(hole)으로 절토한다.
+  //   법선은 절토면에 끌리지 않도록 지상 높이만으로 계산한다(개구부 가장자리 음영 아티팩트 0).
+  const normalHeightFn = (x, z) => getHeightInZone(x, z, groundDef.id, true, true);
 
   const surface = buildAdaptiveGround(groundDef, {
-    fieldFn, heightFn,
+    fieldFn, heightFn, normalHeightFn,
+    holes: [timeGardenHoleCorners()],
     // 양화대교 교차부 성토 둔덕(정상 → 사면 → 검문소 기단 절개부)의 곡률 세분화에 여유 패스 확보
     maxPasses: 16,
     // v3.8.1: 성토 사면 곡률 오차를 0.35 → 0.12 m 로 낮춰 지면 표면이 해석 지형에 더 가깝게 (정문 진입로 밀착 여유 확보)
