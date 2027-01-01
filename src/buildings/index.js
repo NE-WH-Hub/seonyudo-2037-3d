@@ -36,7 +36,12 @@ export function buildBuildings(M, layout) {
   group.add(buildCircularBasins(L.circularBasins, M));
   group.add(buildBirdHide(L.birdHide, M));
   // 재질별 정적 메시 병합 — 드로우콜 최소화 (InstancedMesh 는 유지)
-  for (const child of group.children.slice()) mergeStatic(child);
+  // v3.7.3b: 원형공간 4개(buildings-circularSpaces)는 🛠️ 편집 패널에서 개별 원을 실시간 이동·반경 스케일해야 하므로
+  //  병합하지 않고 circularSpace-0..3 자식 그룹(드럼·원판·링·계단·기둥·데크)을 그대로 둔다(메시 약 18개 추가).
+  for (const child of group.children.slice()) {
+    if (child.name === 'buildings-circularSpaces') continue;
+    mergeStatic(child);
+  }
   return { group, layout: L, summary: buildBuildingsSummary() };
 }
 

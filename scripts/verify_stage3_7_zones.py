@@ -22,7 +22,7 @@ Z9  삼각형 예산 가드 — 경량 배합 확인: 기존 고해상 shrub_a+s
 Z10 문서·구문·배선·에셋 — esprima 파싱 9파일 · scene.js(__SY_ZONES37) · zones37.js(buildZones37·lite) · 외부 CDN 핫링크 0
     · assetManifest 텍스처 13세트(39장)·모델 29종 = 디스크 1:1 · credits 42개 전부 CC0 Poly Haven · 용량 일치 · docs/STAGE3_7_ZONE_AUDIT.md 9개 구역 절
 Z11 보존 — 기존 3단계 배치 개수 불변(교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6)
-    · 산책로 28본 4038.6 m 불변 · archive/v1-v24 커밋 4b72dee 미변경(가능 시)
+    · 산책로 28본 4054.95 m(v3.7.3b) · archive/v1-v24 커밋 4b72dee 미변경(가능 시)
 L1  라이브 https://ne-wh-hub.github.io/seonyudo-2037-3d/ — 3.7단계 소스·신규 CC0 에셋 HTTP 200 + sha1 일치
 
 실행: python3 scripts/verify_stage3_7_zones.py            (종료코드 0 = 전부 통과)
@@ -641,14 +641,14 @@ def main():
     O = D['old']
     old_ok = (O['trees'] == 81 and O['willows'] == 10 and O['reeds'] == 297 and O['shrubs'] == 61 and O['rocks'] == 10
               and O['benches'] == 21 and O['lamps'] == 16 and O['signs'] == 7 and O['pergolas'] == 3 and O['picnicSets'] == 3
-              and O['planterBoxes'] == 6 and O['trailCount'] == 29 and abs(O['trailLength'] - 4065.44) < 0.5)
+              and O['planterBoxes'] == 6 and O['trailCount'] == 28 and abs(O['trailLength'] - 4054.95) < 0.5)
     arch = 'unknown'
     try:
         arch = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'origin/archive/v1-v24'], stderr=subprocess.DEVNULL).decode().strip()
     except Exception as e:
         arch = 'skip(' + type(e).__name__ + ')'
     arch_ok = arch.startswith('skip') or arch.startswith('4b72dee')
-    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 29본 4065.44 m(v3.7.3: riverLoop 서측 원형공간 우회 굽이 정리 −7.92 m + spurCircularSpaces 신설 +38.98 m = +31.06 m) · archive/v1-v24 4b72dee 미변경',
+    chk('Z11', '기존 3단계 자산 보존 — 교목 81·수양버들 10·갈대 297·관목 61·바위 10·벤치 21·가로등 16·안내판 7·퍼골라 3·피크닉 3·플랜터 6 불변 · 산책로 28본 4054.95 m(v3.7.3b: 원형공간 실제 위치 복귀 — riverLoop 북측 호 +62.91 m·mainSpine 북측 호 +34.50 m·westMadang/westFan 재설계 −69.3 m·spurCircularSpaces 폐기 −38.98 m) · archive/v1-v24 4b72dee 미변경',
         old_ok and arch_ok, f"기존 {O} · archive {arch[:12]}")
 
     # ───────────────────────── L1 라이브 ─────────────────────────

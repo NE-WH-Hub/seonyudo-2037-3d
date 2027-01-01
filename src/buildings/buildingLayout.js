@@ -503,10 +503,12 @@ export function layoutRestroom() {
 }
 
 // ── 10. 원형공간 4개 (원형극장 · 환경놀이마당 · 환경교실 · 원형쉼터) ──────────
-// 2027-01-01 (v3.7.3): 4곳 모두 평탄면(y 13.80) 안쪽으로 이동 — 중심 1점이 아니라 외주 32점을 전부 검사한다.
-//   · topY = maxRingG + 0.07 → 전 외주 지반보다 0.07 m 높음(반달처럼 지형에 묻히는 외주 0건)
-//   · baseY = minRingG − 0.8 → 전 외주 지반보다 0.8 m 아래까지 기단 드럼이 내려가 공중 부유 0건
-//   · onSlope = 중심·외주 어느 한 점이라도 평탄면(y 13.80 ± 0.05)을 벗어나거나 수역이면 true
+// 2027-01-01 (v3.7.3 → v3.7.3b): 4곳을 실제 사진·지도 위치(S-Map 10 m 실측)로 되돌림 — 중심 1점이 아니라 외주 32점을 전부 검사한다.
+//   · topY = maxRingG + 0.07 → 외주 최고 지반보다 0.07 m 높음(반달처럼 지형에 묻히는 외주 0건 · rimClearance 0.07)
+//   · baseY = minRingG − 0.8 → 외주 최저 지반보다 0.8 m 아래까지 기단 드럼이 내려가 공중 부유 0건(baseEmbedMin 0.8)
+//   · onSlope = 중심·외주 최소 지반이 평탄면(y 13.80 − 0.05) 아래이거나 외주 최고가 +0.05 초과·수역이면 true
+//   · v3.7.3b 실측: 4곳 모두 중심 13.80 · 외주 13.79~13.80(원형쉼터 남서 외주 1점 13.79 · field 34.1 가장자리) → onSlope false
+//   · 원형공간 4개는 buildBuildings 에서 mergeStatic 제외 → 🛠️ 편집 패널이 circularSpace-i 자식 그룹을 개별 이동·반경 스케일
 const CIRCULAR_RING_N = 32;
 export function layoutCircularSpaces() {
   const items = ANCHORS.island.circularSpaces.items;

@@ -307,8 +307,8 @@ JSON.stringify({
     lower_ok = (low['kind'] == 'lower' and 3.0 - 1e-6 <= low['width'] <= 3.6 + 1e-6 and low['closed']
                 and low['length'] >= 1600.0 and len(lowst) >= 1000 and low['surface'] == 'concrete' and abs(low['lift'] - 0.10) < 1e-9)
     hier_ok = ('lower' in kinds) and ('grid' in kinds) and ('ramp' in kinds) and len(kinds) == 6
-    chk('S1', '3.6 계층·치수 — 하부 강변 일주 lowerRiverside(kind lower · 3.3 m[3.0~3.6] · 노출 콘크리트 · 폐합) · 정원·광장 격자 12본(kind grid · 2.0~3.0 m) · 계층 6종',
-        lower_ok and len(grid_trails) == 12 and grid_w_ok and hier_ok and totals['byKind']['lower'] > 1600 and totals['byKind']['grid'] > 500,
+    chk('S1', '3.6 계층·치수 — 하부 강변 일주 lowerRiverside(kind lower · 3.3 m[3.0~3.6] · 노출 콘크리트 · 폐합) · 정원·광장 격자 12본(kind grid · 2.0~3.0 m) · 계층 6종 (v3.7.3b: westMadang·westFan 재설계로 grid 479.5 m)',
+        lower_ok and len(grid_trails) == 12 and grid_w_ok and hier_ok and totals['byKind']['lower'] > 1600 and totals['byKind']['grid'] > 470,
         f"lower {low['width']} m · {low['length']} m · 표본 {len(lowst)} · 표면 {low['surface']} · 폐합 {low['closed']}"
         + f" · grid {len(grid_trails)}본 " + ' '.join(f"{t['id']}({t['width']})" for t in grid_trails)
         + f" · byKind lower {totals['byKind']['lower']} m · grid {totals['byKind']['grid']} m · 전체 {totals['count']}본 {totals['length']} m")

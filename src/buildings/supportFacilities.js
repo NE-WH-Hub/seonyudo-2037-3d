@@ -132,6 +132,10 @@ export function buildCircularSpaces(L, M) {
     const g = new THREE.Group();
     g.position.set(c.center[0], 0, c.center[1]);
     g.name = `circularSpace-${idx}`;
+    // v3.7.3b: 🛠️ 편집 패널이 원형공간별로 이동(Δx·Δz·Δy)·크기(반경 r)를 실시간 적용할 수 있도록
+    //  기준값(중심·기본 반지름·기본 상면/기단 높이)을 userData 에 보존한다 (mergeStatic 대상에서 제외됨).
+    g.userData = { kind: 'circularSpace', circularId: `circular_${idx}`, circularIndex: idx, name: c.name,
+      baseCenter: [c.center[0], c.center[1]], baseRadius: c.radius, baseTopY: c.topY, baseBaseY: c.baseY };
     const h = c.topY - c.baseY;
     const yc = (c.baseY + c.topY) / 2;
     // 외곽 원통 기단 (사면 매립)

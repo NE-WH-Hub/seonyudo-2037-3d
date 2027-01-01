@@ -69,6 +69,10 @@
     .editor-chip:hover { background:#fff; border-color:rgba(42,60,72,.35); }
     .editor-chip.active { background:#2f4653; color:#fff; border-color:#2f4653; }
     .editor-chip.modified:not(.active) { background:#e6f7fb; border-color:#22a5c4; color:#0e5a6e; }
+    /* 원형공간 4개 칩 — 건물 칩과 구분되는 청록 계열 (v3.7.3b) */
+    .editor-cpick { margin-top:9px; padding-top:8px; border-top:1px dashed var(--line); }
+    .editor-chip.circ { border-color:#8fd0dd; }
+    .editor-chip.circ.active { background:#0e7490; border-color:#0e7490; color:#fff; }
     .editor-rows { margin-top:8px; display:flex; flex-direction:column; gap:7px; }
     .ed-row { border-top:1px solid var(--line); padding-top:6px; }
     .ed-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }

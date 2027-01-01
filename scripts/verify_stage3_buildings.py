@@ -487,13 +487,17 @@ JSON.stringify(out);
         BS['circularBasins']['count'] == 3 and all(b['onPlateau'] and b['field'] >= 34.6 and abs(b['radius'] - 3.0) < 1e-9 for b in cb)
         and all(abs(b['waterY'] - b['groundY'] - 0.45) < 1e-6 for b in cb),
         ' | '.join(f"{b['id']} {b['center']} field {b['field']:.1f}" for b in cb))
-    # ───────────────────────────── B4b 원형공간 4개 평탄면 안착 (v3.7.3) ─────────────
-    #  외주 32점 전부 지반 13.80(평탄면 · field ≥ 34.6) · onSlope false · topY > 외주 최고 지반(반달 매립 0) · baseY ≤ 외주 최저 지반 − 0.5(공중 부유 0)
+    # ───────────────────────────── B4b 원형공간 4개 실제 위치 안착 (v3.7.3b) ─────────────
+    #  v3.7.3b: 원형공간 4개를 실제 사진·지도 위치(S-Map 10 m 실측)로 되돌림 — 중심·외주 최고 지반은 평탄면 13.80,
+    #  원형쉼터(−115.5,−16) 남서 외주 1점만 평탄면 가장자리(지반 13.79 · field 34.1)에 걸침.
+    #  · 중심 groundY = 13.80 · onSlope false · 외주 32점 지반 13.75~13.80 안(평탄면 또는 가장자리)
+    #  · topY = 외주 최고 + 0.07 > 외주 최고 지반(반달 매립 0 · rimClearance 0.07) · baseY = 외주 최저 − 0.8(공중 부유 0) · 수역 0
     cs = BS['circularSpaces']
-    cs_flat = all(c['onSlope'] is False and abs(c['groundY'] - 13.80) < 1e-3 and abs(c['minGroundY'] - 13.80) < 1e-3
-                  and abs(c['maxGroundY'] - 13.80) < 1e-3 and c['minRingField'] >= 34.6 and c['ringN'] >= 32 and c['ringInRiver'] == 0 for c in cs)
+    cs_flat = all(c['onSlope'] is False and abs(c['groundY'] - 13.80) < 1e-3
+                  and abs(c['maxGroundY'] - 13.80) < 1e-3 and c['minGroundY'] >= 13.75 - 1e-9
+                  and c['minRingField'] >= 34.0 and c['ringN'] >= 32 and c['ringInRiver'] == 0 for c in cs)
     cs_rim = all(c['topY'] > c['maxGroundY'] + 0.05 and c['baseY'] <= c['minGroundY'] - 0.5 + 1e-9 and c['embedded'] for c in cs)
-    chk('B4', '원형공간 4개 외주 32점 전부 평탄면(y 13.80 · field ≥ 34.6) — onSlope false · 반달 매립 0(topY=외주 최고+0.07) · 공중 부유 0(baseY=외주 최저−0.8) · 수역 침범 0',
+    chk('B4', '원형공간 4개(실제 위치 v3.7.3b) 외주 32점 지반 13.75~13.80 평탄면·가장자리 — onSlope false · 반달 매립 0(topY=외주 최고+0.07) · 공중 부유 0(baseY=외주 최저−0.8) · 수역 침범 0',
         len(cs) == 4 and cs_flat and cs_rim,
         ' | '.join(f"{c['name']} ({c['center'][0]:.1f},{c['center'][1]:.1f}) r{c['radius']} 외주 {c['minGroundY']:.2f}~{c['maxGroundY']:.2f} top {c['topY']:.2f} base {c['baseY']:.2f} field≥{c['minRingField']:.1f}" for c in cs))
 
