@@ -80,14 +80,14 @@ v6.0은 `걷기`에 들어가면 **기본값을 GTA식 3인칭(캐릭터 등 뒤
 ## 6. 배선·성능
 
 - `src/core/scene.js` — `createGameWorld({ scene, camera, walker, getMode, setMode, isInterior })` · `game.update(t, dt, mode)` · `setCamMode/toggleCamMode/toggleVehicle/dismountVehicle` · 해시 `#camMode=` · `window.__SY_GAME` · `window.__SY_EXPERIENCE.setCamMode · mountVehicle · dismountVehicle · vehicleSnapshot · stampSnapshot · stampRestart` · `__SY_STATS().experience.game`.
-- **조망(궤도) 모드에서는 게임 월드 그룹을 숨긴다** → 초기 draw calls 는 v5.1 과 동일한 **662(< 700) · tris 2,186,202**. 걷기 3인칭에서는 아바타 18메시(그림자 포함)+NPC 인스턴스 8+탈것 12+스탬프 4가 더해지며, 검증 R9 측정(중앙 계단 광장 지하 3인칭)에서 **draw calls 421 · frame tris 2,165,570**(시점·프러스텀에 따라 걷기 3인칭 400~430, 오리배 한강 257~425)으로 확인됐다.
+- **조망(궤도) 모드에서는 게임 월드 그룹을 숨긴다** → 초기 draw calls 는 v5.1 과 동일한 **662(< 700) · tris 2,186,202**. 걷기 3인칭에서는 아바타 18메시(그림자 포함)+NPC 인스턴스 8+탈것 12+스탬프 4가 더해지며, 검증 R9 측정(중앙 계단 광장 지하 3인칭)에서 **draw calls 421 · frame tris 2,165,570**, 라이브 캡처 6컷에서는 **322~521 draw calls · 2.12~2.19M tris**(시점·프러스텀에 따라 다름)로 확인됐다.
 - HUD(`src/ui/hud.js`) — 상단 `🎥 3인칭/1인칭` 캡슐(`data-role="camToggle"`) · ☰ 메뉴 `시점`(`data-cammode`) · `탈것`(`data-vehicle`). 기존 `data-mode`(2)·`data-view`(1)·`data-era`(2)·`data-interior`(4) 계수는 그대로여서 4·5단계 검증과 충돌하지 않는다.
 - `src/experience/walkSurface.js` — 선착장 `pierDeck`/`pierBridge` 후보 추가(기존 지형·계단·교량 후보 불변).
 - `src/landscape/timeGardenWestLayout.js` — `buildTgwWalkData().partitions`(격벽 고체 박스) 공개 — 카메라 격벽 충돌 검사용.
 
 ## 7. 검증 · 한계
 
-- `verify_stage6_gta.py`: **G1**(정적 14) · **G2**(quickjs 월드 7) · **R1~R9**(Playwright 로컬 런타임) · **L1·L2**(라이브 sha1 · 라이브 런타임).
+- `verify_stage6_gta.py`: **G1**(정적 14) · **G2**(quickjs 월드 7) · **R1~R9**(Playwright 로컬 런타임) · **L1·L2**(라이브 sha1 · 라이브 런타임) — 최종 **53/53 PASS**(`--offline` 50/50).
 - 기존 8종(`verify_stage1_ground` ~ `verify_stage5_future`) 그대로 PASS — 4단계 R4 의 "걷기 fov 64 · eyeY = 발 + 1.65" 는 1인칭 전환 계약으로, R7 의 HUD 계수는 `data-mode` 기준으로 보존된다.
 - **남은 한계(솔직히)**:
   - 아바타·NPC 는 절차 지오메트리(박스·구·원기둥)라 손·얼굴 표정·옷 주름 같은 디테일은 없다. 걷기 애니메이션은 IK 없이 위상 기반 스윙이라 계단에서 발이 단에 딱 맞물리지는 않는다(발바닥 높이는 표면에 정확히 붙는다).
