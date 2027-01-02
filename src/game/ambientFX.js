@@ -224,10 +224,10 @@ export function createAmbientFX({ scene, camera, walker, getSeason, getNight, en
   gullWingR.name = 'fx-gulls-wing-r';
   const gullMeshes = [gullBodies, gullWingL, gullWingR];
   for (let i = 0; i < gullMeshes.length; i++) { gullMeshes[i].frustumCulled = false; root.add(gullMeshes[i]); }
-  // 2개 무리(7 + 7) — 한강 수면 위(강 남측 · 양화대교 부근 상공)
+  // 2개 무리(7 + 7) — ① 선유도선착장 앞 한강 수면 상공 ② 공원 잔디밭·중앙 산책로 상공(시야 깊이감)
   const FLOCKS = [
-    { cx: 140, cz: -165, r0: 44, r1: 66, h: 20, w: 0.16 },
-    { cx: 35, cz: -150, r0: 36, r1: 58, h: 26, w: -0.13 },
+    { cx: 108, cz: -122, r0: 30, r1: 46, h: 13, w: 0.20 },
+    { cx: 42, cz: 38, r0: 32, r1: 50, h: 30, w: -0.16 },
   ];
   const gulls = [];
   for (let i = 0; i < GULL_COUNT; i++) {
@@ -409,7 +409,7 @@ export function createAmbientFX({ scene, camera, walker, getSeason, getNight, en
       _p.set(px, py, pz);
       _e.set(0, rotY, bank);
       _q.setFromEuler(_e);
-      _s.set(1, 1, 1);
+      _s.set(1.18, 1.18, 1.18);
       _m.compose(_p, _q, _s);
       gullBodies.setMatrixAt(i, _m);
       // 날갯짓 (위상별 ±0.75 rad)
@@ -417,13 +417,13 @@ export function createAmbientFX({ scene, camera, walker, getSeason, getNight, en
       // 오른쪽 날개 (+X)
       _e.set(0, rotY, bank + flap);
       _q.setFromEuler(_e);
-      _s.set(1, 1, 1);
+      _s.set(1.18, 1.18, 1.18);
       _m.compose(_p, _q, _s);
       gullWingR.setMatrixAt(i, _m);
       // 왼쪽 날개 (X 미러 + 반대 롤)
       _e.set(0, rotY, bank - flap);
       _q.setFromEuler(_e);
-      _s.set(-1, 1, 1);
+      _s.set(-1.18, 1.18, 1.18);
       _m.compose(_p, _q, _s);
       gullWingL.setMatrixAt(i, _m);
     }
