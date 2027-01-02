@@ -819,6 +819,11 @@ export function buildTgwWalkData() {
     fountain: Object.assign({}, TW_FOUNTAIN),
     stepping: TW_STEPPING.map((s) => ({ u: s.u, v: s.v, r: s.r, y: s.y })),
     bridge: { u0: TW_BRIDGE.u0, u1: TW_BRIDGE.u1, v0: TW_BRIDGE.v0, v1: TW_BRIDGE.v1, deckY: TW_BRIDGE.deckY },
+    // v6.0: 3인칭 추적 카메라가 지하 격벽을 뚫지 않도록 격벽 고체 박스(uv · y 구간)를 공개한다.
+    partitions: TW_PARTITION_DEFS.map((p) => ({
+      id: p.id, axis: p.axis, coord: p.coord,
+      boxes: twPartitionBoxes(p).map((b) => ({ a0: b.a0, a1: b.a1, y0: b.y0, y1: b.y1 })),
+    })),
   };
   return twWalkCache;
 }

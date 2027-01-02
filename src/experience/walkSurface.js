@@ -18,6 +18,7 @@ import { TG_SHAPE, tgUV, tgsStairs } from '../terrain/timeGardenShape.js';
 import { getGateRoadShape } from '../terrain/gateRoadShape.js';
 import { buildSeonyugyoLayout, buildObservatoryLayout, buildYanghwaLayout } from '../bridges/bridgeGeometry.js';
 import { buildTgwWalkData } from '../landscape/timeGardenWestLayout.js';
+import { NORTH_PIER, buildNorthPierLayout } from '../landscape/trailsLayout.js';
 import { inWestPit } from '../terrain/westGardenShape.js';
 
 export const WALK_LIMITS = Object.freeze({
@@ -87,7 +88,8 @@ export function getWalkLayouts() {
     const obs = buildObservatoryLayout();
     const yb = buildYanghwaLayout();
     const grs = getGateRoadShape();
-    _L = { sg, obs, yb, grs, tg: buildTgData(), tgw: buildTgwWalkData() };
+    const pier = { dock: NORTH_PIER.dock, bridges: buildNorthPierLayout().bridges };
+    _L = { sg, obs, yb, grs, tg: buildTgData(), tgw: buildTgwWalkData(), pier };
   }
   return _L;
 }
@@ -177,6 +179,30 @@ function collectCandidates(x, z, L) {
         if (Math.hypot(wu - st.u, wv - st.v) <= st.r + 0.16) { out.push({ y: st.y, kind: 'tgwStepping' }); tgwBlocked = false; }
       }
       if (!tgwBlocked) out.push({ y: TW.pit.floorY, kind: 'tgwFloor' });
+    }
+  }
+
+  // 0.5) v6.0: 선유도선착장 부잔교(데크 0.86) + 접속 도교 2줄(호안 0.72 → 부잔교 0.86) — 오리배 승선·스탬프 미션용
+  {
+    const P = L.pier;
+    const D = P.dock;
+    const c = Math.cos(D.rot), s = Math.sin(D.rot);
+    const dx = x - D.center[0], dz = z - D.center[1];
+    const pu = dx * c - dz * s, pv = dx * s + dz * c;
+    if (Math.abs(pu) <= D.length / 2 + 0.05 && Math.abs(pv) <= D.width / 2 + 0.05) {
+      out.push({ y: D.deckY, kind: 'pierDeck' });
+    }
+    for (let i = 0; i < P.bridges.length; i++) {
+      const b = P.bridges[i];
+      const ex = b.end[0] - b.start[0], ez = b.end[1] - b.start[1];
+      const l2 = ex * ex + ez * ez;
+      const tRaw = l2 > 0 ? ((x - b.start[0]) * ex + (z - b.start[1]) * ez) / l2 : 0;
+      if (tRaw < -0.005 || tRaw > 1.005) continue;
+      const tt = Math.max(0, Math.min(1, tRaw));
+      const qx = b.start[0] + ex * tt, qz = b.start[1] + ez * tt;
+      if (Math.hypot(x - qx, z - qz) <= b.width / 2 + 0.05) {
+        out.push({ y: b.deckYShore + (b.deckYDock - b.deckYShore) * tt, kind: 'pierBridge' });
+      }
     }
   }
 

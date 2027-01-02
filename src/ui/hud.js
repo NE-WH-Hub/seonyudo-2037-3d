@@ -6,7 +6,11 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   const ex = experience || null;
   const modeHtml = ex ? `
       <div class="hud-sec">모드</div>
-      <div class="hud-grid" data-role="modes"></div>
+      <div class="hud-grid" data-role="modes"></div>${ex.camModes ? `
+      <div class="hud-sec">시점 <span class="hud-sec-note" data-role="camNote">3인칭 추적 카메라</span></div>
+      <div class="hud-chips" data-role="camModes"></div>` : ''}${ex.vehicles ? `
+      <div class="hud-sec">탈것 <span class="hud-sec-note" data-role="vehNote">자전거 · 오리배</span></div>
+      <div class="hud-chips" data-role="vehicles"></div>` : ''}
       <div class="hud-sec">계절</div>
       <div class="hud-chips" data-role="seasons"></div>
       <div class="hud-sec">시간대</div>
@@ -21,12 +25,12 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   root.innerHTML = `
     <div class="hud-toprow">
       <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
-      ${ex ? '<button type="button" class="hud-toggle hud-quick" data-role="modeToggle" aria-pressed="false" title="걷기 / 조망 전환">🚶 걷기</button>' : ''}
+      ${ex ? '<button type="button" class="hud-toggle hud-quick" data-role="modeToggle" aria-pressed="false" title="걷기 / 조망 전환">🚶 걷기</button>' : ''}${ex && ex.camModes ? '<button type="button" class="hud-toggle hud-cam" data-role="camToggle" aria-pressed="true" title="3인칭 / 1인칭 전환">🎥 3인칭</button>' : ''}
     </div>
     <section class="hud-card" id="hud-card" aria-label="선유도 v2 검수 HUD">
       <header class="hud-head">
         <div class="hud-headrow">
-          <div class="hud-title">선유도 v2 <span>5단계 · 2037</span></div>
+          <div class="hud-title">선유도 v2 <span>6단계 · GTA 3인칭</span></div>
           <button type="button" class="hud-close" data-role="close" aria-label="메뉴 접기">✕</button>
         </div>
         <div class="hud-sub">1 unit = 1 m · kEL = 1.00 · y = EL − 2.50</div>
@@ -54,6 +58,8 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   const viewBtns = new Map();
   const eraBtns = new Map();
   const interiorBtns = new Map();
+  const camBtns = new Map();
+  const vehicleBtns = new Map();
 
   for (const p of presets) {
     const b = document.createElement('button');
@@ -86,6 +92,32 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       b.addEventListener('click', () => ex.onMode && ex.onMode(m.id));
       modeWrap.appendChild(b);
       modeBtns.set(m.id, b);
+    }
+    if (ex.camModes) {
+      const camWrap = $('[data-role="camModes"]');
+      for (const cm of ex.camModes) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip';
+        b.dataset.cammode = cm.id;
+        b.textContent = cm.label;
+        b.addEventListener('click', () => ex.onCamMode && ex.onCamMode(cm.id));
+        camWrap.appendChild(b);
+        camBtns.set(cm.id, b);
+      }
+    }
+    if (ex.vehicles) {
+      const vehWrap = $('[data-role="vehicles"]');
+      for (const vh of ex.vehicles) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip hud-chip-wide';
+        b.dataset.vehicle = vh.id;
+        b.textContent = vh.label;
+        b.addEventListener('click', () => ex.onVehicle && ex.onVehicle(vh.id));
+        vehWrap.appendChild(b);
+        vehicleBtns.set(vh.id, b);
+      }
     }
     const seasonWrap = $('[data-role="seasons"]');
     for (const s of ex.seasons) {
@@ -151,6 +183,8 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   }
   const quickBtn = root.querySelector('[data-role="modeToggle"]');
   if (quickBtn && ex) quickBtn.addEventListener('click', () => ex.onMode && ex.onMode(ex.getMode ? (ex.getMode() === 'walk' ? 'orbit' : 'walk') : 'walk'));
+  const camQuick = root.querySelector('[data-role="camToggle"]');
+  if (camQuick && ex) camQuick.addEventListener('click', () => ex.onCamMode && ex.onCamMode(ex.getCamMode && ex.getCamMode() === '3rd' ? '1st' : '3rd'));
 
   // ── 접기/펼치기 (팝업) ──────────────────────────────────────────────
   const card = root.querySelector('.hud-card');
@@ -232,6 +266,17 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
     },
     setInterior(id) {
       for (const [iid, btn] of interiorBtns) { const on = iid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    },
+    setCamMode(id) {
+      for (const [cid, btn] of camBtns) { const on = cid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      if (camQuick) { camQuick.textContent = id === '1st' ? '🎥 1인칭' : '🎥 3인칭'; camQuick.setAttribute('aria-pressed', id === '3rd' ? 'true' : 'false'); }
+      const note = root.querySelector('[data-role="camNote"]');
+      if (note) note.textContent = id === '1st' ? '1인칭 눈높이 1.65 m' : '3인칭 추적 카메라 (등 뒤 4.8 m)';
+    },
+    setVehicle(id) {
+      for (const [vid, btn] of vehicleBtns) { const on = vid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      const note = root.querySelector('[data-role="vehNote"]');
+      if (note) note.textContent = id === 'bike' ? '🚲 자전거 탑승 중 (11 m/s)' : (id === 'duck' ? '🦆 오리배 항해 중' : '자전거 · 오리배');
     },
     setReadout(r) {
       $('[data-role="x"]').textContent = fmt(r.x);

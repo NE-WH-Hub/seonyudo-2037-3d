@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>2037 서울 선유도 · v2 5단계 2037 미래형 확장 (네온 스카이라인·드론·UAM·실내 입장)</title>
+  <title>2037 서울 선유도 · v6.0 GTA 3인칭 (캐릭터·NPC·자전거·오리배·스탬프 미션)</title>
   <meta name="description" content="선유도 3D 리빌드 v2 — 3단계 CC0 PBR 텍스처 + GLB 건물·조경 (1 unit = 1 m, kEL = 1.0)" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237ea6b8'/%3E%3Cpath d='M8 46c8-18 16-26 24-26s16 8 24 26z' fill='%238fae7b'/%3E%3C/svg%3E" />
   <style>
@@ -170,8 +170,37 @@
     .hint-walk { display:none; }
     body.sy-walk .hint-walk { display:inline; }
     body.sy-walk .hint-wide, body.sy-walk .hint-touch { display:none; }
+    /* ── 6단계(v6.0): GTA 3인칭 — 탈것 간편 버튼 · 스탬프 미션 칩/토스트 ── */
+    .sy-vehicle-btn { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); z-index:14;
+      display:inline-flex; align-items:center; gap:6px; padding:11px 22px; border-radius:999px;
+      font:inherit; font-size:14px; font-weight:700; color:#06331b; cursor:pointer; touch-action:manipulation;
+      background:linear-gradient(135deg,#d8ffd0,#8ef2a0 55%,#ffe08a); border:1px solid rgba(20,90,50,.38);
+      box-shadow:0 8px 26px rgba(12,70,42,.34), 0 0 0 3px rgba(142,242,160,.2); transition:transform .12s, filter .12s; }
+    .sy-vehicle-btn[hidden] { display:none !important; }
+    .sy-vehicle-btn:hover { filter:brightness(1.05); }
+    .sy-vehicle-btn:active { transform:translateX(-50%) scale(.97); }
+    body.clean-view .sy-vehicle-btn, body.sy-interior .sy-vehicle-btn { display:none !important; }
+    #sy-stamp-chip { position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:15;
+      display:inline-flex; align-items:center; gap:8px; padding:7px 10px 7px 14px; border-radius:999px;
+      background:rgba(12,30,42,.78); color:#e9fbff; border:1px solid rgba(125,252,255,.45);
+      box-shadow:0 6px 22px rgba(8,40,60,.30), 0 0 0 2px rgba(125,252,255,.12);
+      font-size:13px; font-weight:800; letter-spacing:-.01em; font-variant-numeric:tabular-nums; backdrop-filter:blur(8px); }
+    #sy-stamp-chip.is-complete { background:linear-gradient(135deg,rgba(80,54,8,.9),rgba(130,92,14,.9)); color:#ffe9a8; border-color:rgba(255,209,92,.75); box-shadow:0 6px 26px rgba(160,110,20,.45), 0 0 0 3px rgba(255,209,92,.22); }
+    .sy-stamp-restart { flex:none; width:24px; height:24px; padding:0; border-radius:50%; border:1px solid rgba(255,255,255,.35);
+      background:rgba(255,255,255,.14); color:inherit; font:inherit; font-size:13px; line-height:1; cursor:pointer; touch-action:manipulation; }
+    .sy-stamp-restart:hover { background:rgba(255,255,255,.3); }
+    #sy-stamp-toast { position:fixed; left:50%; top:56px; transform:translateX(-50%) translateY(-6px); z-index:15; pointer-events:none;
+      padding:8px 16px; border-radius:999px; background:rgba(8,26,36,.88); color:#eafcff; border:1px solid rgba(125,252,255,.5);
+      font-size:13px; font-weight:700; white-space:nowrap; opacity:0; transition:opacity .22s, transform .22s; box-shadow:0 8px 24px rgba(8,40,60,.35); }
+    #sy-stamp-toast.is-show { opacity:1; transform:translateX(-50%) translateY(0); }
+    #sy-stamp-toast[hidden] { display:none !important; }
+    body:not(.sy-walk) #sy-stamp-chip, body:not(.sy-walk) #sy-stamp-toast { display:none !important; }
+    body.clean-view #sy-stamp-chip, body.clean-view #sy-stamp-toast, body.sy-interior #sy-stamp-chip, body.sy-interior #sy-stamp-toast { display:none !important; }
     @media (max-width: 768px) {
       #sy-minimap { right:10px; top:10px; width:150px; padding:5px 5px 4px; }
+      #sy-stamp-chip { left:10px; top:58px; transform:none; font-size:12px; padding:5px 8px 5px 11px; }
+      #sy-stamp-toast { top:auto; bottom:150px; font-size:12px; max-width:calc(100vw - 24px); white-space:normal; text-align:center; }
+      .sy-vehicle-btn { bottom:72px; font-size:13px; padding:10px 18px; }
       .sy-mm-canvas { width:140px; height:103px; }
       .sy-mm-title { font-size:9.5px; }
       .sy-mm-quick { grid-template-columns:1fr; }
@@ -193,7 +222,7 @@
 <body>
   <canvas id="scene" aria-label="선유도 3D 지형 뷰"></canvas>
   <div id="hud"></div>
-  <div id="hint"><span class="hint-wide">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</span><span class="hint-touch">드래그 회전 · 핀치 확대</span><span class="hint-walk">WASD/화살표 이동 · Shift 뛰기 · 드래그 시점 · 모바일 조이스틱</span></div>
+  <div id="hint"><span class="hint-wide">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</span><span class="hint-touch">드래그 회전 · 핀치 확대</span><span class="hint-walk">WASD/화살표 이동 · Shift 뛰기 · 드래그 시점 · 🎥 3인칭/1인칭 · 🚲 자전거 · 🦆 오리배 · 모바일 조이스틱</span></div>
 
   <script>
     window.__SY_ERRORS = [];

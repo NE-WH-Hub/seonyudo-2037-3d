@@ -37,6 +37,7 @@ import { createMinimap } from '../experience/minimap.js';
 import { getWalkSurface, getWalkHeight, WALK_LIMITS } from '../experience/walkSurface.js';
 import { PLACES, getPlace, DEFAULT_WALK_SPAWN } from '../experience/places.js';
 import { createFutureWorld, INTERIORS } from '../future/index.js';
+import { createGameWorld } from '../game/index.js';
 
 export const CAMERA_PRESETS = [
   { id: 'topdown', label: '전체 탑다운', position: [50, 3650, 28], target: [50, 0, 25], fov: 38 },
@@ -372,6 +373,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (pd.interior && future && future.currentInterior() !== pd.interior) future.enterInterior(pd.interior);
     if (pd.clean) document.body.classList.toggle('clean-view', !!pd.clean);
     if (pd.minimap != null) toggleMinimap(pd.minimap);
+    if (pd.camMode) setCamMode(pd.camMode);
     if (pd.walk) {
       setExpMode('walk');
       walker.teleport(pd.walk.x, pd.walk.z, pd.walk.yawDeg, pd.walk.fromY);
@@ -398,8 +400,8 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   let camTween = null;
   let pointerOverHud = false;
   // ── 4단계 체험 상태 ──────────────────────────────────────────────────────
-  let atmosphere = null, walker = null, minimap = null, future = null;
-  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, era: '2037', pending: null };
+  let atmosphere = null, walker = null, minimap = null, future = null, game = null;
+  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, era: '2037', camMode: '3rd', pending: null };
 
   function applyColorMode() {
     const zone = state.zoneColor;
@@ -503,6 +505,26 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (hud) hud.setMode(m);
     return m;
   }
+  // 6단계(v6.0): 시점 전환 3인칭 ↔ 1인칭 · 탈것 탑승/하차
+  function setCamMode(k) {
+    const m = walker ? walker.setCamMode(k) : (k === '1st' ? '1st' : '3rd');
+    exp.camMode = m;
+    if (hud && hud.setCamMode) hud.setCamMode(m);
+    return m;
+  }
+  function toggleCamMode() { return setCamMode(exp.camMode === '3rd' ? '1st' : '3rd'); }
+  function toggleVehicle(kind) {
+    if (!game) return null;
+    const r = game.vehicles.toggle(kind);
+    if (hud && hud.setVehicle) hud.setVehicle(game.vehicles.riding);
+    return r;
+  }
+  function dismountVehicle() {
+    if (!game) return null;
+    const r = game.vehicles.dismount();
+    if (hud && hud.setVehicle) hud.setVehicle(game.vehicles.riding);
+    return r;
+  }
   // 5단계: 시대 모드 토글 (2027 현재 ↔ 2037 미래 · 기본 2037)
   function setEra(key) {
     exp.era = key === '2027' ? '2027' : '2037';
@@ -568,6 +590,11 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       onView: (k) => { if (k === 'minimap') toggleMinimap(); },
       onEra: (k) => setEra(k),
       onInterior: (id) => { if (future) future.enterInterior(id); },
+      camModes: [{ id: '3rd', label: '3인칭' }, { id: '1st', label: '1인칭' }],
+      vehicles: [{ id: 'bike', label: '🚲 자전거 타기' }, { id: 'duck', label: '🦆 오리배 타기' }],
+      onCamMode: (k) => setCamMode(k),
+      getCamMode: () => exp.camMode,
+      onVehicle: (k) => toggleVehicle(k),
       getMode: () => exp.mode,
       getEra: () => exp.era,
     },
@@ -597,6 +624,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     getSurface: getWalkSurface,
     spawn: DEFAULT_WALK_SPAWN,
     onModeChange: onWalkerMode,
+    scene,
   });
   minimap = createMinimap({
     root: document.body,
@@ -604,6 +632,21 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     onToggle: (on) => { exp.minimap = on; if (hud) hud.setView('minimap', on); },
   });
   hud.setMode('orbit'); hud.setSeason('summer'); hud.setTimeOfDay('day'); hud.setView('minimap', true);
+  if (hud.setCamMode) hud.setCamMode(exp.camMode);
+  if (hud.setVehicle) hud.setVehicle(null);
+
+  // ── 6단계(v6.0): GTA 3인칭 게임 월드(NPC 18 · 탈것 2 · 스탬프 미션 6) ──────────
+  try {
+    game = createGameWorld({
+      scene, camera, walker,
+      getMode: () => exp.mode,
+      setMode: (m) => setExpMode(m),
+      isInterior: () => !!(future && future.isInteriorActive()),
+    });
+    window.__SY_GAME = game;
+  } catch (e) {
+    window.__SY_ERRORS.push('game: ' + (e && e.message ? e.message : e));
+  }
 
   // ── Pointer readout (raycast) ───────────────────────────────────────────
   const raycaster = new THREE.Raycaster();
@@ -683,6 +726,10 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       } else if (key === 'interior' && val) {
         exp.pending = Object.assign({}, exp.pending, { interior: val });
         if (future) future.enterInterior(val);
+        applied = true;
+      } else if (key === 'camMode' && (val === '3rd' || val === '1st')) {
+        exp.pending = Object.assign({}, exp.pending, { camMode: val });
+        if (walker) setCamMode(val);
         applied = true;
       } else if (key === 'walk' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
         const w = { x: n[0], z: n[1], yawDeg: Number.isFinite(n[2]) ? n[2] : 0 };
@@ -772,9 +819,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
       era: exp.era,
       future: future ? future.snapshot() : null,
+      camMode: exp.camMode,
+      game: game ? game.snapshot() : null,
     };
     return {
       version: 'v2-stage5-future',
+      versionLabel: 'v6.0-stage6-gta',
       stage: 'v2-stage3-buildings',
       ready: true,
       experience: expSnap,
@@ -902,14 +952,17 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (future && future.isInteriorActive()) {
       if (camTween) camTween = null;
       env.update(camera, camera.position, dt);
+      if (game) game.update(t, dt, 'interior');
     } else if (exp.mode === 'walk' && walker) {
       if (camTween) { camTween = null; }
       walker.update(dt, t);
       env.update(camera, walker.targetPos(), dt);
-      if (frames % 12 === 0) updateReadout(walker.position.x, walker.position.z);
+      if (game) game.update(t, dt, 'walk');
+      if (hud && frames % 12 === 0) updateReadout(walker.position.x, walker.position.z);
     } else {
       controls.update();
       env.update(camera, controls.target, dt);
+      if (game) game.update(t, dt, 'orbit');
     }
     if (minimap && !(future && future.isInteriorActive())) {
       let mx, mz, myaw;
@@ -949,6 +1002,16 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     setTimeOfDay: (k, instant) => setTimeOfDay(k, instant),
     setEra: (k) => setEra(k),
     getEra: () => exp.era,
+    setCamMode: (k) => setCamMode(k),
+    toggleCamMode: () => toggleCamMode(),
+    getCamMode: () => exp.camMode,
+    mountVehicle: (k) => (game ? (function () { const r = game.vehicles.mount(k); if (hud && hud.setVehicle) hud.setVehicle(game.vehicles.riding); return r; })() : false),
+    dismountVehicle: () => dismountVehicle(),
+    toggleVehicle: (k) => toggleVehicle(k),
+    game: () => game,
+    vehicleSnapshot: () => (game ? game.vehicles.snapshot() : null),
+    stampSnapshot: () => (game ? game.stamp.snapshot() : null),
+    stampRestart: () => (game ? game.stamp.restart() : false),
     enterInterior: (id) => (future ? future.enterInterior(id) : false),
     exitInterior: () => (future ? future.exitInterior() : false),
     currentInterior: () => (future ? future.currentInterior() : null),
@@ -994,6 +1057,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     setExpMode, setSeason, setTimeOfDay, setEra, travelTo, toggleMinimap,
     get future() { return future; },
     get walker() { return walker; },
+    get game() { return game; },
     get minimap() { return minimap; },
     get atmosphere() { return atmosphere; },
     get stage3() { return stage3; },
