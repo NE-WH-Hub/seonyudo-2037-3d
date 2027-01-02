@@ -183,6 +183,28 @@ export function createEnvironment(scene, renderer) {
   let waterToneSink = null;       // river.userData.setTone 훅 (scene 이 연결)
   Object.assign(target, readPreset(TIME_PRESETS.day));
 
+  // ── v6.1 날씨 분위기(습윤/안개) — 기본은 항등(1,1,1) → 기존 계절·시간대 색 계약 불변 ────────────
+  const mood = {
+    fogMul: 1, sunMul: 1, hemiMul: 1, ambMul: 1, cloudMul: 1,
+    tint: new THREE.Color(1, 1, 1), water: new THREE.Color(1, 1, 1),
+  };
+  const _moodC = new THREE.Color(), _moodW = { deep: new THREE.Color(), shallow: new THREE.Color(), sky: new THREE.Color() };
+  function setWeatherMood(m) {
+    if (!m) return;
+    mood.fogMul = m.fogMul != null ? m.fogMul : 1;
+    mood.sunMul = m.sunMul != null ? m.sunMul : 1;
+    mood.hemiMul = m.hemiMul != null ? m.hemiMul : 1;
+    mood.ambMul = m.ambMul != null ? m.ambMul : 1;
+    mood.cloudMul = m.cloudMul != null ? m.cloudMul : 1;
+    if (m.tint) mood.tint.setRGB(m.tint[0], m.tint[1], m.tint[2]); else mood.tint.setRGB(1, 1, 1);
+    if (m.water) mood.water.setRGB(m.water[0], m.water[1], m.water[2]); else mood.water.setRGB(1, 1, 1);
+  }
+  function isIdentity(c) { return c.r === 1 && c.g === 1 && c.b === 1; }
+  function moodColor(dst, src) {
+    if (isIdentity(mood.tint)) dst.copy(src);
+    else { _moodC.copy(src); _moodC.r *= mood.tint.r; _moodC.g *= mood.tint.g; _moodC.b *= mood.tint.b; dst.copy(_moodC); }
+  }
+
   function setTimeOfDay(key, instant) {
     const p = TIME_PRESETS[key];
     if (!p) return false;
@@ -198,24 +220,38 @@ export function createEnvironment(scene, renderer) {
     return true;
   }
   function applyToScene(k) {
-    sun.color.copy(cur.sunColor); sun.intensity = cur.sunInt;
+    sun.color.copy(cur.sunColor); sun.intensity = cur.sunInt * mood.sunMul;
     sun.position.copy(cur.sunDir).multiplyScalar(900).add(sun.target.position);
-    hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGround); hemi.intensity = cur.hemiInt;
-    ambient.color.copy(cur.ambColor); ambient.intensity = cur.ambInt;
-    uniforms.uZenith.value.copy(cur.zenith); uniforms.uHorizon.value.copy(cur.horizon); uniforms.uGround.value.copy(cur.ground);
+    hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGround); hemi.intensity = cur.hemiInt * mood.hemiMul;
+    ambient.color.copy(cur.ambColor); ambient.intensity = cur.ambInt * mood.ambMul;
+    moodColor(uniforms.uZenith.value, cur.zenith); moodColor(uniforms.uHorizon.value, cur.horizon); moodColor(uniforms.uGround.value, cur.ground);
     uniforms.uSunDir.value.copy(cur.sunDir); uniforms.uSunColor.value.copy(cur.sunColor);
-    uniforms.uCloud.value.copy(cur.cloud); uniforms.uCloudAmt.value = cur.cloudAmt; uniforms.uStars.value = cur.stars;
-    fog.color.copy(cur.fog); scene.background.copy(cur.fog);
+    uniforms.uCloud.value.copy(cur.cloud); uniforms.uCloudAmt.value = cur.cloudAmt * mood.cloudMul; uniforms.uStars.value = cur.stars;
+    moodColor(fog.color, cur.fog); scene.background.copy(fog.color);
     renderer.toneMappingExposure = cur.exposure;
-    if (waterToneSink) waterToneSink({ deep: cur.waterDeep, shallow: cur.waterShallow, sky: cur.waterSky });
+    if (waterToneSink) {
+      if (isIdentity(mood.water)) waterToneSink({ deep: cur.waterDeep, shallow: cur.waterShallow, sky: cur.waterSky });
+      else {
+        _moodW.deep.copy(cur.waterDeep).multiply(mood.water); _moodW.shallow.copy(cur.waterShallow).multiply(mood.water); _moodW.sky.copy(cur.waterSky).multiply(mood.water);
+        waterToneSink(_moodW);
+      }
+    }
   }
 
   return {
     sky, sun, hemi, fill, ambient, fog, envTexture, sunDir,
     TIME_PRESETS,
-    setTimeOfDay,
+    setTimeOfDay, setWeatherMood,
     getTimeOfDay() { return currentTime; },
     get night() { return cur.night; },
+    get weatherMood() {
+      return {
+        fogMul: mood.fogMul, sunMul: mood.sunMul, hemiMul: mood.hemiMul, ambMul: mood.ambMul, cloudMul: mood.cloudMul,
+        tint: [+mood.tint.r.toFixed(3), +mood.tint.g.toFixed(3), +mood.tint.b.toFixed(3)],
+        water: [+mood.water.r.toFixed(3), +mood.water.g.toFixed(3), +mood.water.b.toFixed(3)],
+        sunIntensity: +sun.intensity.toFixed(3), hemiIntensity: +hemi.intensity.toFixed(3), fogDensity: +fog.density.toFixed(6),
+      };
+    },
     setWaterToneSink(fn) { waterToneSink = fn; applyToScene(1); },
     update(camera, targetPos, dt) {
       // 시간대 색 보간
@@ -234,7 +270,7 @@ export function createEnvironment(scene, renderer) {
       applyToScene(k);
       const d = camera.position.distanceTo(targetPos);
       const kk = THREE.MathUtils.smoothstep(d, 260, 1700);
-      fog.density = THREE.MathUtils.lerp(0.00034, 0.000085, kk) * cur.fogK;
+      fog.density = THREE.MathUtils.lerp(0.00034, 0.000085, kk) * cur.fogK * mood.fogMul;
     },
   };
 }

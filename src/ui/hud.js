@@ -14,7 +14,9 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       <div class="hud-sec">계절</div>
       <div class="hud-chips" data-role="seasons"></div>
       <div class="hud-sec">시간대</div>
-      <div class="hud-chips" data-role="times"></div>${ex.eras ? `
+      <div class="hud-chips" data-role="times"></div>${ex.weathers ? `
+      <div class="hud-sec">날씨 <span class="hud-sec-note" data-role="weatherNote">☀️ 맑음</span></div>
+      <div class="hud-chips" data-role="weathers"></div>` : ''}${ex.eras ? `
       <div class="hud-sec">시대 <span class="hud-sec-note" data-role="eraNote">2037 미래</span></div>
       <div class="hud-chips" data-role="eras"></div>` : ''}${ex.interiors ? `
       <div class="hud-sec">실내 입장</div>
@@ -25,7 +27,7 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   root.innerHTML = `
     <div class="hud-toprow">
       <button type="button" class="hud-toggle" data-role="toggle" aria-expanded="false" aria-controls="hud-card">☰ 메뉴</button>
-      ${ex ? '<button type="button" class="hud-toggle hud-quick" data-role="modeToggle" aria-pressed="false" title="걷기 / 조망 전환">🚶 걷기</button>' : ''}${ex && ex.camModes ? '<button type="button" class="hud-toggle hud-cam" data-role="camToggle" aria-pressed="true" title="3인칭 / 1인칭 전환">🎥 3인칭</button>' : ''}
+      ${ex ? '<button type="button" class="hud-toggle hud-quick" data-role="modeToggle" aria-pressed="false" title="걷기 / 조망 전환">🚶 걷기</button>' : ''}${ex && ex.camModes ? '<button type="button" class="hud-toggle hud-cam" data-role="camToggle" aria-pressed="true" title="3인칭 / 1인칭 전환">🎥 3인칭</button>' : ''}${ex && ex.sounds ? '<button type="button" class="hud-toggle hud-sound" data-role="soundQuick" aria-pressed="false" title="사운드 켜기 / 끄기">🔇</button>' : ''}
     </div>
     <section class="hud-card" id="hud-card" aria-label="선유도 v2 검수 HUD">
       <header class="hud-head">
@@ -38,7 +40,9 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       <div class="hud-sec">카메라</div>
       <div class="hud-grid" data-role="presets"></div>
       <div class="hud-sec">가이드</div>
-      <div class="hud-chips" data-role="toggles"></div>${viewHtml}
+      <div class="hud-chips" data-role="toggles"></div>${viewHtml}${ex && ex.sounds ? `
+      <div class="hud-sec">사운드 <span class="hud-sec-note" data-role="soundNote">기본 꺼짐 · WebAudio 합성</span></div>
+      <div class="hud-chips" data-role="soundRow"><button type="button" class="hud-chip" data-role="soundToggle" aria-pressed="false">🔇 사운드 꺼짐</button></div>` : ''}
       <div class="hud-readout">
         <div><b>X</b> <span data-role="x">+0.0</span> <b>Z</b> <span data-role="z">+0.0</span></div>
         <div><b>EL</b> <span data-role="el">+16.30</span> · <b>y</b> <span data-role="y">+13.80</span></div>
@@ -60,6 +64,7 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   const interiorBtns = new Map();
   const camBtns = new Map();
   const vehicleBtns = new Map();
+  const weatherBtns = new Map();
 
   for (const p of presets) {
     const b = document.createElement('button');
@@ -154,6 +159,19 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
         viewBtns.set(v.id, b);
       }
     }
+    if (ex.weathers) {
+      const wWrap = $('[data-role="weathers"]');
+      for (const w of ex.weathers) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hud-chip';
+        b.dataset.weather = w.id;
+        b.textContent = w.label;
+        b.addEventListener('click', () => ex.onWeather && ex.onWeather(w.id));
+        wWrap.appendChild(b);
+        weatherBtns.set(w.id, b);
+      }
+    }
     if (ex.eras) {
       const eraWrap = $('[data-role="eras"]');
       for (const e of ex.eras) {
@@ -185,6 +203,11 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
   if (quickBtn && ex) quickBtn.addEventListener('click', () => ex.onMode && ex.onMode(ex.getMode ? (ex.getMode() === 'walk' ? 'orbit' : 'walk') : 'walk'));
   const camQuick = root.querySelector('[data-role="camToggle"]');
   if (camQuick && ex) camQuick.addEventListener('click', () => ex.onCamMode && ex.onCamMode(ex.getCamMode && ex.getCamMode() === '3rd' ? '1st' : '3rd'));
+  const soundQuick = root.querySelector('[data-role="soundQuick"]');
+  const soundToggle = root.querySelector('[data-role="soundToggle"]');
+  function flipSound() { if (ex && ex.onSound) ex.onSound(!(ex.getSound && ex.getSound())); }
+  if (soundQuick) soundQuick.addEventListener('click', flipSound);
+  if (soundToggle) soundToggle.addEventListener('click', flipSound);
 
   // ── 접기/펼치기 (팝업) ──────────────────────────────────────────────
   const card = root.querySelector('.hud-card');
@@ -277,6 +300,18 @@ export function createHud({ root, presets, toggles, onPreset, onToggle, onHoverC
       for (const [vid, btn] of vehicleBtns) { const on = vid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
       const note = root.querySelector('[data-role="vehNote"]');
       if (note) note.textContent = id === 'bike' ? '🚲 자전거 탑승 중 (11 m/s)' : (id === 'duck' ? '🦆 오리배 항해 중' : '자전거 · 오리배');
+    },
+    setWeather(id) {
+      for (const [wid, btn] of weatherBtns) { const on = wid === id; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      const note = root.querySelector('[data-role="weatherNote"]');
+      if (note) note.textContent = id === 'rain' ? '🌧️ 비 · 젖은 선유도' : (id === 'snow' ? '❄️ 눈 · 겨울 안개' : '☀️ 맑음');
+    },
+    setSound(on) {
+      const v = !!on;
+      if (soundQuick) { soundQuick.textContent = v ? '🔊' : '🔇'; soundQuick.setAttribute('aria-pressed', v ? 'true' : 'false'); soundQuick.classList.toggle('active', v); }
+      if (soundToggle) { soundToggle.textContent = v ? '🔊 사운드 켜짐' : '🔇 사운드 꺼짐'; soundToggle.setAttribute('aria-pressed', v ? 'true' : 'false'); soundToggle.classList.toggle('active', v); }
+      const note = root.querySelector('[data-role="soundNote"]');
+      if (note) note.textContent = v ? '한강 물결 · 바람 · 발소리 · 벨(B)' : '기본 꺼짐 · WebAudio 합성';
     },
     setReadout(r) {
       $('[data-role="x"]').textContent = fmt(r.x);

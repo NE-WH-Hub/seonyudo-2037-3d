@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>2037 서울 선유도 · v6.0 GTA 3인칭 (캐릭터·NPC·자전거·오리배·스탬프 미션)</title>
-  <meta name="description" content="선유도 3D 리빌드 v2 — 3단계 CC0 PBR 텍스처 + GLB 건물·조경 (1 unit = 1 m, kEL = 1.0)" />
+  <title>2037 서울 선유도 · 6단계 v6.1 울트라 (v6.0 GTA 3인칭 · 곡선 캐릭터 · NPC 32 · 날씨 · 사운드)</title>
+  <meta name="description" content="선유도 3D 리빌드 v2 — 6단계 v6.1 울트라: 곡면 캐릭터·점프 · NPC 32명 · 유선형 오리배 · 곡선 따릉이 · 날씨(비/눈) · 갈매기/계절 파티클 · WebAudio 사운드 (1 unit = 1 m, kEL = 1.0)" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237ea6b8'/%3E%3Cpath d='M8 46c8-18 16-26 24-26s16 8 24 26z' fill='%238fae7b'/%3E%3C/svg%3E" />
   <style>
     :root { --ink:#26323a; --muted:#5d6c76; --line:rgba(42,60,72,.16); --card:rgba(255,255,255,.86); }
@@ -170,6 +170,17 @@
     .hint-walk { display:none; }
     body.sy-walk .hint-walk { display:inline; }
     body.sy-walk .hint-wide, body.sy-walk .hint-touch { display:none; }
+    /* ── 6.1단계(v6.1) 울트라: 점프 버튼 · 사운드 토글 (상단 data-role="soundQuick" 🔇/🔊 · 메뉴 data-role="soundToggle") ── */
+    .sy-jump-btn { display:none; position:fixed; right:22px; bottom:154px; z-index:14; width:66px; height:66px; border-radius:50%;
+      align-items:center; justify-content:center; padding:0; font:inherit; font-size:24px; font-weight:800; color:#06331b; cursor:pointer; touch-action:manipulation;
+      background:radial-gradient(circle at 35% 30%,#f6fff0,#a8f5b6 60%,#63d98a); border:1px solid rgba(20,90,50,.4);
+      box-shadow:0 8px 24px rgba(12,70,42,.34), 0 0 0 3px rgba(142,242,160,.22); user-select:none; -webkit-user-select:none; }
+    body.sy-walk .sy-jump-btn { display:inline-flex; }
+    .sy-jump-btn:active { transform:scale(.94); }
+    body.clean-view .sy-jump-btn, body.sy-interior .sy-jump-btn { display:none !important; }
+    .hud-sound { min-width:40px; justify-content:center; padding:0 10px; }
+    .hud-sound.active { background:#2f6b4f; border-color:#2f6b4f; color:#fff; }
+    @media (max-width: 768px) { .sy-jump-btn { right:14px; bottom:140px; width:58px; height:58px; font-size:21px; } }
     /* ── 6단계(v6.0): GTA 3인칭 — 탈것 간편 버튼 · 스탬프 미션 칩/토스트 ── */
     .sy-vehicle-btn { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); z-index:14;
       display:inline-flex; align-items:center; gap:6px; padding:11px 22px; border-radius:999px;
@@ -222,7 +233,7 @@
 <body>
   <canvas id="scene" aria-label="선유도 3D 지형 뷰"></canvas>
   <div id="hud"></div>
-  <div id="hint"><span class="hint-wide">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</span><span class="hint-touch">드래그 회전 · 핀치 확대</span><span class="hint-walk">WASD/화살표 이동 · Shift 뛰기 · 드래그 시점 · 🎥 3인칭/1인칭 · 🚲 자전거 · 🦆 오리배 · 모바일 조이스틱</span></div>
+  <div id="hint"><span class="hint-wide">드래그 회전 · 우클릭 이동 · 휠 확대 · <code>#cam=</code> / <code>#spawn=</code> 지원</span><span class="hint-touch">드래그 회전 · 핀치 확대</span><span class="hint-walk">WASD/화살표 이동 · Shift 뛰기 · Space 점프 · B 벨 · 드래그 시점 · 🎥 3인칭/1인칭 · 🚲 자전거 · 🦆 오리배 · ☰ 날씨/사운드 · 모바일 조이스틱/⬆ 점프</span></div>
 
   <script>
     window.__SY_ERRORS = [];

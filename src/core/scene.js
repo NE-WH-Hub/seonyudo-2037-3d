@@ -374,6 +374,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     if (pd.clean) document.body.classList.toggle('clean-view', !!pd.clean);
     if (pd.minimap != null) toggleMinimap(pd.minimap);
     if (pd.camMode) setCamMode(pd.camMode);
+    if (pd.weather) setWeather(pd.weather);
     if (pd.walk) {
       setExpMode('walk');
       walker.teleport(pd.walk.x, pd.walk.z, pd.walk.yawDeg, pd.walk.fromY);
@@ -401,7 +402,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   let pointerOverHud = false;
   // ── 4단계 체험 상태 ──────────────────────────────────────────────────────
   let atmosphere = null, walker = null, minimap = null, future = null, game = null;
-  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, era: '2037', camMode: '3rd', pending: null };
+  const exp = { mode: 'orbit', season: 'summer', timeOfDay: 'day', minimap: true, era: '2037', camMode: '3rd', weather: 'clear', sound: false, pending: null };
 
   function applyColorMode() {
     const zone = state.zoneColor;
@@ -513,6 +514,21 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     return m;
   }
   function toggleCamMode() { return setCamMode(exp.camMode === '3rd' ? '1st' : '3rd'); }
+  // v6.1: 날씨(맑음/비/눈) · WebAudio 사운드 토글
+  function setWeather(key) {
+    if (!game || !game.fx) { exp.pending = Object.assign({}, exp.pending, { weather: key }); return false; }
+    const ok = game.setWeather(key);
+    if (ok) { exp.weather = game.getWeather(); if (hud && hud.setWeather) hud.setWeather(exp.weather); }
+    return ok;
+  }
+  function toggleSound(on) {
+    if (!game || !game.sound) return exp.sound;
+    const want = on == null ? !exp.sound : !!on;
+    const v = game.setSound(want);
+    exp.sound = !!v;
+    if (hud && hud.setSound) hud.setSound(exp.sound);
+    return exp.sound;
+  }
   function toggleVehicle(kind) {
     if (!game) return null;
     const r = game.vehicles.toggle(kind);
@@ -595,6 +611,12 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       onCamMode: (k) => setCamMode(k),
       getCamMode: () => exp.camMode,
       onVehicle: (k) => toggleVehicle(k),
+      weathers: [{ id: 'clear', label: '☀️ 맑음' }, { id: 'rain', label: '🌧️ 비' }, { id: 'snow', label: '❄️ 눈' }],
+      onWeather: (k) => setWeather(k),
+      getWeather: () => exp.weather,
+      sounds: true,
+      onSound: (on) => toggleSound(on),
+      getSound: () => exp.sound,
       getMode: () => exp.mode,
       getEra: () => exp.era,
     },
@@ -634,14 +656,19 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
   hud.setMode('orbit'); hud.setSeason('summer'); hud.setTimeOfDay('day'); hud.setView('minimap', true);
   if (hud.setCamMode) hud.setCamMode(exp.camMode);
   if (hud.setVehicle) hud.setVehicle(null);
+  if (hud.setWeather) hud.setWeather(exp.weather);
+  if (hud.setSound) hud.setSound(exp.sound);
 
-  // ── 6단계(v6.0): GTA 3인칭 게임 월드(NPC 18 · 탈것 2 · 스탬프 미션 6) ──────────
+  // ── 6단계(v6.0 → v6.1 울트라): GTA 게임 월드(NPC 32 · 탈것 2 · 스탬프 6 · 날씨/생태 FX · 사운드) ──
   try {
     game = createGameWorld({
       scene, camera, walker,
       getMode: () => exp.mode,
       setMode: (m) => setExpMode(m),
       isInterior: () => !!(future && future.isInteriorActive()),
+      getSeason: () => exp.season,
+      getNight: () => (atmosphere ? atmosphere.night : 0),
+      env,
     });
     window.__SY_GAME = game;
   } catch (e) {
@@ -730,6 +757,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       } else if (key === 'camMode' && (val === '3rd' || val === '1st')) {
         exp.pending = Object.assign({}, exp.pending, { camMode: val });
         if (walker) setCamMode(val);
+        applied = true;
+      } else if (key === 'weather' && (val === 'clear' || val === 'rain' || val === 'snow')) {
+        exp.pending = Object.assign({}, exp.pending, { weather: val });
+        if (game) setWeather(val);
+        applied = true;
+      } else if (key === 'sound' && (val === '1' || val === '0')) {
+        toggleSound(val === '1');
         applied = true;
       } else if (key === 'walk' && n.length >= 2 && Number.isFinite(n[0]) && Number.isFinite(n[1])) {
         const w = { x: n[0], z: n[1], yawDeg: Number.isFinite(n[2]) ? n[2] : 0 };
@@ -820,11 +854,13 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       era: exp.era,
       future: future ? future.snapshot() : null,
       camMode: exp.camMode,
+      weather: exp.weather,
+      sound: exp.sound,
       game: game ? game.snapshot() : null,
     };
     return {
       version: 'v2-stage5-future',
-      versionLabel: 'v6.0-stage6-gta',
+      versionLabel: 'v6.1-stage6_1-ultra',
       stage: 'v2-stage3-buildings',
       ready: true,
       experience: expSnap,
@@ -1005,6 +1041,14 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     setCamMode: (k) => setCamMode(k),
     toggleCamMode: () => toggleCamMode(),
     getCamMode: () => exp.camMode,
+    setWeather: (k) => setWeather(k),
+    getWeather: () => exp.weather,
+    toggleSound: (on) => toggleSound(on),
+    setSound: (on) => toggleSound(on),
+    weatherSnapshot: () => (game ? game.fx.snapshot() : null),
+    soundSnapshot: () => (game ? game.sound.snapshot() : null),
+    fx: () => (game ? game.fx : null),
+    sound: () => (game ? game.sound : null),
     mountVehicle: (k) => (game ? (function () { const r = game.vehicles.mount(k); if (hud && hud.setVehicle) hud.setVehicle(game.vehicles.riding); return r; })() : false),
     dismountVehicle: () => dismountVehicle(),
     toggleVehicle: (k) => toggleVehicle(k),
@@ -1041,6 +1085,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
       places: PLACES.map((p) => ({ id: p.id, label: p.label, walk: p.walk })),
       picnic: (stage3.landscape && stage3.landscape.picnicMeadow) ? stage3.landscape.picnicMeadow.summary : null,
       era: exp.era,
+      weather: exp.weather, sound: exp.sound,
       future: future ? future.snapshot() : null,
     }),
     getSurface: (x, z, fromY) => getWalkSurface(x, z, fromY),
@@ -1061,6 +1106,7 @@ export function createApp({ canvas, hudRoot, groundsUrl }) {
     get minimap() { return minimap; },
     get atmosphere() { return atmosphere; },
     get stage3() { return stage3; },
+    get game() { return game; },
     get frames() { return frames; },
   };
 }

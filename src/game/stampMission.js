@@ -34,7 +34,7 @@ function beamTexture() {
   return tex;
 }
 
-export function createStampMission({ scene, walker, getMode } = {}) {
+export function createStampMission({ scene, walker, getMode, onCollect } = {}) {
   const N = STAMP_SPOTS.length;
   const group = new THREE.Group();
   group.name = 'game-stamp-mission-v60';
@@ -167,6 +167,7 @@ export function createStampMission({ scene, walker, getMode } = {}) {
     syncCount();
     if (complete) showToast('🎉 스탬프 투어 완료! ' + spot.label + ' (6/6) · 2037 선유도 마스터!', 3600);
     else showToast('🏅 스탬프 획득! ' + spot.label + ' (' + count + '/' + N + ')', 2600);
+    if (onCollect) { try { onCollect(id, complete); } catch (e) { /* noop */ } }
     return true;
   }
 

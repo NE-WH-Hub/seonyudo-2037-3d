@@ -9,15 +9,18 @@
 
 import * as THREE from 'three';
 import { WALK_LIMITS } from './walkSurface.js';
-import { tgUV } from '../terrain/timeGardenShape.js';
+import { tgUV, tgsTimeGardenStructure } from '../terrain/timeGardenShape.js';
 import { buildTgwWalkData } from '../landscape/timeGardenWestLayout.js';
+import { buildBuildingsLayout } from '../buildings/buildingLayout.js';
 import { createPlayerAvatar } from '../game/playerAvatar.js';
 
 const _fwd = new THREE.Vector3();
 const _camDir = new THREE.Vector3();
 
-// v5.1 직각 지하 정원 격벽 고체 박스(uv · 개구부 제외) — 3인칭 카메라가 벽을 뚫지 않도록 선분 표본으로 검사
-//   [axis, coord, a0, a1, y0, y1] — buildTgwWalkData().partitions 의 solid 박스(개구부는 비어 있고 상인방만 남는다)
+// ── 3인칭 카메라 격벽 충돌 박스 — 선분 표본으로 벽을 뚫지 않는다 ────────────────────────────────
+//   [axis, coord, a0, a1, y0, y1] — 모두 시간의 정원 로컬 uv(tgUV) 프레임
+//   · v5.1 서측 직각 지하 정원 격벽(buildTgwWalkData().partitions)
+//   · v6.1 시간의 정원 내부 십자 격벽(tgsTimeGardenStructure().partitions) 추가
 const TGW_WALLS = [];
 (function buildTgwWalls() {
   const parts = (buildTgwWalkData().partitions) || [];
@@ -28,7 +31,55 @@ const TGW_WALLS = [];
       TGW_WALLS.push([p.axis, p.coord, b.a0, b.a1, b.y0, b.y1]);
     }
   }
+  try {
+    const tgParts = (tgsTimeGardenStructure().partitions) || [];
+    for (let i = 0; i < tgParts.length; i++) {
+      const p = tgParts[i];
+      for (let j = 0; j < p.boxes.length; j++) {
+        const b = p.boxes[j];
+        TGW_WALLS.push([p.axis, p.coord, b.a0, b.a1, b.y0, b.y1]);
+      }
+    }
+  } catch (e) { /* 시간의 정원 격벽을 못 읽어도 기존 충돌은 유지 */ }
 })();
+
+// v6.1 주요 건물 풋프린트(회전 사각 프리즘) — 카메라가 건물 벽을 통과하지 않도록 보호
+//   { cx, cz, c, s, hu, hv, y0, y1 }  ·  uv = (dx*c − dz*s, dx*s + dz*c)
+const CAM_BOXES = [];
+(function buildCamBoxes() {
+  try {
+    const B = buildBuildingsLayout();
+    const num = (a) => (typeof a === 'number' && Number.isFinite(a));
+    const push = (id, b) => {
+      if (!b || !b.center || !b.size) return;
+      const y0 = num(b.groundY) ? b.groundY : (num(b.floorY) ? b.floorY : (num(b.plateTopY) ? b.plateTopY : (num(b.floor1Y) ? b.floor1Y : (b.rect && num(b.rect.minCornerGroundY) ? b.rect.minCornerGroundY : 0))));
+      let y1 = num(b.roofY) ? b.roofY : (num(b.roofTopY) ? b.roofTopY : (num(b.ridgeY) ? b.ridgeY : (num(b.beamTopY) ? b.beamTopY : (num(b.bodyTopY) ? b.bodyTopY : (num(b.wallTopY) ? b.wallTopY : (num(b.topY) ? b.topY : y0 + 8))))));
+      if (!(y1 > y0 + 1.2)) y1 = y0 + Math.max(3, num(b.height) ? b.height : 8);
+      const rot = b.rot || 0;
+      CAM_BOXES.push({ id, cx: b.center[0], cz: b.center[1], c: Math.cos(rot), s: Math.sin(rot), hu: b.size[0] / 2, hv: b.size[1] / 2, y0: y0 - 6, y1 });
+    };
+    push('storyHall', B.storyHall);
+    push('greenPillars', B.greenPillars);
+    push('seonyujeong', B.seonyujeong);
+    push('managementOffice', B.managementOffice);
+    push('checkpoint', B.checkpoint);
+    push('cafeteria', B.cafeteria);
+    push('restroom', B.restroom);
+    if (B.waterPurification && B.waterPurification.greenhouses) {
+      for (let i = 0; i < B.waterPurification.greenhouses.length; i++) {
+        const g = B.waterPurification.greenhouses[i];
+        push(g.id || ('greenhouse' + i), { center: g.center, size: g.size, rot: g.rot, groundY: g.groundY, roofY: num(g.ridgeY) ? g.ridgeY : g.eaveY });
+      }
+    }
+  } catch (e) { /* 건물 박스 없이도 걷기·카메라는 동작 */ }
+})();
+
+// 점프 상수 — 가벼운 체공(정점 ≈ 0.88 m · 약 0.75 s) + 착지 스쿼시
+const JUMP_V = 4.7;
+const JUMP_GRAVITY = 12.5;
+const LAND_SQUASH_T = 0.22;
+// v6.1 오리배 착석 높이 — 아바타 그룹 원점(발) = 수면 + 0.02 → 힙 높이 0.69 ≈ 좌석 상면 0.65
+const BOAT_SIT_OFFSET = 0.02;
 
 function isUndergroundBikeBlocked(surf) {
   if (!surf) return true;
@@ -50,6 +101,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     savedFov: camera.fov,
     cam3rd: { backM: 4.8, upM: 2.3, distM: 5.32, clamped: false, k: 1 },
     bobY: 0,
+    jumpY: 0, vy: 0, grounded: true, jumpCount: 0, landT: 0, landSquash: 0,   // v6.1: 점프(체공)·착지 스쿼시
   };
   const keys = Object.create(null);
   const joy = { active: false, id: null, x: 0, y: 0 };
@@ -94,12 +146,32 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
   joyBase.addEventListener('pointerup', joyEnd);
   joyBase.addEventListener('pointercancel', joyEnd);
 
+  // ── v6.1 점프 — Space 키 · 모바일 ⬆ 버튼 (걷기 지상에서만 · 자전거/오리배 탑승 중 불가) ────────
+  function tryJump() {
+    if (state.mode !== 'walk') return false;
+    if (state.rider) return false;
+    if (!state.grounded) return false;
+    state.vy = JUMP_V; state.grounded = false; state.jumpCount++;
+    state.landT = 0; state.landSquash = 0;
+    return true;
+  }
+  const jumpBtn = document.createElement('button');
+  jumpBtn.type = 'button';
+  jumpBtn.id = 'sy-jump-btn';
+  jumpBtn.className = 'sy-jump-btn';
+  jumpBtn.setAttribute('aria-label', '점프');
+  jumpBtn.textContent = '⬆';
+  document.body.appendChild(jumpBtn);
+  jumpBtn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); tryJump(); });
+  jumpBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+
   // ── 키보드 ────────────────────────────────────────────────────────────────
   function onKeyDown(e) {
     if (state.mode !== 'walk') return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     keys[e.code] = true;
+    if (e.code === 'Space' && !e.repeat) tryJump();
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'Space') e.preventDefault();
   }
   function onKeyUp(e) { keys[e.code] = false; }
@@ -153,12 +225,34 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     return -1;
   }
 
-  // ── 3인칭 카메라 배치 (지형·옹벽·격벽 높이 보정) ─────────────────────────────
+  // ── v6.1 건물 풋프린트 관통 검사: 플레이어 → 카메라 선분이 회전 사각 프리즘을 지나는가 ──────────
+  function boxPierce(fromX, fromZ, fromY, toX, toZ, toY) {
+    const N = 10;
+    for (let b = 0; b < CAM_BOXES.length; b++) {
+      const B = CAM_BOXES[b];
+      if (fromY > B.y1 + 1.5 && toY > B.y1 + 1.5) continue;
+      if (fromY < B.y0 - 1.5 && toY < B.y0 - 1.5) continue;
+      const dx0 = fromX - B.cx, dz0 = fromZ - B.cz;
+      for (let i = 1; i <= N; i++) {
+        const f = i / N;
+        const x = fromX + (toX - fromX) * f, z = fromZ + (toZ - fromZ) * f, y = fromY + (toY - fromY) * f;
+        if (y < B.y0 || y > B.y1) continue;
+        const dx = x - B.cx, dz = z - B.cz;
+        const u = dx * B.c - dz * B.s, v = dx * B.s + dz * B.c;
+        if (Math.abs(u) <= B.hu + 0.28 && Math.abs(v) <= B.hv + 0.28) {
+          return { f: (i - 0.5) / N, box: B.id };
+        }
+      }
+    }
+    return null;
+  }
+
+  // ── 3인칭 카메라 배치 (지형·옹벽·격벽·건물 풋프린트 보정) ─────────────────────
   const _look = new THREE.Vector3();
   function placeThirdPerson() {
     const boat = state.rider === 'boat';
     const tx = state.x, tz = state.z;
-    const ty = state.footY + 1.35 + (boat ? 0.25 : 0);
+    const ty = state.footY + 1.35 + (boat ? 0.12 : 0);
     const fx = Math.sin(state.yaw), fz = -Math.cos(state.yaw);
     const baseBack = 4.8, baseUp = 2.3 - 1.35;              // 기본: 등 뒤 4.8 m · 발바닥 위 2.3 m
     const baseR = Math.hypot(baseBack, baseUp);             // 5.32
@@ -167,6 +261,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     if (el < -0.32) el = -0.32; else if (el > 1.12) el = 1.12;
     const horiz = baseR * Math.cos(el), vert = baseR * Math.sin(el);
     const factors = [1, 0.86, 0.72, 0.58, 0.46, 0.34, 0.24, 0.15];
+    state.cam3rd.box = null;
     let chosen = null;
     for (let i = 0; i < factors.length; i++) {
       const kf = factors[i];
@@ -185,6 +280,10 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
           const hit = wallPierce(tx, tz, ty, cx, cz, cy);
           if (hit > 0 && kf > hit) ok = false;                             // 지하 격벽을 뚫으면 더 가까이 당긴다
         }
+        if (ok) {
+          const bh = boxPierce(tx, tz, ty, cx, cz, cy);
+          if (bh && kf > bh.f) { ok = false; state.cam3rd.box = bh.box; }     // 건물 벽을 뚫으면 더 가까이 당긴다
+        }
       }
       if (ok) { chosen = { x: cx, y: cy, z: cz, k: kf }; break; }
     }
@@ -199,13 +298,14 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     state.cam3rd = {
       backM: +(horiz * chosen.k).toFixed(3), upM: +(chosen.y - state.footY).toFixed(3),
       distM: +(Math.hypot(horiz * chosen.k, chosen.y - ty)).toFixed(3), clamped: chosen.k < 0.999, k: chosen.k,
+      box: chosen.k < 0.999 ? (state.cam3rd.box || null) : null,
     };
   }
 
   function applyCamera() {
     const eyeY = state.footY + WALK_LIMITS.eyeHeight;
     if (state.camMode === '1st') {
-      camera.position.set(state.x, eyeY + state.bobY, state.z);
+      camera.position.set(state.x, eyeY + state.bobY + state.jumpY, state.z);
       camera.rotation.set(state.pitch, -state.yaw, 0, 'YXZ');
       state.cam3rd = { backM: 0, upM: 0, distM: 0, clamped: false, k: 0 };
     } else {
@@ -217,7 +317,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
   function avatarPlace() {
     if (state.mode !== 'walk') return;
     const boat = state.rider === 'boat';
-    const yVis = state.footY + (boat ? 0.30 : 0);
+    const yVis = state.footY + (boat ? BOAT_SIT_OFFSET : 0) + state.jumpY;
     let ax = state.x, az = state.z;
     if (boat) { ax += -Math.sin(state.yaw) * 0.20; az += Math.cos(state.yaw) * 0.20; }   // 오리배 — 좌석 쪽으로 살짝 뒤에 앉는다
     av.group.position.set(ax, yVis, az);
@@ -244,6 +344,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
       state.yaw = Math.atan2(_fwd.x, -_fwd.z);
     }
     state.pitch = o.pitch != null ? o.pitch : -0.03;
+    state.jumpY = 0; state.vy = 0; state.grounded = true; state.landT = 0; state.landSquash = 0;
     state.mode = 'walk';
     controls.enabled = false;
     camera.fov = o.fov != null ? o.fov : 64;
@@ -259,6 +360,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     if (state.mode !== 'walk') return state.mode;
     state.mode = 'orbit';
     state.bob = 0; state.bobY = 0; state.rider = null; state.riderCfg = null; state.moving = false; state.speedNow = 0;
+    state.jumpY = 0; state.vy = 0; state.grounded = true; state.landT = 0; state.landSquash = 0;
     drag = null;
     av.group.visible = false;
     camera.fov = state.savedFov || 40;
@@ -290,6 +392,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     const surf = getSurface(x, z, fromY != null ? fromY : null);
     if (!surf) return false;
     state.x = x; state.z = z; state.footY = surf.y; state.surface = surf.surface;
+    state.jumpY = 0; state.vy = 0; state.grounded = true; state.landT = 0; state.landSquash = 0;
     if (yawDeg != null) state.yaw = (yawDeg * Math.PI) / 180;
     if (state.mode === 'walk') applyCamera();
     return true;
@@ -387,18 +490,31 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
     if (state.moving || isBoat) state.bob += dt * (isBike ? 11.0 : (running ? 12.5 : 8.5));
     state.speedNow = Math.hypot(state.x - startX, state.z - startZ) / Math.max(1e-4, dt);
 
+    // v6.1 점프 — 수직 속도 적분 · 착지 순간 스쿼시
+    if (!state.grounded) {
+      state.vy -= JUMP_GRAVITY * dt;
+      state.jumpY += state.vy * dt;
+      if (state.jumpY <= 0) {
+        state.jumpY = 0; state.vy = 0; state.grounded = true; state.landT = LAND_SQUASH_T;
+      }
+    } else if (state.landT > 0) {
+      state.landT = Math.max(0, state.landT - dt);
+    }
+    state.landSquash = state.landT > 0 ? Math.max(0, Math.min(1, state.landT / LAND_SQUASH_T)) : 0;
+
     // 1인칭 카메라 보빙 (3인칭은 카메라 고정 추적)
     if (!isBoat && !isBike) {
       const bobAmp = state.moving ? 0.035 : 0.006;
       state.bobY = Math.sin(state.bob) * bobAmp;
     } else state.bobY = 0;
 
-    // 아바타 자세 갱신
+    // 아바타 자세 갱신 — 체공 중에는 jump 자세(가벼운 다리 텀블) · 착지 스쿼시 전달
     let pose = 'idle';
     if (isBoat) pose = 'boat';
     else if (isBike) pose = 'bike';
+    else if (!state.grounded) pose = 'jump';
     else if (state.moving) pose = running ? 'run' : 'walk';
-    av.update(dt, t, { pose, phase: state.phase, pedal: state.phase });
+    av.update(dt, t, { pose, phase: state.phase, pedal: state.phase, jumpY: state.jumpY, landSquash: state.landSquash });
     applyCamera();
   }
 
@@ -409,7 +525,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
   }
 
   function snapshot() {
-    const boatOff = state.rider === 'boat' ? 0.30 : 0;
+    const boatOff = state.rider === 'boat' ? BOAT_SIT_OFFSET : 0;
     const avSnap = av ? av.snapshot() : null;
     const avRootY = av ? av.group.position.y : state.footY;
     return {
@@ -417,7 +533,9 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
       eyeY: +(state.footY + WALK_LIMITS.eyeHeight).toFixed(3), yaw: +state.yaw.toFixed(3), pitch: +state.pitch.toFixed(3),
       surface: state.surface, moving: state.moving, running: state.running, speedNow: +state.speedNow.toFixed(2),
       camMode: state.camMode, rider: state.rider,
-      avatar: avSnap, avatarRootY: +avRootY.toFixed(4), avatarGroundError: +(Math.abs((avRootY - boatOff) - state.footY)).toFixed(4),
+      avatar: avSnap, avatarRootY: +avRootY.toFixed(4), avatarGroundError: +(Math.abs((avRootY - boatOff - state.jumpY) - state.footY)).toFixed(4),
+      jump: { y: +state.jumpY.toFixed(3), vy: +state.vy.toFixed(2), grounded: state.grounded, count: state.jumpCount, landSquash: +state.landSquash.toFixed(2), peak: JUMP_V * JUMP_V / (2 * JUMP_GRAVITY) },
+      camColliders: { walls: TGW_WALLS.length, boxes: CAM_BOXES.length, boxIds: CAM_BOXES.map((b) => b.id) },
       cam3rd: Object.assign({}, state.cam3rd), camY: +camera.position.y.toFixed(3),
       joystick: { active: joy.active, x: +joy.x.toFixed(2), y: +joy.y.toFixed(2) },
       keys: Object.keys(keys).filter((k) => keys[k]),
@@ -429,7 +547,7 @@ export function createWalker({ camera, domElement, controls, getSurface, onModeC
   setBodyClass();
   return {
     enter, exit, toggle, setMode, teleport, update, snapshot, targetPos,
-    setCamMode, toggleCamMode, placeOnWater, setRider,
+    setCamMode, toggleCamMode, placeOnWater, setRider, tryJump, jumpBtn,
     isWalking() { return state.mode === 'walk'; },
     get camMode() { return state.camMode; },
     get rider() { return state.rider; },

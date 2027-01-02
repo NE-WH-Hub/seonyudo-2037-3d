@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-선유도 v2 — 6단계(v6.0) 「GTA 3인칭 플레이어 캐릭터 · NPC 산책객 18명 · 자전거/오리배 · 스탬프 미션 6곳」 자동 검증
+선유도 v2 — 6단계(v6.0→v6.1) 「GTA 3인칭 플레이어 캐릭터 · NPC 산책객 32명(v6.1) · 자전거/오리배 · 스탬프 미션 6곳」 자동 검증
 
 G1  구문·구성 — 신규 게임 모듈 5종(src/game/*) 존재 + src/**/*.js 전수 esprima(ES2018) 파싱 · 외부 URL 0건 · archive 무변경
     · 배선(scene.js · hud.js · index.html · walker.js) · docs/STAGE6_GTA.md(절 ≥ 5) · README 6단계/6.0 갱신 & 기존 표기 보존
@@ -177,8 +177,8 @@ def static_gates(doc):
     miss = [k for k in ['BIKE_RACK', 'DUCK_DOCK', '11.0', '0.15', '🚲 자전거 타기', '🦆 오리배 타기', 'wheelRot', 'wake', 'paddleRot', 'onPierStructure', 'sy-vehicle-btn'] if k not in vh]
     chk('G1', 'vehicles.js — 자전거(11 m/s · 바퀴 회전) · 오리배(수면 0.15 · 물결/페달) · 승선/하차 버튼', not miss, f"누락 {miss}")
     npc = read('src/game/npcCrowd.js')
-    miss = [k for k in ['NPC_COUNT = 18', 'InstancedMesh', 'mainSpineA', 'riverLoop', 'seonyugyo', 'picnicMeadow', 'timeGarden', 'tgwPlaza', 'tgwBamboo', 'npc-shadows'] if k not in npc]
-    chk('G1', 'npcCrowd.js — NPC 18명 인스턴스드 파츠 · 10개 노선(mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 4중정) · 발밑 그림자', not miss, f"누락 {miss}")
+    miss = [k for k in ['NPC_COUNT = 32', 'InstancedMesh', 'mainSpineA', 'riverLoop', 'seonyugyo', 'picnicMeadow', 'timeGarden', 'tgwPlaza', 'tgwBamboo', 'tgwMoss', 'dock', 'naruTerrace', 'npc-shadows'] if k not in npc]
+    chk('G1', 'npcCrowd.js — NPC 32명 인스턴스드 파츠 · 14개 노선(mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 6중정·선착장·나루 테라스) · 발밑 그림자', not miss, f"누락 {miss}")
     sm = read('src/game/stampMission.js')
     miss = [k for k in ['STAMP_SPOTS', 'seonyudo2037.stamps.v1', '🎯', '6/6 완료!', 'localStorage', 'sy-stamp-chip', 'sy-stamp-restart', 'sy-stamp-toast', 'stamp-rings', 'stamp-sparkles', 'restart'] if k not in sm]
     chk('G1', 'stampMission.js — 스탬프 6곳 · 자동 획득 · 토스트 · HUD 칩 🎯 n/6→6/6 완료! · 재시작 · localStorage 저장', not miss, f"누락 {miss}")
@@ -215,8 +215,8 @@ def static_gates(doc):
         f"board {dk['boardSurf']} · dockCenter {dk['centerSurf']} · boatStart zone {dk['startZone']} surf {dk['startSurf']} · waterY {dk['waterY']} · bounds {dk['boundsRadius']}")
     rt = doc['routes']
     rids = [r['id'] for r in rt]
-    need_r = ['mainSpineA', 'mainSpineB', 'riverLoop', 'seonyugyo', 'picnicMeadow', 'timeGarden', 'tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater']
-    chk('G2', 'NPC 경로 10본 — mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 4중정 · 전 표본 걸을 수 있는 표면(표본 밖 null 0)',
+    need_r = ['mainSpineA', 'mainSpineB', 'riverLoop', 'seonyugyo', 'picnicMeadow', 'timeGarden', 'tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater', 'tgwMoss', 'tgwSteps', 'dock', 'naruTerrace']
+    chk('G2', 'NPC 경로 14본 — mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 6중정 전체·선유도선착장·나루 테라스 · 전 표본 걸을 수 있는 표면(표본 밖 null 0)',
         all(r in rids for r in need_r) and all(r['points'] >= 3 and r['lengthM'] >= 8 and r['nullSurf'] == 0 for r in rt),
         ' · '.join(f"{r['id']}({r['points']}점 {r['lengthM']}m y{r['yMin']:.1f}~{r['yMax']:.1f})" for r in rt))
     byid = {r['id']: r for r in rt}
@@ -230,11 +230,13 @@ def static_gates(doc):
     chk('G2', 'NPC 경로 높이 — 선유교 남측 접근 12.1 → 아치 정점 ≥ 15.5 → 전망대 17.0 · 시간의 정원 육교 13.90 · v5.1 지하 4중정 9.20(수경 디딤돌 ≤ 9.6)', ok_hy,
         f"seonyugyo {byid.get('seonyugyo', {}).get('yMin')}~{byid.get('seonyugyo', {}).get('yMax')} · timeGarden {byid.get('timeGarden', {}).get('yMin')} · tgw {[byid.get(k, {}).get('yMin') for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater']]}")
     crew = doc['crew']
-    chk('G2', 'NPC 배치 18명 — 10개 노선에 전원 배정(주 산책로 4 · 수변 4 · 선유교 2 · 피크닉 2 · 시간의 정원 2 · 지하 4중정 4)',
-        doc['npcCount'] == 18 and len(crew) == 18 and all(rids.count(c) >= 1 for c in set(crew)) and len(set(crew)) == 10
-        and (crew.count('mainSpineA') + crew.count('mainSpineB')) == 4 and crew.count('riverLoop') == 4 and crew.count('seonyugyo') == 2
-        and sum(crew.count(k) for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater']) == 4,
-        f"npcCount {doc['npcCount']} · 배정 {len(crew)} · 노선 {len(set(crew))} · 지하 {sum(crew.count(k) for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater'])}")
+    tgw_crew = sum(crew.count(k) for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater', 'tgwMoss', 'tgwSteps'])
+    chk('G2', 'NPC 배치 32명 — 14개 노선에 전원 배정(주 산책로 8 · 수변 6 · 선유교 3 · 피크닉 3 · 시간의 정원 2 · 지하 6중정 8 · 선착장 1 · 나루 테라스 1)',
+        doc['npcCount'] == 32 and len(crew) == 32 and all(rids.count(c) >= 1 for c in set(crew)) and len(set(crew)) == 14
+        and (crew.count('mainSpineA') + crew.count('mainSpineB')) == 8 and crew.count('riverLoop') == 6 and crew.count('seonyugyo') == 3
+        and crew.count('picnicMeadow') == 3 and crew.count('timeGarden') == 2 and tgw_crew == 8
+        and crew.count('dock') == 1 and crew.count('naruTerrace') == 1,
+        f"npcCount {doc['npcCount']} · 배정 {len(crew)} · 노선 {len(set(crew))} · 지하 {tgw_crew}")
 
 
 def runtime_gates(doc):
@@ -288,7 +290,7 @@ def runtime_gates(doc):
               eras: document.querySelectorAll('button[data-era]').length, interiors: document.querySelectorAll('button[data-interior]').length,
               seasons: document.querySelectorAll('button[data-season]').length, times: document.querySelectorAll('button[data-time]').length, places: document.querySelectorAll('.sy-mm-place').length }})""")
             chk('R1', '로드 — 3~6단계 초기화 완료 · window.__SY_ERRORS = [] · 콘솔 에러 0', err0 == [] and len(console_errors) == 0, f"__SY_ERRORS={err0} · console={console_errors[:3]}")
-            chk('R1', '초기(조망) — 시대 2037 · 게임 월드 숨김(걷기에서만 표시) · draw calls < 700 · NPC 18 · 스탬프 6', s0['game']['visible'] is False and s0['game']['npc'] == 18 and s0['game']['stamps'] == 6 and s0['calls'] < 700 and s0['era'] == '2037',
+            chk('R1', '초기(조망) — 시대 2037 · 게임 월드 숨김(걷기에서만 표시) · draw calls < 700 · NPC 32 · 스탬프 6', s0['game']['visible'] is False and s0['game']['npc'] == 32 and s0['game']['stamps'] == 6 and s0['calls'] < 700 and s0['era'] == '2037',
                 f"draw calls {s0['calls']} · tris {s0['tris']} · game visible {s0['game']['visible']} · npc {s0['game']['npc']} · stamps {s0['game']['stamps']}")
             chk('R1', 'HUD — 시점 버튼 2(3인칭/1인칭) · 탈것 2(자전거/오리배) · 🎥 상단 캡슐 · 기존 모드 2·시대 2·실내 4·계절 4·시간대 4·빠른 이동 8 유지',
                 s0['cam'] == 2 and s0['veh'] == 2 and s0['camToggle'] == 1 and s0['modes'] == 2 and s0['eras'] == 2 and s0['interiors'] == 4
@@ -492,15 +494,16 @@ def runtime_gates(doc):
             rcounts = {r['id']: r['npcs'] for r in n1['routes']}
             y_ok = all(abs(p['y'] - p['y']) <= 0.25 for p in n1['npcs'])
             under = sum(1 for p in n1['npcs'] if p['y'] < 10.0)
-            chk('R5', 'NPC 18명 — 인스턴스드 8 드로우콜 · 1.2초 뒤 전원 이동(최소 ≥ 0.2 m) · 위상 진행(≥ 3.5 rad) · 다리 스윙 갱신',
-                n1['count'] == 18 and n1['moving'] == 18 and n1['instancedMeshes'] == 8 and n1['drawCalls'] == 8
-                and len(moved) == 18 and min(moved) >= 0.2 and sum(1 for m in moved if m >= 0.2) == 18 and min(dphase) >= 3.5 and max(swing) >= 0.02,
-                f"count {n1['count']} · 인스턴스 {n1['instancedMeshes']} · 최소 이동 {min(moved):.2f} m · 평균 {sum(moved) / 18:.2f} m · 최소 위상Δ {min(dphase):.2f} rad")
-            chk('R5', 'NPC 노선 — 10개 노선(mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 4중정) 전부 활동 · 지하 4중정 4명(y 9.20) · 발밑 그림자',
-                len(n1['routes']) == 10 and all(v >= 1 for v in rcounts.values()) and (rcounts.get('mainSpineA', 0) + rcounts.get('mainSpineB', 0)) == 4 and rcounts.get('riverLoop') == 4
-                and rcounts.get('seonyugyo') == 2 and rcounts.get('picnicMeadow') == 2 and rcounts.get('timeGarden') == 2
-                and sum(rcounts.get(k, 0) for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater']) == 4 and under == 4 and n1['shadowY'] == 0.02,
-                f"{json.dumps(rcounts, ensure_ascii=False)} · 지하 4명={under} · shadowY {n1['shadowY']}")
+            chk('R5', 'NPC 32명 — 인스턴스드 10 드로우콜 · 1.2초 뒤 전원 이동(최소 ≥ 0.2 m) · 위상 진행(≥ 3.5 rad) · 다리 스윙 갱신',
+                n1['count'] == 32 and n1['moving'] == 32 and n1['instancedMeshes'] == 10 and n1['drawCalls'] == 10
+                and len(moved) == 32 and min(moved) >= 0.2 and sum(1 for m in moved if m >= 0.2) == 32 and min(dphase) >= 3.5 and max(swing) >= 0.02,
+                f"count {n1['count']} · 인스턴스 {n1['instancedMeshes']} · 최소 이동 {min(moved):.2f} m · 평균 {sum(moved) / 32:.2f} m · 최소 위상Δ {min(dphase):.2f} rad")
+            tgw_n = sum(rcounts.get(k, 0) for k in ['tgwPlaza', 'tgwBamboo', 'tgwFlower', 'tgwWater', 'tgwMoss', 'tgwSteps'])
+            chk('R5', 'NPC 노선 — 14개 노선(mainSpine·riverLoop·선유교·피크닉·시간의 정원·v5.1 지하 6중정 전체·선착장·나루) 전부 활동 · 지하 6중정 8명 + 선착장 1명(y<10) · 발밑 그림자',
+                len(n1['routes']) == 14 and all(v >= 1 for v in rcounts.values()) and (rcounts.get('mainSpineA', 0) + rcounts.get('mainSpineB', 0)) == 8 and rcounts.get('riverLoop') == 6
+                and rcounts.get('seonyugyo') == 3 and rcounts.get('picnicMeadow') == 3 and rcounts.get('timeGarden') == 2 and tgw_n == 8
+                and rcounts.get('dock') == 1 and rcounts.get('naruTerrace') == 1 and under == 9 and n1['shadowY'] == 0.02,
+                f"{json.dumps(rcounts, ensure_ascii=False)} · 지하 6중정 {tgw_n}명 · y<10 {under}명 · shadowY {n1['shadowY']}")
 
             # ── R6 🚲 자전거 ─────────────────────────────────────────────────────
             ev(f"() => {{ {E}.walkTeleport(103.0, 66.5, 150, 13.8); {G}.vehicles.refreshButton(); }}")
@@ -738,8 +741,8 @@ def live_gates():
               npc: window.__SY_GAME.npc.snapshot().count, stamps: window.__SY_GAME.stamp.snapshot().total, chip: window.__SY_GAME.stamp.snapshot().chipText,
               veh: Object.keys(window.__SY_GAME.vehicles.snapshot().riding ? {} : { ok: 1 }).length
             })""")
-            chk('L2', '라이브 런타임 — window.__SY_ERRORS = [] · 콘솔 에러 0 · 걷기 3인칭 기본 · NPC 18 · 스탬프 6 · 게임 월드 로드',
-                lr['err'] == [] and len(cerr) == 0 and lr['mode'] == 'walk' and lr['w'] == '3rd' and lr['npc'] == 18 and lr['stamps'] == 6,
+            chk('L2', '라이브 런타임 — window.__SY_ERRORS = [] · 콘솔 에러 0 · 걷기 3인칭 기본 · NPC 32 · 스탬프 6 · 게임 월드 로드',
+                lr['err'] == [] and len(cerr) == 0 and lr['mode'] == 'walk' and lr['w'] == '3rd' and lr['npc'] == 32 and lr['stamps'] == 6,
                 f"errors {lr['err']} · console {cerr[:2]} · camMode {lr['w']} · npc {lr['npc']} · stamp {lr['chip']}")
             br.close()
     except Exception as e:
